@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <!-- html2pdf.js for direkte eksport av ferdig rapport til PDF -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- jsPDF for pålitelig, direkte generering av vektorskarp PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
   <style>
     body {
@@ -1391,7 +1391,24 @@
       document.getElementById('preview-modal').classList.add('hidden');
     }
 
-    // Eksporterer og laster ned ekte PDF-fil via html2pdf.js
+    // Hjelpefunksjon for å laste inn bilde og hente ekte dimensjoner før PDF-bygging
+    function loadImageForPdf(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          resolve({
+            dataUrl,
+            width: img.naturalWidth || 600,
+            height: img.naturalHeight || 400,
+            format: dataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG'
+          });
+        };
+        img.onerror = () => resolve(null);
+        img.src = dataUrl;
+      });
+    }
+
+    // Eksporterer og laster ned ekte A4 PDF-fil direkte med jsPDF (alltid skarpt og aldri blankt)
     async function downloadPDF() {
       const htmlContent = buildFormattedReportHTML();
       document.getElementById('print-fallback-area').innerHTML = htmlContent;
@@ -1407,65 +1424,280 @@
       btn.disabled = true;
       btn.innerHTML = '<span>Lager PDF...</span>';
 
-      // Vis laster-overlegg og fest rapporten øverst i DOM slik at html2canvas fanger alt innhold
-      const loadingOverlay = document.createElement('div');
-      loadingOverlay.style.cssText =
-        'position:fixed; inset:0; z-index:99999; background:rgba(15,23,42,0.75); display:flex; align-items:center; justify-content:center; color:#ffffff; font-family:Inter,sans-serif;';
-      loadingOverlay.innerHTML =
-        '<div style="background:#0f172a; border:1px solid #334155; padding:20px 28px; border-radius:16px; text-align:center; box-shadow:0 20px 25px -5px rgba(0,0,0,0.3);"><div style="font-weight:700; font-size:15px; margin-bottom:4px;">Lager PDF-dokument...</div><div style="font-size:12px; color:#94a3b8;">Klargjør tekst, tabeller og figurer</div></div>';
-
-      const renderHost = document.createElement('div');
-      renderHost.style.cssText =
-        'position:fixed; top:0; left:0; width:700px; background:#ffffff; z-index:99998; padding:0; margin:0; pointer-events:none;';
-      renderHost.innerHTML = htmlContent;
-
-      document.body.appendChild(renderHost);
-      document.body.appendChild(loadingOverlay);
-
       try {
-        if (typeof html2pdf === 'undefined') {
-          throw new Error('html2pdf-biblioteket er ikke lastet');
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          throw new Error('jsPDF-biblioteket er ikke lastet');
         }
 
-        // Vent til alle bilder i rapporten er ferdig dekodet før PDF-opptak
-        const images = Array.from(renderHost.querySelectorAll('img'));
-        await Promise.all(
-          images.map((img) => {
-            if (img.complete) return Promise.resolve();
-            return new Promise((resolve) => {
-              img.onload = resolve;
-              img.onerror = resolve;
-            });
-          })
-        );
-        await new Promise((resolve) => setTimeout(resolve, 120));
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: 'a4'
+        });
 
-        const opt = {
-          margin: [12, 12, 14, 12],
-          filename: filename,
-          image: { type: 'jpeg', quality: 0.95 },
-          html2canvas: {
-            scale: 2,
-            useCORS: true,
-            allowTaint: true,
-            backgroundColor: '#ffffff',
-            scrollX: 0,
-            scrollY: 0,
-            logging: false
-          },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-          pagebreak: { mode: ['css', 'legacy'], avoid: ['figure', 'tr'] }
+        const pageWidth = 210;
+        const pageHeight = 297;
+        const marginLeft = 18;
+        const marginRight = 18;
+        const marginTop = 18;
+        const marginBottom = 20;
+        const contentWidth = pageWidth - marginLeft - marginRight;
+
+        let y = marginTop;
+        let figureCounter = 0;
+
+        const reportTitle = (reportState.title || 'Uten tittel').trim();
+
+        // Sørger for automatisk sideskift når det ikke er nok plass igjen på siden
+        const ensureSpace = (neededHeight) => {
+          if (y + neededHeight > pageHeight - marginBottom) {
+            doc.addPage();
+            y = marginTop;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(148, 163, 184);
+            doc.text(`Labrapport i naturfag – ${reportTitle}`, marginLeft, 11);
+            doc.setDrawColor(226, 232, 240);
+            doc.setLineWidth(0.2);
+            doc.line(marginLeft, 13, pageWidth - marginRight, 13);
+            y = 19;
+          }
         };
 
-        await html2pdf().set(opt).from(renderHost).save();
+        // Toppfelt (Forsidehode)
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(15, 118, 110); // Teal-700
+        doc.text('LABRAPPORT I NATURFAG', marginLeft, y);
+        y += 6.5;
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(18);
+        doc.setTextColor(15, 23, 42); // Slate-900
+        const titleLines = doc.splitTextToSize(reportTitle, contentWidth);
+        doc.text(titleLines, marginLeft, y);
+        y += titleLines.length * 7.2 + 1.5;
+
+        // Metadata-boks (Elev, Klasse, Dato)
+        const formattedDate = reportState.date
+          ? new Date(reportState.date).toLocaleDateString('nb-NO', {
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric'
+            })
+          : 'Ikke oppgitt';
+
+        const studentText = `Elev(er): ${reportState.student || 'Ikke oppgitt'}`;
+        const classText = `Klasse: ${reportState.studentClass || 'Ikke oppgitt'}`;
+        const dateText = `Dato: ${formattedDate}`;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.5);
+        const studentLines = doc.splitTextToSize(studentText, contentWidth - 8);
+        const metaBoxHeight = studentLines.length * 4.8 + 10;
+
+        doc.setFillColor(248, 250, 252); // Slate-50
+        doc.setDrawColor(203, 213, 225); // Slate-300
+        doc.setLineWidth(0.3);
+        doc.roundedRect(marginLeft, y, contentWidth, metaBoxHeight, 2, 2, 'FD');
+
+        doc.setTextColor(51, 65, 85); // Slate-700
+        doc.text(studentLines, marginLeft + 4, y + 5.5);
+        const secondRowY = y + studentLines.length * 4.8 + 5.5;
+        doc.text(classText, marginLeft + 4, secondRowY);
+        doc.text(dateText, marginLeft + 75, secondRowY);
+
+        y += metaBoxHeight + 4;
+
+        // Grønn skillelinje under toppfeltet
+        doc.setDrawColor(13, 148, 136); // Teal-600
+        doc.setLineWidth(0.7);
+        doc.line(marginLeft, y, pageWidth - marginRight, y);
+        y += 8;
+
+        // Tegner en seksjon med overskrift og tekst
+        const renderPdfSection = (heading, bodyText) => {
+          ensureSpace(18);
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(12);
+          doc.setTextColor(15, 118, 110);
+          doc.text(heading, marginLeft, y);
+          y += 1.8;
+
+          doc.setDrawColor(226, 232, 240);
+          doc.setLineWidth(0.3);
+          doc.line(marginLeft, y, pageWidth - marginRight, y);
+          y += 5.2;
+
+          if (!bodyText || !bodyText.trim()) {
+            doc.setFont('helvetica', 'italic');
+            doc.setFontSize(10);
+            doc.setTextColor(148, 163, 184);
+            doc.text('Ikke utfylt.', marginLeft, y);
+            y += 7;
+            return;
+          }
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(10.5);
+          doc.setTextColor(30, 41, 59); // Slate-800
+
+          const paragraphs = bodyText.split('\n');
+          paragraphs.forEach((para) => {
+            if (!para.trim()) {
+              y += 2.8;
+              return;
+            }
+            const wrapped = doc.splitTextToSize(para, contentWidth);
+            wrapped.forEach((line) => {
+              ensureSpace(5.5);
+              doc.text(line, marginLeft, y);
+              y += 5.1;
+            });
+            y += 1.2;
+          });
+
+          y += 2.5;
+        };
+
+        // Tegner måletabellen i PDF dersom den er aktivert
+        const renderPdfTable = () => {
+          if (!reportState.showDataTable || !reportState.tableData || reportState.tableData.length === 0) {
+            return;
+          }
+
+          const colCount = reportState.tableData[0].length;
+          const colWidth = contentWidth / colCount;
+          const cellPaddingX = 2.5;
+          const cellPaddingY = 2.2;
+          const lineHeight = 4.5;
+
+          y += 1.5;
+
+          reportState.tableData.forEach((row, rIdx) => {
+            const isHeader = rIdx === 0;
+            doc.setFont('helvetica', isHeader ? 'bold' : 'normal');
+            doc.setFontSize(9.5);
+
+            // Beregn nødvendig radhøyde basert på lengste celle i raden
+            let maxLines = 1;
+            const wrappedCells = row.map((cell) => {
+              const lines = doc.splitTextToSize(String(cell || ' '), colWidth - cellPaddingX * 2);
+              if (lines.length > maxLines) maxLines = lines.length;
+              return lines;
+            });
+
+            const rowHeight = maxLines * lineHeight + cellPaddingY * 2;
+            ensureSpace(rowHeight + 1);
+
+            row.forEach((_, cIdx) => {
+              const cellX = marginLeft + cIdx * colWidth;
+              if (isHeader) {
+                doc.setFillColor(241, 245, 249);
+                doc.setDrawColor(148, 163, 184);
+              } else {
+                doc.setFillColor(255, 255, 255);
+                doc.setDrawColor(203, 213, 225);
+              }
+              doc.setLineWidth(0.25);
+              doc.rect(cellX, y, colWidth, rowHeight, 'FD');
+
+              doc.setTextColor(isHeader ? 15 : 30, isHeader ? 23 : 41, isHeader ? 42 : 59);
+              doc.text(wrappedCells[cIdx], cellX + cellPaddingX, y + cellPaddingY + 3.2);
+            });
+
+            y += rowHeight;
+          });
+
+          y += 5;
+        };
+
+        // Tegner figurer/tegninger/bilder tilhørende en seksjon
+        const renderPdfFigures = async (sectionKey) => {
+          const figs = reportState.figures[sectionKey] || [];
+          if (figs.length === 0) return;
+
+          for (const fig of figs) {
+            figureCounter++;
+            const loaded = await loadImageForPdf(fig.dataUrl);
+            if (!loaded) continue;
+
+            const maxImgWidth = 135;
+            const maxImgHeight = 78;
+            const ratio = Math.min(maxImgWidth / loaded.width, maxImgHeight / loaded.height, 1);
+            const drawW = loaded.width * ratio;
+            const drawH = loaded.height * ratio;
+
+            const captionText = `Figur ${figureCounter}: ${fig.caption || ''}`;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            const captionLines = doc.splitTextToSize(captionText, contentWidth - 12);
+            const boxHeight = drawH + captionLines.length * 4.2 + 9;
+
+            ensureSpace(boxHeight + 4);
+
+            // Ramme rundt figur
+            doc.setFillColor(248, 250, 252);
+            doc.setDrawColor(203, 213, 225);
+            doc.setLineWidth(0.25);
+            doc.roundedRect(marginLeft, y, contentWidth, boxHeight, 2, 2, 'FD');
+
+            // Hvit bakgrunn under selve tegningen/bildet
+            const imgX = marginLeft + (contentWidth - drawW) / 2;
+            const imgY = y + 3.5;
+            doc.setFillColor(255, 255, 255);
+            doc.rect(imgX, imgY, drawW, drawH, 'F');
+            doc.addImage(loaded.dataUrl, loaded.format, imgX, imgY, drawW, drawH);
+
+            // Figurtekst sentrert under bildet
+            doc.setTextColor(71, 85, 105);
+            captionLines.forEach((line, idx) => {
+              doc.text(line, pageWidth / 2, imgY + drawH + 4.8 + idx * 4.2, { align: 'center' });
+            });
+
+            y += boxHeight + 5;
+          }
+        };
+
+        // Bygg alle 9 deler av labrapporten i rekkefølge
+        renderPdfSection('1. Hensikt', reportState.purpose);
+
+        renderPdfSection('2. Bakgrunnsteori', reportState.theory);
+        await renderPdfFigures('theory');
+
+        renderPdfSection('3. Hypotese', reportState.hypothesis);
+        renderPdfSection('4. Utstyr', reportState.equipment);
+
+        renderPdfSection('5. Metode', reportState.method);
+        await renderPdfFigures('method');
+
+        renderPdfSection('6. Resultater og observasjoner', reportState.results);
+        renderPdfTable();
+        await renderPdfFigures('results');
+
+        renderPdfSection('7. Drøfting og feilkilder', reportState.discussion);
+        renderPdfSection('8. Konklusjon', reportState.conclusion);
+        renderPdfSection('9. Kilder', reportState.sources);
+
+        // Legg til sidetall nederst på alle sider
+        const totalPages = doc.getNumberOfPages();
+        for (let i = 1; i <= totalPages; i++) {
+          doc.setPage(i);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.5);
+          doc.setTextColor(148, 163, 184);
+          doc.text(`Side ${i} av ${totalPages}`, pageWidth - marginRight, pageHeight - 10, { align: 'right' });
+        }
+
+        doc.save(filename);
         showToast(`PDF lastet ned: ${filename}`);
       } catch (err) {
         console.error('Feil ved PDF-generering:', err);
         showToast('Åpner utskriftsvindu for å lagre som PDF...', 'error');
         window.print();
       } finally {
-        if (renderHost.parentNode) renderHost.parentNode.removeChild(renderHost);
-        if (loadingOverlay.parentNode) loadingOverlay.parentNode.removeChild(loadingOverlay);
         btn.disabled = false;
         btn.innerHTML = originalBtnHTML;
       }
