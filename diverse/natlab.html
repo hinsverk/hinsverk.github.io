@@ -1241,13 +1241,13 @@
         const figs = reportState.figures[sectionKey] || [];
         if (figs.length === 0) return '';
         return `
-          <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:14px;">
+          <div style="margin-top:12px;">
             ${figs
               .map((fig) => {
                 figureCounter++;
                 return `
-                  <figure style="page-break-inside:avoid; break-inside:avoid; border:1px solid #cbd5e1; border-radius:8px; padding:8px; background:#f8fafc; max-width:48%; min-width:220px; flex:1;">
-                    <img src="${fig.dataUrl}" style="width:100%; max-height:220px; object-fit:contain; display:block; margin:0 auto; background:#ffffff; border-radius:4px;" />
+                  <figure style="display:inline-block; vertical-align:top; page-break-inside:avoid; break-inside:avoid; border:1px solid #cbd5e1; border-radius:8px; padding:8px; background:#f8fafc; width:47%; margin-right:2%; margin-bottom:10px; box-sizing:border-box;">
+                    <img src="${fig.dataUrl}" style="width:100%; max-height:210px; object-fit:contain; display:block; margin:0 auto; background:#ffffff; border-radius:4px;" />
                     <figcaption style="margin-top:6px; font-size:11px; color:#475569; text-align:center;">
                       <strong>Figur ${figureCounter}:</strong> ${escapeHtml(fig.caption || '')}
                     </figcaption>
@@ -1303,7 +1303,7 @@
         : 'Ikke oppgitt';
 
       return `
-        <div style="font-family: 'Inter', Arial, sans-serif; color:#0f172a; font-size:13px;">
+        <div style="font-family: 'Inter', Arial, sans-serif; color:#0f172a; font-size:13px; background:#ffffff;">
           <!-- Toppfelt med metadata -->
           <div style="border-bottom:2px solid #0d9488; padding-bottom:14px; margin-bottom:18px;">
             <div style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#0f766e; font-weight:700; margin-bottom:4px;">
@@ -1312,10 +1312,10 @@
             <h1 style="font-size:22px; font-weight:700; margin:0 0 10px 0; color:#0f172a;">
               ${escapeHtml(reportState.title || 'Uten tittel')}
             </h1>
-            <div style="display:flex; flex-wrap:wrap; gap:18px; font-size:12px; color:#334155; background:#f8fafc; padding:8px 12px; border-radius:6px; border:1px solid #e2e8f0;">
-              <div><strong>Elev(er):</strong> ${escapeHtml(reportState.student || 'Ikke oppgitt')}</div>
-              <div><strong>Klasse:</strong> ${escapeHtml(reportState.studentClass || 'Ikke oppgitt')}</div>
-              <div><strong>Dato:</strong> ${escapeHtml(formattedDate)}</div>
+            <div style="font-size:12px; color:#334155; background:#f8fafc; padding:8px 12px; border-radius:6px; border:1px solid #e2e8f0;">
+              <span style="display:inline-block; margin-right:20px;"><strong>Elev(er):</strong> ${escapeHtml(reportState.student || 'Ikke oppgitt')}</span>
+              <span style="display:inline-block; margin-right:20px;"><strong>Klasse:</strong> ${escapeHtml(reportState.studentClass || 'Ikke oppgitt')}</span>
+              <span style="display:inline-block;"><strong>Dato:</strong> ${escapeHtml(formattedDate)}</span>
             </div>
           </div>
 
@@ -1396,13 +1396,6 @@
       const htmlContent = buildFormattedReportHTML();
       document.getElementById('print-fallback-area').innerHTML = htmlContent;
 
-      // Lag et rent midlertidig dokumentelement for PDF-generering
-      const wrapper = document.createElement('div');
-      wrapper.style.width = '190mm';
-      wrapper.style.padding = '8mm';
-      wrapper.style.backgroundColor = '#ffffff';
-      wrapper.innerHTML = htmlContent;
-
       const safeTitle = (reportState.title || 'Labrapport')
         .trim()
         .replace(/[^a-zA-Z0-9æøåÆØÅ\-_ ]/g, '')
@@ -1414,27 +1407,65 @@
       btn.disabled = true;
       btn.innerHTML = '<span>Lager PDF...</span>';
 
+      // Vis laster-overlegg og fest rapporten øverst i DOM slik at html2canvas fanger alt innhold
+      const loadingOverlay = document.createElement('div');
+      loadingOverlay.style.cssText =
+        'position:fixed; inset:0; z-index:99999; background:rgba(15,23,42,0.75); display:flex; align-items:center; justify-content:center; color:#ffffff; font-family:Inter,sans-serif;';
+      loadingOverlay.innerHTML =
+        '<div style="background:#0f172a; border:1px solid #334155; padding:20px 28px; border-radius:16px; text-align:center; box-shadow:0 20px 25px -5px rgba(0,0,0,0.3);"><div style="font-weight:700; font-size:15px; margin-bottom:4px;">Lager PDF-dokument...</div><div style="font-size:12px; color:#94a3b8;">Klargjør tekst, tabeller og figurer</div></div>';
+
+      const renderHost = document.createElement('div');
+      renderHost.style.cssText =
+        'position:fixed; top:0; left:0; width:700px; background:#ffffff; z-index:99998; padding:0; margin:0; pointer-events:none;';
+      renderHost.innerHTML = htmlContent;
+
+      document.body.appendChild(renderHost);
+      document.body.appendChild(loadingOverlay);
+
       try {
         if (typeof html2pdf === 'undefined') {
           throw new Error('html2pdf-biblioteket er ikke lastet');
         }
 
+        // Vent til alle bilder i rapporten er ferdig dekodet før PDF-opptak
+        const images = Array.from(renderHost.querySelectorAll('img'));
+        await Promise.all(
+          images.map((img) => {
+            if (img.complete) return Promise.resolve();
+            return new Promise((resolve) => {
+              img.onload = resolve;
+              img.onerror = resolve;
+            });
+          })
+        );
+        await new Promise((resolve) => setTimeout(resolve, 120));
+
         const opt = {
-          margin: [10, 10, 12, 10],
+          margin: [12, 12, 14, 12],
           filename: filename,
           image: { type: 'jpeg', quality: 0.95 },
-          html2canvas: { scale: 2, useCORS: true, logging: false },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            allowTaint: true,
+            backgroundColor: '#ffffff',
+            scrollX: 0,
+            scrollY: 0,
+            logging: false
+          },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+          pagebreak: { mode: ['css', 'legacy'], avoid: ['figure', 'tr'] }
         };
 
-        await html2pdf().set(opt).from(wrapper).save();
+        await html2pdf().set(opt).from(renderHost).save();
         showToast(`PDF lastet ned: ${filename}`);
       } catch (err) {
         console.error('Feil ved PDF-generering:', err);
         showToast('Åpner utskriftsvindu for å lagre som PDF...', 'error');
         window.print();
       } finally {
+        if (renderHost.parentNode) renderHost.parentNode.removeChild(renderHost);
+        if (loadingOverlay.parentNode) loadingOverlay.parentNode.removeChild(loadingOverlay);
         btn.disabled = false;
         btn.innerHTML = originalBtnHTML;
       }
