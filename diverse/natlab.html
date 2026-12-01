@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Naturfag – Digital Labrapport</title>
+  <!-- Tailwind CSS for responsivt og moderne design -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter for god lesbarhet -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- html2pdf.js for direkte eksport av ferdig rapport til PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Tilpasset utskriftsstil dersom eleven bruker nettleserens utskriftsfunksjon */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-fallback-area,
+      #print-fallback-area * {
+        visibility: visible;
+      }
+      #print-fallback-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 0;
+        margin: 0;
+      }
+    }
+
+    /* Hindre uønsket scrolling ved tegning på berøringsskjerm */
+    #drawing-canvas {
+      touch-action: none;
+    }
+
+    /* Jevn overgang for tekstfelter */
+    textarea {
+      overflow-y: hidden;
+      resize: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Toppmeny / Verktøylinje -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo og tittel -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Kolbe-ikon (SVG) -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.172a2 2 0 01-.586 1.414l-4.828 4.828A2 2 0 004 15.828V18a3 3 0 003 3h10a3 3 0 003-3v-2.172a2 2 0 00-.586-1.414l-4.828-4.828A2 2 0 0114 8.172V3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Labrapport i naturfag</h1>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <span>Ungdomstrinnet</span>
+            <span>•</span>
+            <span id="save-status" class="text-teal-600 font-medium flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span>
+              Lagres automatisk
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Handlingsknapper -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="toggle-tips-btn"
+          onclick="toggleAllTips()"
+          class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition flex items-center gap-1.5"
+          title="Vis eller skjul skrivetips for hvert punkt"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+          </svg>
+          <span id="toggle-tips-label">Skjul tips</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="openConfirmModal('example')"
+          class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition"
+          title="Fyll ut et ferdig eksempel for å se hvordan en rapport kan se ut"
+        >
+          Eksempel
+        </button>
+
+        <button
+          type="button"
+          onclick="openConfirmModal('reset')"
+          class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 transition"
+          title="Slett alt innhold og start på nytt"
+        >
+          Tøm alt
+        </button>
+
+        <button
+          type="button"
+          onclick="openPreviewModal()"
+          class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 transition flex items-center gap-1.5"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <span>Forhåndsvis</span>
+        </button>
+
+        <button
+          type="button"
+          id="download-pdf-btn"
+          onclick="downloadPDF()"
+          class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-teal-600 hover:bg-teal-700 text-white shadow-sm transition flex items-center gap-1.5"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Last ned PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hovedinnhold: Skjema for labrapporten -->
+  <main class="max-w-4xl w-full mx-auto px-4 py-6 sm:py-8 space-y-6 flex-1">
+
+    <!-- Kort 0: Tittel og elevinformasjon -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+      <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg">Forside &amp; Nøkkelinfo</span>
+        <span class="text-xs text-slate-400">Fyll ut før innlevering</span>
+      </div>
+
+      <div>
+        <label for="field-title" class="block text-sm font-semibold text-slate-800 mb-1.5">
+          Tittel på forsøket <span class="text-rose-500">*</span>
+        </label>
+        <input
+          type="text"
+          id="field-title"
+          data-field="title"
+          placeholder="F.eks. Påvisning av stivelse i ulike matvarer"
+          class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base sm:text-lg font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition"
+        />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label for="field-student" class="block text-xs font-semibold text-slate-600 mb-1">Navn på elev(er)</label>
+          <input
+            type="text"
+            id="field-student"
+            data-field="student"
+            placeholder="Fornavn Etternavn"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+          />
+        </div>
+        <div>
+          <label for="field-class" class="block text-xs font-semibold text-slate-600 mb-1">Klasse / Gruppe</label>
+          <input
+            type="text"
+            id="field-class"
+            data-field="studentClass"
+            placeholder="F.eks. 9B"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+          />
+        </div>
+        <div>
+          <label for="field-date" class="block text-xs font-semibold text-slate-600 mb-1">Dato</label>
+          <input
+            type="date"
+            id="field-date"
+            data-field="date"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Seksjon 1: Hensikt -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-lg bg-teal-600 text-white text-sm font-bold flex items-center justify-center shrink-0">1</span>
+        <h2 class="text-lg font-bold text-slate-900">Hensikt</h2>
+      </div>
+      <div class="tip-box bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 text-xs sm:text-sm text-amber-900">
+        <strong>Tips:</strong> Skriv kort og presist (1–3 setninger) om <em>hvorfor</em> dere gjør dette forsøket og hva dere ønsker å finne ut. Start gjerne med «Hensikten med forsøket er å undersøke ...».
+      </div>
+      <textarea
+        id="field-purpose"
+        data-field="purpose"
+        rows="3"
+        placeholder="Hensikten med dette forsøket er å undersøke..."
+        class="auto-grow w-full rounded-xl border border-slate-300 px-4 py-3 text-sm sm:text-base text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+      ></textarea>
+    </section>
+
+    <!-- Seksjon 2: Bakgrunnsteori -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-3">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-teal-600 text-white text-sm font-bold flex items-center justify-center shrink-0">2</span>
+          <h2 class="text-lg font-bold text-slate-900">Bakgrunnsteori</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openDrawingModal('theory')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+            Tegn figur
+          </button>
+          <button type="button" onclick="triggerImageUpload('theory')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            Last opp bilde
+          </button>
+        </div>
+      </div>
+      <div class="tip-box bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 text-xs sm:text-sm text-amber-900">
+        <strong>Tips:</strong> Forklar fagbegreper, formler eller naturfaglige sammenhenger som er viktige for å forstå forsøket. Skriv med egne ord (bruk gjerne læreboka eller NDLA som støtte).
+      </div>
+      <textarea
+        id="field-theory"
+        data-field="theory"
+        rows="4"
+        placeholder="Forklar relevant teori og fagbegreper her..."
+        class="auto-grow w-full rounded-xl border border-slate-300 px-4 py-3 text-sm sm:text-base text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+      ></textarea>
+      <div id="figures-theory" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1"></div>
+    </section>
+
+    <!-- Seksjon 3: Hypotese -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-lg bg-teal-600 text-white text-sm font-bold flex items-center justify-center shrink-0">3</span>
+        <h2 class="text-lg font-bold text-slate-900">Hypotese</h2>
+      </div>
+      <div class="tip-box bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 text-xs sm:text-sm text-amber-900">
+        <strong>Tips:</strong> En hypotese er en begrunnet gjetning på hva du tror kommer til å skje. Bruk gjerne oppskriften: <em>«Jeg tror at ..., fordi ...»</em>.
+      </div>
+      <textarea
+        id="field-hypothesis"
+        data-field="hypothesis"
+        rows="3"
+        placeholder="Jeg tror at..., fordi..."
+        class="auto-grow w-full rounded-xl border border-slate-300 px-4 py-3 text-sm sm:text-base text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+      ></textarea>
+    </section>
+
+    <!-- Seksjon 4: Utstyr -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-3">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-teal-600 text-white text-sm font-bold flex items-center justify-center shrink-0">4</span>
+          <h2 class="text-lg font-bold text-slate-900">Utstyr</h2>
+        </div>
+        <button
+          type="button"
+          onclick="insertBullet('field-equipment')"
+          class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+        >
+          + Kulepunkt
+        </button>
+      </div>
+      <div class="tip-box bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 text-xs sm:text-sm text-amber-900">
+        <strong>Tips:</strong> List opp alt utstyr og alle kjemikalier/stoffer dere brukte. Ta gjerne med mengde og størrelse (f.eks. «2 begerglass (250 mL)»).
+      </div>
+      <textarea
+        id="field-equipment"
+        data-field="equipment"
+        rows="4"
+        placeholder="• Begerglass (250 mL)&#10;• Reagensrør og stativ&#10;• Vernebriller"
+        class="auto-grow w-full rounded-xl border border-slate-300 px-4 py-3 text-sm sm:text-base text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+      ></textarea>
+    </section>
+
+    <!-- Seksjon 5: Metode -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-3">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-teal-600 text-white text-sm font-bold flex items-center justify-center shrink-0">5</span>
+          <h2 class="text-lg font-bold text-slate-900">Metode (Fremgangsmåte)</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openDrawingModal('method')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+            Tegn forsøksoppsett
+          </button>
+          <button type="button" onclick="triggerImageUpload('method')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            Last opp bilde
+          </button>
+        </div>
+      </div>
+      <div class="tip-box bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 text-xs sm:text-sm text-amber-900">
+        <strong>Tips:</strong> Beskriv steg for steg hvordan dere gjorde forsøket (1, 2, 3 ...), slik at en annen elev kunne gjort akkurat det samme. Husk å nevne sikkerhetstiltak (f.eks. vernebriller) og tegn gjerne en enkel skisse av utstyrsoppsettet!
+      </div>
+      <textarea
+        id="field-method"
+        data-field="method"
+        rows="5"
+        placeholder="1. Vi tok på oss vernebriller og satte frem utstyret.&#10;2. Vi helte 50 mL vann i begerglasset...&#10;3. ..."
+        class="auto-grow w-full rounded-xl border border-slate-300 px-4 py-3 text-sm sm:text-base text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+      ></textarea>
+      <div id="figures-method" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1"></div>
+    </section>
+
+    <!-- Seksjon 6: Resultater og observasjoner -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-teal-600 text-white text-sm font-bold flex items-center justify-center shrink-0">6</span>
+          <h2 class="text-lg font-bold text-slate-900">Resultater og observasjoner</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="toggleDataTable()" id="toggle-table-btn" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+            <span id="toggle-table-label">+ Måletabell</span>
+          </button>
+          <button type="button" onclick="openDrawingModal('results')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+            Tegn resultat / graf
+          </button>
+          <button type="button" onclick="triggerImageUpload('results')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            Last opp bilde
+          </button>
+        </div>
+      </div>
+
+      <div class="tip-box bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 text-xs sm:text-sm text-amber-900">
+        <strong>Tips:</strong> Beskriv hva dere så, hørte, luktet eller målte under forsøket (f.eks. fargeendring, gassbobler, temperatur). <em>Ikke</em> forklar hvorfor det skjedde ennå – det sparer du til drøftingen!
+      </div>
+
+      <textarea
+        id="field-results"
+        data-field="results"
+        rows="4"
+        placeholder="Beskriv målinger og observasjoner her..."
+        class="auto-grow w-full rounded-xl border border-slate-300 px-4 py-3 text-sm sm:text-base text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+      ></textarea>
+
+      <!-- Valgfri interaktiv måletabell -->
+      <div id="data-table-wrapper" class="hidden border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Måletabell</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="addTableRow()" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700">+ Rad</button>
+            <button type="button" onclick="removeTableRow()" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700">- Rad</button>
+            <button type="button" onclick="addTableCol()" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700">+ Kolonne</button>
+            <button type="button" onclick="removeTableCol()" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700">- Kolonne</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table id="editable-data-table" class="w-full border-collapse bg-white rounded-lg overflow-hidden text-sm">
+            <!-- Genereres dynamisk via JS -->
+          </table>
+        </div>
+      </div>
+
+      <div id="figures-results" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1"></div>
+    </section>
+
+    <!-- Seksjon 7: Drøfting og feilkilder -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-lg bg-teal-600 text-white text-sm font-bold flex items-center justify-center shrink-0">7</span>
+        <h2 class="text-lg font-bold text-slate-900">Drøfting og feilkilder</h2>
+      </div>
+      <div class="tip-box bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 text-xs sm:text-sm text-amber-900">
+        <strong>Tips:</strong> Dette er den viktigste delen! Forklar <em>hvorfor</em> dere fikk disse resultatene ved å koble dem til bakgrunnsteorien. Stemte hypotesen? Nevn også mulige <strong>feilkilder</strong> (ting som kan ha gjort målingene litt unøyaktige, som unøyaktig avlesning eller urent utstyr).
+      </div>
+      <textarea
+        id="field-discussion"
+        data-field="discussion"
+        rows="5"
+        placeholder="Forklar resultatene med fagbegreper, vurder hypotesen og drøft mulige feilkilder..."
+        class="auto-grow w-full rounded-xl border border-slate-300 px-4 py-3 text-sm sm:text-base text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+      ></textarea>
+    </section>
+
+    <!-- Seksjon 8: Konklusjon -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-lg bg-teal-600 text-white text-sm font-bold flex items-center justify-center shrink-0">8</span>
+        <h2 class="text-lg font-bold text-slate-900">Konklusjon</h2>
+      </div>
+      <div class="tip-box bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 text-xs sm:text-sm text-amber-900">
+        <strong>Tips:</strong> Oppsummer kort (2–4 setninger) svaret på hensikten med forsøket, og skriv tydelig om hypotesen stemte eller ikke. Ikke ta med ny informasjon her.
+      </div>
+      <textarea
+        id="field-conclusion"
+        data-field="conclusion"
+        rows="3"
+        placeholder="Oppsummer svaret på hensikten og om hypotesen stemte..."
+        class="auto-grow w-full rounded-xl border border-slate-300 px-4 py-3 text-sm sm:text-base text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+      ></textarea>
+    </section>
+
+    <!-- Seksjon 9: Kilder -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-lg bg-teal-600 text-white text-sm font-bold flex items-center justify-center shrink-0">9</span>
+        <h2 class="text-lg font-bold text-slate-900">Kilder</h2>
+      </div>
+      <div class="tip-box bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 text-xs sm:text-sm text-amber-900">
+        <strong>Tips:</strong> Skriv opp hvilke bøker, nettsider eller forsøksark du har brukt. Ta med tittel, nettadresse (URL) og dato du leste siden.
+      </div>
+      <textarea
+        id="field-sources"
+        data-field="sources"
+        rows="3"
+        placeholder="• Naturfag 9, Gyldendal (s. 42–45)&#10;• NDLA.no – «Navn på artikkel» (hentet dato)"
+        class="auto-grow w-full rounded-xl border border-slate-300 px-4 py-3 text-sm sm:text-base text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+      ></textarea>
+    </section>
+
+    <!-- Bunn-knapp for PDF-nedlasting -->
+    <div class="bg-teal-900 text-white rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
+      <div>
+        <h3 class="text-lg font-bold">Ferdig med labrapporten?</h3>
+        <p class="text-sm text-teal-100">Last ned en ferdig formatert PDF-fil som du kan levere direkte til læreren din.</p>
+      </div>
+      <div class="flex items-center gap-3 w-full sm:w-auto">
+        <button
+          type="button"
+          onclick="openPreviewModal()"
+          class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-teal-800 hover:bg-teal-700 text-white font-medium text-sm transition text-center"
+        >
+          Se over rapport
+        </button>
+        <button
+          type="button"
+          onclick="downloadPDF()"
+          class="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-white hover:bg-teal-50 text-teal-900 font-bold text-sm shadow transition flex items-center justify-center gap-2"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Last ned PDF
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Skjult filvelger for bildeopplasting -->
+  <input type="file" id="hidden-image-input" accept="image/*" class="hidden" />
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: TEGNEVERKTØY (CANVAS STUDIO)                                 -->
+  <!-- ===================================================================== -->
+  <div id="drawing-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[95vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+          </span>
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm sm:text-base">Tegn figur eller forsøksoppsett</h3>
+            <p class="text-xs text-slate-500">Bruk mus eller berøringsskjerm til å tegne</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeDrawingModal()" class="p-2 rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-800 transition" aria-label="Lukk">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Tegneverktøy-meny -->
+      <div class="px-4 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Verktøyvalg -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+          <button type="button" data-tool="pen" onclick="selectTool('pen')" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white shadow-sm text-indigo-700">Penn</button>
+          <button type="button" data-tool="line" onclick="selectTool('line')" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900">Linje</button>
+          <button type="button" data-tool="arrow" onclick="selectTool('arrow')" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900">Pil</button>
+          <button type="button" data-tool="rect" onclick="selectTool('rect')" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900">Firkant</button>
+          <button type="button" data-tool="circle" onclick="selectTool('circle')" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900">Sirkel</button>
+          <button type="button" data-tool="eraser" onclick="selectTool('eraser')" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900">Viskelær</button>
+        </div>
+
+        <!-- Farger -->
+        <div class="flex items-center gap-1.5 pl-1">
+          <button type="button" onclick="selectColor('#0f172a')" class="color-btn w-6 h-6 rounded-full bg-slate-900 ring-2 ring-offset-2 ring-indigo-500" data-color="#0f172a" title="Svart"></button>
+          <button type="button" onclick="selectColor('#2563eb')" class="color-btn w-6 h-6 rounded-full bg-blue-600" data-color="#2563eb" title="Blå"></button>
+          <button type="button" onclick="selectColor('#dc2626')" class="color-btn w-6 h-6 rounded-full bg-red-600" data-color="#dc2626" title="Rød"></button>
+          <button type="button" onclick="selectColor('#059669')" class="color-btn w-6 h-6 rounded-full bg-emerald-600" data-color="#059669" title="Grønn"></button>
+          <button type="button" onclick="selectColor('#d97706')" class="color-btn w-6 h-6 rounded-full bg-amber-600" data-color="#d97706" title="Oransje"></button>
+        </div>
+
+        <!-- Strektykkelse -->
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <button type="button" onclick="selectSize(2)" data-size="2" class="size-btn px-2 py-1 rounded-lg text-xs font-medium text-slate-600">Tynn</button>
+          <button type="button" onclick="selectSize(4)" data-size="4" class="size-btn px-2 py-1 rounded-lg text-xs font-medium bg-white shadow-sm text-slate-900">Medium</button>
+          <button type="button" onclick="selectSize(8)" data-size="8" class="size-btn px-2 py-1 rounded-lg text-xs font-medium text-slate-600">Tykk</button>
+        </div>
+
+        <!-- Rutenett & Angre/Tøm -->
+        <div class="flex items-center gap-1.5 ml-auto">
+          <button type="button" id="grid-toggle-btn" onclick="toggleCanvasGrid()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700">
+            Rutenett: Av
+          </button>
+          <button type="button" onclick="undoCanvas()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700">
+            Angre
+          </button>
+          <button type="button" onclick="clearCanvas()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700">
+            Tøm ark
+          </button>
+        </div>
+      </div>
+
+      <!-- Tegneflate (Canvas container) -->
+      <div id="canvas-container" class="flex-1 bg-slate-200/70 p-3 flex items-center justify-center overflow-hidden min-h-[280px] sm:min-h-[360px]">
+        <canvas id="drawing-canvas" class="bg-white rounded-xl shadow-inner border border-slate-300 cursor-crosshair"></canvas>
+      </div>
+
+      <!-- Figurtekst og lagre-knapp -->
+      <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div class="flex-1">
+          <input
+            type="text"
+            id="drawing-caption-input"
+            placeholder="Skriv en kort figurtekst (f.eks. Forsøksoppsett med begerglass og brenner)"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" onclick="closeDrawingModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-medium">
+            Avbryt
+          </button>
+          <button type="button" onclick="saveDrawingToReport()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
+            Sett inn tegning
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: FORHÅNDSVISNING AV RAPPORT                                   -->
+  <!-- ===================================================================== -->
+  <div id="preview-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-slate-100 rounded-2xl shadow-2xl border border-slate-300 w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-slate-900">Forhåndsvisning av ferdig labrapport</h3>
+          <p class="text-xs text-slate-500">Slik vil dokumentet se ut når du laster det ned som PDF</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="window.print()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium">
+            Skriv ut
+          </button>
+          <button type="button" onclick="downloadPDF()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm">
+            Last ned PDF
+          </button>
+          <button type="button" onclick="closePreviewModal()" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 sm:p-8">
+        <div id="preview-document-container" class="bg-white max-w-[210mm] mx-auto shadow-lg rounded-sm p-8 sm:p-12 border border-slate-200">
+          <!-- Fylles dynamisk med ferdig formatert rapport -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: BEKREFTELSESDIALOG (ERSTATTER confirm())                      -->
+  <!-- ===================================================================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Bekreft handling</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium">
+          Avbryt
+        </button>
+        <button type="button" id="confirm-action-btn" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold">
+          Bekreft
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Varslings-toast nederst på skjermen (erstatter alert()) -->
+  <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5">
+      <span id="toast-icon" class="w-2.5 h-2.5 rounded-full bg-teal-400"></span>
+      <span id="toast-text">Handling fullført</span>
+    </div>
+  </div>
+
+  <!-- Skjult område kun for ren utskrift via window.print() -->
+  <div id="print-fallback-area" class="hidden print:block"></div>
+
+  <script>
+    // =========================================================================
+    // 1. APPLIKASJONSTILSTAND (STATE) OG LAGRING
+    // =========================================================================
+    const STORAGE_KEY = 'naturfag_labrapport_v1';
+
+    // Standard datastruktur for hele labrapporten
+    function getDefaultState() {
+      const today = new Date().toISOString().split('T')[0];
+      return {
+        title: '',
+        student: '',
+        studentClass: '',
+        date: today,
+        purpose: '',
+        theory: '',
+        hypothesis: '',
+        equipment: '',
+        method: '',
+        results: '',
+        discussion: '',
+        conclusion: '',
+        sources: '',
+        showTips: true,
+        showDataTable: false,
+        tableData: [
+          ['Prøve / Måling', 'Observasjon / Verdi 1', 'Observasjon / Verdi 2'],
+          ['Prøve 1', '', ''],
+          ['Prøve 2', '', '']
+        ],
+        figures: {
+          theory: [],
+          method: [],
+          results: []
+        }
+      };
+    }
+
+    let reportState = getDefaultState();
+    let pendingAction = null;
+    let activeUploadSection = null;
+
+    // Laster lagret data ved oppstart
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          reportState = {
+            ...getDefaultState(),
+            ...parsed,
+            figures: {
+              theory: parsed.figures?.theory || [],
+              method: parsed.figures?.method || [],
+              results: parsed.figures?.results || []
+            }
+          };
+        }
+      } catch (e) {
+        console.error('Kunne ikke lese fra localStorage:', e);
+      }
+    }
+
+    // Lagrer tilstand til localStorage og oppdaterer statusindikator
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(reportState));
+        const statusEl = document.getElementById('save-status');
+        if (statusEl) {
+          statusEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span> Lagret lokalt';
+        }
+      } catch (e) {
+        showToast('Kunne ikke lagre lokalt (mulig fullt minne pga. store bilder).', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 2. SYNCHRONISERING AV SKJEMA, TABELL OG FIGURER
+    // =========================================================================
+    function populateUI() {
+      // Fyll inn alle input- og textarea-felter
+      document.querySelectorAll('[data-field]').forEach((el) => {
+        const key = el.getAttribute('data-field');
+        el.value = reportState[key] || '';
+        if (el.tagName === 'TEXTAREA') {
+          autoResizeTextarea(el);
+        }
+      });
+
+      // Oppdater synlighet for skrivetips
+      applyTipsVisibility();
+
+      // Oppdater måletabell
+      const tableWrapper = document.getElementById('data-table-wrapper');
+      const tableLabel = document.getElementById('toggle-table-label');
+      if (reportState.showDataTable) {
+        tableWrapper.classList.remove('hidden');
+        tableLabel.textContent = 'Skjul måletabell';
+      } else {
+        tableWrapper.classList.add('hidden');
+        tableLabel.textContent = '+ Måletabell';
+      }
+      renderDataTable();
+
+      // Tegn alle figurer under sine respektive seksjoner
+      renderFigures('theory');
+      renderFigures('method');
+      renderFigures('results');
+    }
+
+    // Automatisk høydejustering av tekstfelt slik at elever slipper rullefelt
+    function autoResizeTextarea(textarea) {
+      textarea.style.height = 'auto';
+      textarea.style.height = Math.max(textarea.scrollHeight, 84) + 'px';
+    }
+
+    // Lyttere for tekstendringer
+    document.querySelectorAll('[data-field]').forEach((el) => {
+      el.addEventListener('input', (e) => {
+        const key = e.target.getAttribute('data-field');
+        reportState[key] = e.target.value;
+        if (e.target.tagName === 'TEXTAREA') {
+          autoResizeTextarea(e.target);
+        }
+        saveState();
+      });
+    });
+
+    // Sett inn kulepunkt i utstyrslisten
+    function insertBullet(fieldId) {
+      const textarea = document.getElementById(fieldId);
+      const val = textarea.value;
+      const prefix = val.length > 0 && !val.endsWith('\n') ? '\n• ' : '• ';
+      textarea.value = val + prefix;
+      textarea.focus();
+      reportState[textarea.getAttribute('data-field')] = textarea.value;
+      autoResizeTextarea(textarea);
+      saveState();
+    }
+
+    // Vis/skjul pedagogiske tips
+    function toggleAllTips() {
+      reportState.showTips = !reportState.showTips;
+      applyTipsVisibility();
+      saveState();
+    }
+
+    function applyTipsVisibility() {
+      const tipBoxes = document.querySelectorAll('.tip-box');
+      const label = document.getElementById('toggle-tips-label');
+      tipBoxes.forEach((box) => {
+        box.classList.toggle('hidden', !reportState.showTips);
+      });
+      label.textContent = reportState.showTips ? 'Skjul tips' : 'Vis tips';
+    }
+
+    // =========================================================================
+    // 3. INTERAKTIV MÅLETABELL FOR RESULTATER
+    // =========================================================================
+    function toggleDataTable() {
+      reportState.showDataTable = !reportState.showDataTable;
+      populateUI();
+      saveState();
+    }
+
+    function renderDataTable() {
+      const table = document.getElementById('editable-data-table');
+      table.innerHTML = '';
+
+      reportState.tableData.forEach((row, rIdx) => {
+        const tr = document.createElement('tr');
+        tr.className = rIdx === 0 ? 'bg-teal-50/80 font-semibold text-slate-800' : 'border-t border-slate-200';
+
+        row.forEach((cellVal, cIdx) => {
+          const cell = document.createElement(rIdx === 0 ? 'th' : 'td');
+          cell.className = 'border border-slate-200 p-0';
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = cellVal;
+          input.placeholder = rIdx === 0 ? `Kolonne ${cIdx + 1}` : '...';
+          input.className = `w-full px-3 py-2 text-xs sm:text-sm bg-transparent focus:outline-none focus:bg-teal-50/40 ${
+            rIdx === 0 ? 'font-semibold text-slate-800' : 'text-slate-700'
+          }`;
+
+          input.addEventListener('input', (e) => {
+            reportState.tableData[rIdx][cIdx] = e.target.value;
+            saveState();
+          });
+
+          cell.appendChild(input);
+          tr.appendChild(cell);
+        });
+
+        table.appendChild(tr);
+      });
+    }
+
+    function addTableRow() {
+      const cols = reportState.tableData[0].length;
+      reportState.tableData.push(new Array(cols).fill(''));
+      renderDataTable();
+      saveState();
+    }
+
+    function removeTableRow() {
+      if (reportState.tableData.length <= 2) {
+        showToast('Tabellen må ha minst én overskriftsrad og én datarad.');
+        return;
+      }
+      reportState.tableData.pop();
+      renderDataTable();
+      saveState();
+    }
+
+    function addTableCol() {
+      reportState.tableData.forEach((row, idx) => {
+        row.push(idx === 0 ? `Måling ${row.length}` : '');
+      });
+      renderDataTable();
+      saveState();
+    }
+
+    function removeTableCol() {
+      if (reportState.tableData[0].length <= 2) {
+        showToast('Tabellen må ha minst to kolonner.');
+        return;
+      }
+      reportState.tableData.forEach((row) => row.pop());
+      renderDataTable();
+      saveState();
+    }
+
+    // =========================================================================
+    // 4. BILDEOPPLASTING OG FIGURHÅNDTERING
+    // =========================================================================
+    const hiddenImageInput = document.getElementById('hidden-image-input');
+
+    function triggerImageUpload(sectionKey) {
+      activeUploadSection = sectionKey;
+      hiddenImageInput.value = '';
+      hiddenImageInput.click();
+    }
+
+    hiddenImageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file || !activeUploadSection) return;
+
+      if (!file.type.startsWith('image/')) {
+        showToast('Vennligst velg en gyldig bildefil.', 'error');
+        return;
+      }
+
+      // Skaler ned store mobilbilder slik at PDF-eksport og localStorage fungerer raskt
+      const reader = new FileReader();
+      reader.onload = function (event) {
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 1100;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+
+          const offscreen = document.createElement('canvas');
+          offscreen.width = width;
+          offscreen.height = height;
+          const ctx = offscreen.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, width, height);
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const compressedDataUrl = offscreen.toDataURL('image/jpeg', 0.85);
+          const defaultCaption = file.name.replace(/\.[^/.]+$/, '');
+
+          reportState.figures[activeUploadSection].push({
+            id: Date.now().toString(),
+            type: 'image',
+            dataUrl: compressedDataUrl,
+            caption: defaultCaption
+          });
+
+          renderFigures(activeUploadSection);
+          saveState();
+          showToast('Bilde lagt til i rapporten!');
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function renderFigures(sectionKey) {
+      const container = document.getElementById(`figures-${sectionKey}`);
+      if (!container) return;
+      container.innerHTML = '';
+
+      const list = reportState.figures[sectionKey] || [];
+      list.forEach((fig, idx) => {
+        const card = document.createElement('div');
+        card.className = 'border border-slate-200 rounded-xl p-3 bg-slate-50/60 flex flex-col gap-2';
+
+        const imgWrapper = document.createElement('div');
+        imgWrapper.className = 'relative bg-white rounded-lg border border-slate-200 overflow-hidden flex items-center justify-center min-h-[160px]';
+
+        const img = document.createElement('img');
+        img.src = fig.dataUrl;
+        img.alt = fig.caption || 'Figur i labrapport';
+        img.className = 'max-h-56 w-auto object-contain';
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.title = 'Fjern figur';
+        deleteBtn.className = 'absolute top-2 right-2 w-7 h-7 rounded-lg bg-rose-600/90 hover:bg-rose-700 text-white flex items-center justify-center shadow text-xs';
+        deleteBtn.innerHTML = '✕';
+        deleteBtn.onclick = () => removeFigure(sectionKey, idx);
+
+        imgWrapper.appendChild(img);
+        imgWrapper.appendChild(deleteBtn);
+
+        const captionInput = document.createElement('input');
+        captionInput.type = 'text';
+        captionInput.value = fig.caption || '';
+        captionInput.placeholder = 'Skriv figurtekst her...';
+        captionInput.className = 'w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500';
+        captionInput.addEventListener('input', (e) => {
+          reportState.figures[sectionKey][idx].caption = e.target.value;
+          saveState();
+        });
+
+        card.appendChild(imgWrapper);
+        card.appendChild(captionInput);
+        container.appendChild(card);
+      });
+    }
+
+    function removeFigure(sectionKey, index) {
+      reportState.figures[sectionKey].splice(index, 1);
+      renderFigures(sectionKey);
+      saveState();
+      showToast('Figuren ble fjernet.');
+    }
+
+    // =========================================================================
+    // 5. INTERAKTIVT TEGNEVERKTØY (CANVAS STUDIO)
+    // =========================================================================
+    const drawingModal = document.getElementById('drawing-modal');
+    const canvas = document.getElementById('drawing-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let currentDrawingSection = null;
+    let isDrawing = false;
+    let currentTool = 'pen';
+    let currentColor = '#0f172a';
+    let currentSize = 4;
+    let showGrid = false;
+    let startX = 0;
+    let startY = 0;
+    let snapshotBeforeShape = null;
+    let undoStack = [];
+
+    function openDrawingModal(sectionKey) {
+      currentDrawingSection = sectionKey;
+      document.getElementById('drawing-caption-input').value = '';
+      drawingModal.classList.remove('hidden');
+
+      // Tilpass lerretsstørrelse til beholderen etter at modalen er synlig
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        resetCanvasWhite();
+        undoStack = [];
+        pushUndoState();
+      });
+    }
+
+    function closeDrawingModal() {
+      drawingModal.classList.add('hidden');
+      currentDrawingSection = null;
+    }
+
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      const targetW = Math.min(Math.max(rect.width - 24, 280), 760);
+      const targetH = Math.min(Math.max(rect.height - 24, 250), 420);
+
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    function resetCanvasWhite() {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (showGrid) {
+        drawGridOverlay();
+      }
+    }
+
+    function drawGridOverlay() {
+      ctx.save();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      const step = 24;
+      for (let x = step; x < canvas.width; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+      for (let y = step; y < canvas.height; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function toggleCanvasGrid() {
+      showGrid = !showGrid;
+      const btn = document.getElementById('grid-toggle-btn');
+      btn.textContent = showGrid ? 'Rutenett: På' : 'Rutenett: Av';
+      btn.classList.toggle('bg-indigo-50', showGrid);
+      btn.classList.toggle('text-indigo-700', showGrid);
+
+      // Tegn rutenett oppå eller tøm dersom lerretet er tomt
+      if (showGrid) {
+        drawGridOverlay();
+      }
+    }
+
+    function pushUndoState() {
+      if (undoStack.length > 15) undoStack.shift();
+      undoStack.push(canvas.toDataURL());
+    }
+
+    function undoCanvas() {
+      if (undoStack.length <= 1) {
+        resetCanvasWhite();
+        return;
+      }
+      undoStack.pop();
+      const previousDataUrl = undoStack[undoStack.length - 1];
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+      };
+      img.src = previousDataUrl;
+    }
+
+    function clearCanvas() {
+      resetCanvasWhite();
+      pushUndoState();
+    }
+
+    function selectTool(tool) {
+      currentTool = tool;
+      document.querySelectorAll('.tool-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-tool') === tool;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('shadow-sm', active);
+        btn.classList.toggle('text-indigo-700', active);
+        btn.classList.toggle('text-slate-600', !active);
+      });
+    }
+
+    function selectColor(color) {
+      currentColor = color;
+      if (currentTool === 'eraser') {
+        selectTool('pen');
+      }
+      document.querySelectorAll('.color-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-color') === color;
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-offset-2', active);
+        btn.classList.toggle('ring-indigo-500', active);
+      });
+    }
+
+    function selectSize(size) {
+      currentSize = size;
+      document.querySelectorAll('.size-btn').forEach((btn) => {
+        const active = Number(btn.getAttribute('data-size')) === size;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('shadow-sm', active);
+        btn.classList.toggle('text-slate-900', active);
+        btn.classList.toggle('text-slate-600', !active);
+      });
+    }
+
+    // Hent nøyaktige koordinater på lerretet for både mus og berøring
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      isDrawing = true;
+      const pos = getPointerPos(e);
+      startX = pos.x;
+      startY = pos.y;
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = currentTool === 'eraser' ? currentSize * 3.5 : currentSize;
+      ctx.strokeStyle = currentTool === 'eraser' ? '#ffffff' : currentColor;
+
+      if (currentTool === 'pen' || currentTool === 'eraser') {
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(startX + 0.1, startY + 0.1);
+        ctx.stroke();
+      } else {
+        snapshotBeforeShape = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function moveDraw(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const pos = getPointerPos(e);
+
+      if (currentTool === 'pen' || currentTool === 'eraser') {
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+      } else {
+        ctx.putImageData(snapshotBeforeShape, 0, 0);
+        drawShape(startX, startY, pos.x, pos.y);
+      }
+    }
+
+    function endDraw(e) {
+      if (!isDrawing) return;
+      isDrawing = false;
+      pushUndoState();
+    }
+
+    function drawShape(x1, y1, x2, y2) {
+      ctx.beginPath();
+      if (currentTool === 'line') {
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      } else if (currentTool === 'rect') {
+        ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      } else if (currentTool === 'circle') {
+        const radius = Math.hypot(x2 - x1, y2 - y1);
+        ctx.arc(x1, y1, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (currentTool === 'arrow') {
+        const headLen = 14 + currentSize;
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.stroke();
+      }
+    }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove', moveDraw, { passive: false });
+    canvas.addEventListener('touchend', endDraw);
+
+    function saveDrawingToReport() {
+      if (!currentDrawingSection) return;
+      const dataUrl = canvas.toDataURL('image/png');
+      const caption = document.getElementById('drawing-caption-input').value.trim() || 'Egen tegning / skisse';
+
+      reportState.figures[currentDrawingSection].push({
+        id: Date.now().toString(),
+        type: 'drawing',
+        dataUrl,
+        caption
+      });
+
+      renderFigures(currentDrawingSection);
+      saveState();
+      closeDrawingModal();
+      showToast('Tegningen er satt inn i rapporten!');
+    }
+
+    // =========================================================================
+    // 6. GENERERING AV FERDIG RAPPORT (FORHÅNDSVISNING & PDF)
+    // =========================================================================
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatTextParagraphs(text) {
+      if (!text || !text.trim()) {
+        return '<p style="color:#94a3b8; font-style:italic;">Ikke utfylt.</p>';
+      }
+      return text
+        .split('\n')
+        .map((line) => {
+          const trimmed = line.trim();
+          if (!trimmed) return '<div style="height:6px;"></div>';
+          return `<p style="margin:0 0 6px 0; line-height:1.55; color:#1e293b;">${escapeHtml(line)}</p>`;
+        })
+        .join('');
+    }
+
+    function buildFormattedReportHTML() {
+      let figureCounter = 0;
+
+      const renderSectionFiguresHTML = (sectionKey) => {
+        const figs = reportState.figures[sectionKey] || [];
+        if (figs.length === 0) return '';
+        return `
+          <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:14px;">
+            ${figs
+              .map((fig) => {
+                figureCounter++;
+                return `
+                  <figure style="page-break-inside:avoid; break-inside:avoid; border:1px solid #cbd5e1; border-radius:8px; padding:8px; background:#f8fafc; max-width:48%; min-width:220px; flex:1;">
+                    <img src="${fig.dataUrl}" style="width:100%; max-height:220px; object-fit:contain; display:block; margin:0 auto; background:#ffffff; border-radius:4px;" />
+                    <figcaption style="margin-top:6px; font-size:11px; color:#475569; text-align:center;">
+                      <strong>Figur ${figureCounter}:</strong> ${escapeHtml(fig.caption || '')}
+                    </figcaption>
+                  </figure>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+      };
+
+      const renderTableHTML = () => {
+        if (!reportState.showDataTable || !reportState.tableData || reportState.tableData.length === 0) {
+          return '';
+        }
+        return `
+          <table style="width:100%; border-collapse:collapse; margin-top:12px; font-size:12px; page-break-inside:avoid; break-inside:avoid;">
+            <thead>
+              <tr style="background:#f1f5f9;">
+                ${reportState.tableData[0]
+                  .map(
+                    (h) =>
+                      `<th style="border:1px solid #94a3b8; padding:6px 8px; text-align:left; font-weight:700; color:#0f172a;">${escapeHtml(
+                        h || ' '
+                      )}</th>`
+                  )
+                  .join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${reportState.tableData
+                .slice(1)
+                .map(
+                  (row) => `
+                  <tr>
+                    ${row
+                      .map(
+                        (cell) =>
+                          `<td style="border:1px solid #cbd5e1; padding:6px 8px; color:#1e293b;">${escapeHtml(cell || ' ')}</td>`
+                      )
+                      .join('')}
+                  </tr>
+                `
+                )
+                .join('')}
+            </tbody>
+          </table>
+        `;
+      };
+
+      const formattedDate = reportState.date
+        ? new Date(reportState.date).toLocaleDateString('nb-NO', { day: '2-digit', month: '2-digit', year: 'numeric' })
+        : 'Ikke oppgitt';
+
+      return `
+        <div style="font-family: 'Inter', Arial, sans-serif; color:#0f172a; font-size:13px;">
+          <!-- Toppfelt med metadata -->
+          <div style="border-bottom:2px solid #0d9488; padding-bottom:14px; margin-bottom:18px;">
+            <div style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#0f766e; font-weight:700; margin-bottom:4px;">
+              Labrapport i naturfag
+            </div>
+            <h1 style="font-size:22px; font-weight:700; margin:0 0 10px 0; color:#0f172a;">
+              ${escapeHtml(reportState.title || 'Uten tittel')}
+            </h1>
+            <div style="display:flex; flex-wrap:wrap; gap:18px; font-size:12px; color:#334155; background:#f8fafc; padding:8px 12px; border-radius:6px; border:1px solid #e2e8f0;">
+              <div><strong>Elev(er):</strong> ${escapeHtml(reportState.student || 'Ikke oppgitt')}</div>
+              <div><strong>Klasse:</strong> ${escapeHtml(reportState.studentClass || 'Ikke oppgitt')}</div>
+              <div><strong>Dato:</strong> ${escapeHtml(formattedDate)}</div>
+            </div>
+          </div>
+
+          <!-- 1. Hensikt -->
+          <div style="margin-bottom:16px; page-break-inside:avoid; break-inside:avoid;">
+            <h2 style="font-size:15px; font-weight:700; color:#0f766e; margin:0 0 6px 0; border-bottom:1px solid #e2e8f0; padding-bottom:3px;">1. Hensikt</h2>
+            ${formatTextParagraphs(reportState.purpose)}
+          </div>
+
+          <!-- 2. Bakgrunnsteori -->
+          <div style="margin-bottom:16px;">
+            <h2 style="font-size:15px; font-weight:700; color:#0f766e; margin:0 0 6px 0; border-bottom:1px solid #e2e8f0; padding-bottom:3px;">2. Bakgrunnsteori</h2>
+            ${formatTextParagraphs(reportState.theory)}
+            ${renderSectionFiguresHTML('theory')}
+          </div>
+
+          <!-- 3. Hypotese -->
+          <div style="margin-bottom:16px; page-break-inside:avoid; break-inside:avoid;">
+            <h2 style="font-size:15px; font-weight:700; color:#0f766e; margin:0 0 6px 0; border-bottom:1px solid #e2e8f0; padding-bottom:3px;">3. Hypotese</h2>
+            ${formatTextParagraphs(reportState.hypothesis)}
+          </div>
+
+          <!-- 4. Utstyr -->
+          <div style="margin-bottom:16px; page-break-inside:avoid; break-inside:avoid;">
+            <h2 style="font-size:15px; font-weight:700; color:#0f766e; margin:0 0 6px 0; border-bottom:1px solid #e2e8f0; padding-bottom:3px;">4. Utstyr</h2>
+            ${formatTextParagraphs(reportState.equipment)}
+          </div>
+
+          <!-- 5. Metode -->
+          <div style="margin-bottom:16px;">
+            <h2 style="font-size:15px; font-weight:700; color:#0f766e; margin:0 0 6px 0; border-bottom:1px solid #e2e8f0; padding-bottom:3px;">5. Metode</h2>
+            ${formatTextParagraphs(reportState.method)}
+            ${renderSectionFiguresHTML('method')}
+          </div>
+
+          <!-- 6. Resultater og observasjoner -->
+          <div style="margin-bottom:16px;">
+            <h2 style="font-size:15px; font-weight:700; color:#0f766e; margin:0 0 6px 0; border-bottom:1px solid #e2e8f0; padding-bottom:3px;">6. Resultater og observasjoner</h2>
+            ${formatTextParagraphs(reportState.results)}
+            ${renderTableHTML()}
+            ${renderSectionFiguresHTML('results')}
+          </div>
+
+          <!-- 7. Drøfting og feilkilder -->
+          <div style="margin-bottom:16px;">
+            <h2 style="font-size:15px; font-weight:700; color:#0f766e; margin:0 0 6px 0; border-bottom:1px solid #e2e8f0; padding-bottom:3px;">7. Drøfting og feilkilder</h2>
+            ${formatTextParagraphs(reportState.discussion)}
+          </div>
+
+          <!-- 8. Konklusjon -->
+          <div style="margin-bottom:16px; page-break-inside:avoid; break-inside:avoid;">
+            <h2 style="font-size:15px; font-weight:700; color:#0f766e; margin:0 0 6px 0; border-bottom:1px solid #e2e8f0; padding-bottom:3px;">8. Konklusjon</h2>
+            ${formatTextParagraphs(reportState.conclusion)}
+          </div>
+
+          <!-- 9. Kilder -->
+          <div style="margin-bottom:8px; page-break-inside:avoid; break-inside:avoid;">
+            <h2 style="font-size:15px; font-weight:700; color:#0f766e; margin:0 0 6px 0; border-bottom:1px solid #e2e8f0; padding-bottom:3px;">9. Kilder</h2>
+            ${formatTextParagraphs(reportState.sources)}
+          </div>
+        </div>
+      `;
+    }
+
+    function openPreviewModal() {
+      const html = buildFormattedReportHTML();
+      document.getElementById('preview-document-container').innerHTML = html;
+      document.getElementById('print-fallback-area').innerHTML = html;
+      document.getElementById('preview-modal').classList.remove('hidden');
+    }
+
+    function closePreviewModal() {
+      document.getElementById('preview-modal').classList.add('hidden');
+    }
+
+    // Eksporterer og laster ned ekte PDF-fil via html2pdf.js
+    async function downloadPDF() {
+      const htmlContent = buildFormattedReportHTML();
+      document.getElementById('print-fallback-area').innerHTML = htmlContent;
+
+      // Lag et rent midlertidig dokumentelement for PDF-generering
+      const wrapper = document.createElement('div');
+      wrapper.style.width = '190mm';
+      wrapper.style.padding = '8mm';
+      wrapper.style.backgroundColor = '#ffffff';
+      wrapper.innerHTML = htmlContent;
+
+      const safeTitle = (reportState.title || 'Labrapport')
+        .trim()
+        .replace(/[^a-zA-Z0-9æøåÆØÅ\-_ ]/g, '')
+        .replace(/\s+/g, '_');
+      const filename = `${safeTitle}_Naturfag.pdf`;
+
+      const btn = document.getElementById('download-pdf-btn');
+      const originalBtnHTML = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>Lager PDF...</span>';
+
+      try {
+        if (typeof html2pdf === 'undefined') {
+          throw new Error('html2pdf-biblioteket er ikke lastet');
+        }
+
+        const opt = {
+          margin: [10, 10, 12, 10],
+          filename: filename,
+          image: { type: 'jpeg', quality: 0.95 },
+          html2canvas: { scale: 2, useCORS: true, logging: false },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        };
+
+        await html2pdf().set(opt).from(wrapper).save();
+        showToast(`PDF lastet ned: ${filename}`);
+      } catch (err) {
+        console.error('Feil ved PDF-generering:', err);
+        showToast('Åpner utskriftsvindu for å lagre som PDF...', 'error');
+        window.print();
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalBtnHTML;
+      }
+    }
+
+    // =========================================================================
+    // 7. EKSEMPELRAPPORT, NULLSTILLING OG VARSLER
+    // =========================================================================
+    function loadSampleReport() {
+      const today = new Date().toISOString().split('T')[0];
+      reportState = {
+        title: 'Påvisning av stivelse i ulike matvarer',
+        student: 'Maja Hansen og Lukas Berg',
+        studentClass: '9A',
+        date: today,
+        purpose: 'Hensikten med forsøket er å undersøke hvilke av de utvalgte matvarene som inneholder stivelse ved hjelp av jodløsning.',
+        theory:
+          'Karbohydrater er en viktig gruppe næringsstoffer som gir kroppen energi. Stivelse er et polysakkarid (langt sukkermolekyl) som planter bruker som opplagsnæring, blant annet i frø og knoller.\n\nFor å påvise stivelse kan vi bruke jodløsning som indikator. Jodløsning har opprinnelig en gulbrun farge, men når den kommer i kontakt med stivelse, reagerer jodmolekylene med stivelsesmolekylet og gir en tydelig blåsvart farge.',
+        hypothesis:
+          'Jeg tror at potet og hvitt brød vil gi blåsvart farge med jodløsning fordi dette er matvarer fra planter som inneholder mye stivelse, mens ost og agurk ikke vil skifte farge.',
+        equipment:
+          '• 4 urglass (eller petriskåler)\n• Dråpeteller\n• Jodløsning (indikator)\n• Kniv / skalpell\n• Matprøver: bit av potet, hvitt brød, gulost og agurk\n• Vernebriller',
+        method:
+          '1. Vi tok på oss vernebriller og la de fire ulike matvarene på hvert sitt urglass.\n2. Med dråpetelleren dryppet vi 2–3 dråper jodløsning på hver matvare.\n3. Vi observerte fargeendringen etter 30 sekunder og noterte resultatene i tabellen.',
+        results:
+          'På potetbiten og det hvite brødet endret jodløsningen farge fra gulbrun til mørk blåsvart nesten med en gang. På gulosten og agurken forble jodløsningen gulbrun uten fargeendring.',
+        discussion:
+          'Resultatene viser at potet og brød inneholder stivelse, siden jodløsningen ble blåsvart. Brød er laget av hvetemel, og potet er en rotknoll der planten lagrer opplagsnæring som stivelse. Gulost er laget av melk (som inneholder fett, proteiner og litt melkesukker, men ikke stivelse), og agurk består mest av vann.\n\nHypotesen vår stemte helt. Mulige feilkilder i forsøket kan være dersom vi hadde brukt samme kniv på alle matvarene uten å vaske den mellom hver gang, slik at stivelse fra poteten kunne smittet over på osten.',
+        conclusion:
+          'Vi påviste stivelse i potet og hvitt brød, mens gulost og agurk ikke inneholdt stivelse. Hypotesen vår ble bekreftet.',
+        sources:
+          '• Naturfag 9, Aschehoug (kapittel om næringsstoffer)\n• NDLA.no – «Påvisning av næringsstoffer»',
+        showTips: true,
+        showDataTable: true,
+        tableData: [
+          ['Matvare', 'Farge på jodløsning etter 30 sek', 'Inneholder stivelse?'],
+          ['Potet', 'Blåsvart', 'Ja'],
+          ['Hvitt brød', 'Blåsvart', 'Ja'],
+          ['Gulost', 'Gulbrun (ingen endring)', 'Nei'],
+          ['Agurk', 'Gulbrun (ingen endring)', 'Nei']
+        ],
+        figures: {
+          theory: [],
+          method: [],
+          results: []
+        }
+      };
+
+      populateUI();
+      saveState();
+      showToast('Eksempelrapport lastet inn!');
+    }
+
+    function resetAllFields() {
+      reportState = getDefaultState();
+      populateUI();
+      saveState();
+      showToast('Skjemaet er tømt og klart til bruk.');
+    }
+
+    // Tilpasset bekreftelsesmodal
+    function openConfirmModal(actionType) {
+      pendingAction = actionType;
+      const titleEl = document.getElementById('confirm-title');
+      const msgEl = document.getElementById('confirm-message');
+      const btnEl = document.getElementById('confirm-action-btn');
+
+      if (actionType === 'reset') {
+        titleEl.textContent = 'Tøm hele labrapporten?';
+        msgEl.textContent = 'Er du sikker på at du vil slette all tekst, tabeller og tegninger? Dette kan ikke angres.';
+        btnEl.textContent = 'Ja, tøm alt';
+        btnEl.className = 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold';
+      } else if (actionType === 'example') {
+        titleEl.textContent = 'Fyll inn eksempelrapport?';
+        msgEl.textContent = 'Dette vil erstatte det du eventuelt har skrevet med en ferdig utfylt eksempelrapport for 9. trinn.';
+        btnEl.textContent = 'Last inn eksempel';
+        btnEl.className = 'px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold';
+      }
+
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      pendingAction = null;
+    }
+
+    document.getElementById('confirm-action-btn').addEventListener('click', () => {
+      if (pendingAction === 'reset') {
+        resetAllFields();
+      } else if (pendingAction === 'example') {
+        loadSampleReport();
+      }
+      closeConfirmModal();
+    });
+
+    // Toast-varsel
+    let toastTimeout = null;
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast-notification');
+      const text = document.getElementById('toast-text');
+      const icon = document.getElementById('toast-icon');
+
+      text.textContent = message;
+      icon.className = `w-2.5 h-2.5 rounded-full ${type === 'error' ? 'bg-rose-400' : 'bg-teal-400'}`;
+
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3200);
+    }
+
+    // Initialiser appen ved sidelasting
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      populateUI();
+    });
+  </script>
+</body>
+</html>
