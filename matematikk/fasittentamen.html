@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fasit og løsningsforslag – Terminprøve 9. trinn (Høst 2026)</title>
+    <!-- Laster inn Tailwind CSS for responsiv og moderne styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Laster inn Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Konfigurerer og laster inn MathJax for pen visning av matematiske formler -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: {
+                fontCache: 'global'
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Tvinger inline matematiske uttrykk til å holde seg på samme linje i teksten */
+        mjx-container:not([display="true"]) {
+            display: inline-block !important;
+            white-space: nowrap !important;
+            vertical-align: middle;
+        }
+        /* Tilpasser utskriftsvisning slik at alle detaljer vises og knapper skjules */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            details {
+                display: block !important;
+            }
+            details[open] summary ~ * {
+                display: block !important;
+            }
+            body {
+                background-color: white !important;
+                color: black !important;
+            }
+            .card-shadow {
+                box-shadow: none !important;
+                border: 1px solid #e5e7eb !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Toppbanner / Header -->
+    <header class="bg-indigo-700 text-white shadow-md">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <span class="inline-block bg-indigo-800 text-indigo-100 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider mb-2">
+                        Matematikk 9. trinn
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
+                        Fasit og løsningsforslag
+                    </h1>
+                    <p class="text-indigo-100 mt-1 text-sm sm:text-base">
+                        Terminprøve høsten 2026 – Med utregninger og forklaringer
+                    </p>
+                </div>
+                
+                <!-- Handlingsknapper (skjules ved utskrift) -->
+                <div class="flex flex-wrap gap-2 no-print">
+                    <button onclick="toggleAll(true)" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-3 py-2 rounded-lg transition border border-indigo-500 shadow-sm">
+                        Vis alle løsninger
+                    </button>
+                    <button onclick="toggleAll(false)" class="bg-indigo-800 hover:bg-indigo-900 text-indigo-100 text-sm font-medium px-3 py-2 rounded-lg transition border border-indigo-600 shadow-sm">
+                        Skjul alle
+                    </button>
+                    <button onclick="window.print()" class="bg-white text-indigo-700 hover:bg-indigo-50 text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                        </svg>
+                        Skriv ut / PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hurtignavigasjon -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm no-print">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between overflow-x-auto text-sm">
+            <div class="flex items-center space-x-4 whitespace-nowrap">
+                <span class="font-semibold text-slate-500">Hopp til:</span>
+                <a href="#del1" class="text-indigo-600 hover:text-indigo-800 font-medium px-2 py-1 rounded-md hover:bg-indigo-50 transition">Del 1 (Oppgave 1–6)</a>
+                <a href="#del2" class="text-emerald-600 hover:text-emerald-800 font-medium px-2 py-1 rounded-md hover:bg-emerald-50 transition">Del 2 (Oppgave 7–13)</a>
+            </div>
+            <span class="text-xs text-slate-400 hidden sm:inline">Tips: Klikk på en oppgave for å åpne/lukke løsningen</span>
+        </div>
+    </nav>
+
+    <!-- Hovedinnhold -->
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-12">
+
+        <!-- ==================== DEL 1 ==================== -->
+        <section id="del1" class="space-y-6">
+            <div class="border-b-2 border-indigo-600 pb-2 flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900">DEL 1 – Uten hjelpemidler</h2>
+                    <p class="text-sm text-slate-500">Oppgave 1 til 6</p>
+                </div>
+                <span class="bg-indigo-100 text-indigo-800 text-xs font-semibold px-3 py-1 rounded-full">Del 1</span>
+            </div>
+
+            <!-- Oppgave 1 -->
+            <details open class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden card-shadow group">
+                <summary class="px-6 py-4 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer font-semibold text-lg text-slate-800 flex items-center justify-between select-none transition">
+                    <span>Oppgave 1: Sannsynlighet med kort</span>
+                    <span class="text-indigo-600 text-sm font-medium group-open:rotate-180 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-6 space-y-4 text-slate-700 leading-relaxed border-t border-slate-100">
+                    <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm">
+                        <p class="font-semibold text-slate-800 mb-1">Oversikt over de $9$ kortene på bildet:</p>
+                        <ul class="list-disc list-inside space-y-1">
+                            <li><strong>Spar (svart):</strong> 6, 9, 5 ($3$ kort)</li>
+                            <li><strong>Ruter (rødt):</strong> 6, 8, K ($3$ kort)</li>
+                            <li><strong>Kløver (svart):</strong> A ($1$ kort)</li>
+                            <li><strong>Hjerter (rødt):</strong> J, 9 ($2$ kort)</li>
+                        </ul>
+                        <p class="mt-2 text-slate-600">Formel for sannsynlighet: $P = \frac{\text{gunstige utfall}}{\text{mulige utfall}}$</p>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <h3 class="font-semibold text-slate-900">a) Sannsynligheten for et hjerter-kort:</h3>
+                            <p>Det er $2$ hjerter-kort (gunstige utfall) av totalt $9$ kort (mulige utfall).</p>
+                            <p class="mt-1 inline-block bg-indigo-50 text-indigo-900 font-semibold px-3 py-1 rounded-md border border-indigo-100">
+                                Svar: $P(\text{hjerter}) = \frac{2}{9}$ (ca. $22{,}2\ \%$)
+                            </p>
+                        </div>
+
+                        <div>
+                            <h3 class="font-semibold text-slate-900">b) Sannsynligheten for et rødt kort:</h3>
+                            <p>Røde kort er hjerter og ruter til sammen: $2 + 3 = 5$ kort.</p>
+                            <p class="mt-1 inline-block bg-indigo-50 text-indigo-900 font-semibold px-3 py-1 rounded-md border border-indigo-100">
+                                Svar: $P(\text{rødt}) = \frac{5}{9}$ (ca. $55{,}6\ \%$)
+                            </p>
+                        </div>
+
+                        <div>
+                            <h3 class="font-semibold text-slate-900">c) Sannsynligheten for et kort som ikke er ruter:</h3>
+                            <p>Det er $3$ ruter-kort. Da er det $9 - 3 = 6$ kort som <em>ikke</em> er ruter (spar, kløver og hjerter). Vi forkorter brøken ved å dele teller og nevner på $3$: $\frac{6}{9} = \frac{2}{3}$.</p>
+                            <p class="mt-1 inline-block bg-indigo-50 text-indigo-900 font-semibold px-3 py-1 rounded-md border border-indigo-100">
+                                Svar: $P(\text{ikke ruter}) = \frac{2}{3}$ (ca. $66{,}7\ \%$)
+                            </p>
+                        </div>
+
+                        <div>
+                            <h3 class="font-semibold text-slate-900">d) Sannsynligheten for at Sigve trekker to hjerter-kort:</h3>
+                            <p>Når han trekker to kort samtidig, trekker han uten tilbakelegging. Sannsynligheten for hjerter på første kort er $\frac{2}{9}$. Hvis det første er hjerter, er det bare $1$ hjerter-kort igjen blant de $8$ gjenværende kortene ($\frac{1}{8}$).</p>
+                            <div class="my-2 overflow-x-auto">
+                                $$P(\text{to hjerter}) = \frac{2}{9} \cdot \frac{1}{8} = \frac{2}{72} = \frac{1}{36}$$
+                            </div>
+                            <p class="inline-block bg-indigo-50 text-indigo-900 font-semibold px-3 py-1 rounded-md border border-indigo-100">
+                                Svar: $\frac{1}{36}$ (ca. $2{,}8\ \%$)
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Oppgave 2 -->
+            <details open class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden card-shadow group">
+                <summary class="px-6 py-4 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer font-semibold text-lg text-slate-800 flex items-center justify-between select-none transition">
+                    <span>Oppgave 2: Diagramtolkning (Kollektivtransport)</span>
+                    <span class="text-indigo-600 text-sm font-medium group-open:rotate-180 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-6 space-y-4 text-slate-700 leading-relaxed border-t border-slate-100">
+                    <div>
+                        <h3 class="font-semibold text-slate-900">a) Omtrent hvor mange passasjerer reiste med rutebusser i 2019?</h3>
+                        <p>Vi finner 2019 på den vannrette aksen (x-aksen), går opp til den lilla linjen (rutebusser), og leser av på den loddrette aksen (y-aksen). Punktet ligger rett under $450$, omtrent på $435$. Siden aksen viser antall <em>tusen</em> passasjerer, tilsvarer dette $435\,000$.</p>
+                        <p class="mt-1 inline-block bg-indigo-50 text-indigo-900 font-semibold px-3 py-1 rounded-md border border-indigo-100">
+                            Svar: Omtrent $435\,000$ passasjerer (eller $435$ tusen – godta svar mellom $430\,000$ og $440\,000$)
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">b) Hvor mange flere passasjerer reiste med rutebuss enn med jernbane i 2025?</h3>
+                        <ul class="list-disc list-inside ml-1">
+                            <li>Rutebusser i 2025 (lilla linje): ca. $460$ tusen ($460\,000$)</li>
+                            <li>Jernbane i 2025 (rød linje): ca. $80$ tusen ($80\,000$)</li>
+                            <li>Forskjell: $460\,000 - 80\,000 = 380\,000$</li>
+                        </ul>
+                        <p class="mt-1 inline-block bg-indigo-50 text-indigo-900 font-semibold px-3 py-1 rounded-md border border-indigo-100">
+                            Svar: Omtrent $380\,000$ flere passasjerer (godta svar fra $370\,000$ til $385\,000$)
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">c) Hva har Mona gjort for å få økningen til å se større ut?</h3>
+                        <p>Mona har gjort to grep som manipulerer det visuelle inntrykket i diagrammet:</p>
+                        <ol class="list-decimal list-inside space-y-1.5 mt-1 bg-amber-50/70 p-4 rounded-lg border border-amber-200/80">
+                            <li><strong>Kuttet y-aksen:</strong> Hun har latt den loddrette aksen starte på $250$ i stedet for $0$. Dette gjør at stigningen ser mye brattere og mer dramatisk ut enn den egentlig er.</li>
+                            <li><strong>Valgt ut en bestemt tidsperiode:</strong> Hun starter grafen i $2020$, som var et unntaksår (koronapandemien) med unormalt få passasjerer. Ved å utelate årene før 2020 skjuler hun at passasjertallet egentlig bare har hentet seg inn igjen til nivået før pandemien (ca. $435\,000$ i 2019 mot ca. $460\,000$ i 2025).</li>
+                        </ol>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Oppgave 3 -->
+            <details open class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden card-shadow group">
+                <summary class="px-6 py-4 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer font-semibold text-lg text-slate-800 flex items-center justify-between select-none transition">
+                    <span>Oppgave 3: Statistikk og sentralmål (Rugby-poeng)</span>
+                    <span class="text-indigo-600 text-sm font-medium group-open:rotate-180 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-6 space-y-4 text-slate-700 leading-relaxed border-t border-slate-100">
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-sm">
+                        <strong>Sortert tallmateriale ($10$ kamper):</strong>
+                        <span class="font-mono ml-2 text-slate-900">0, 4, 10, 12, 14, 16, 20, 22, 26, 26</span>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">a) Gjennomsnitt per kamp:</h3>
+                        <p>Vi legger sammen alle poengene og deler på antall kamper ($10$):</p>
+                        <div class="my-2 overflow-x-auto">
+                            $$\text{Gjennomsnitt} = \frac{0 + 4 + 10 + 12 + 14 + 16 + 20 + 22 + 26 + 26}{10} = \frac{150}{10} = 15$$
+                        </div>
+                        <p class="inline-block bg-indigo-50 text-indigo-900 font-semibold px-3 py-1 rounded-md border border-indigo-100">
+                            Svar: $15$ poeng per kamp
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">b) Median, typetall og variasjonsbredde:</h3>
+                        <ul class="list-disc list-inside space-y-1 mt-1">
+                            <li><strong>Median:</strong> Siden det er $10$ observasjoner (partall), er medianen gjennomsnittet av de to midterste tallene (nr. 5 og nr. 6 i den sorterte rekken, som er $14$ og $16$): $\frac{14 + 16}{2} = 15$.</li>
+                            <li><strong>Typetall:</strong> Verdien som forekommer flest ganger. Tallet $26$ forekommer to ganger, mens alle andre forekommer én gang.</li>
+                            <li><strong>Variasjonsbredde:</strong> Forskjellen mellom høyeste og laveste verdi: $26 - 0 = 26$.</li>
+                        </ul>
+                        <p class="mt-2 inline-block bg-indigo-50 text-indigo-900 font-semibold px-3 py-1 rounded-md border border-indigo-100">
+                            Svar: Median = $15$, Typetall = $26$, Variasjonsbredde = $26$
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">c) Vurdering av sentralmålene:</h3>
+                        <ul class="space-y-2 mt-1">
+                            <li><strong>Gjennomsnitt ($15$):</strong> Egner seg <em>godt</em>. Tallene er ganske jevnt fordelt uten ekstremverdier som drar snittet skjevt, og gjennomsnittet gir et realistisk bilde av hva laget vanligvis presterer.</li>
+                            <li><strong>Median ($15$):</strong> Egner seg <em>svært godt</em>. Den ligger akkurat i midten av datasettet og er identisk med gjennomsnittet, noe som bekrefter at $15$ poeng er et veldig representativt tall for lagets nivå.</li>
+                            <li><strong>Typetall ($26$):</strong> Egner seg <em>dårlig</em>. Selv om de scoret $26$ poeng to ganger, er dette den aller høyeste poengsummen de oppnådde i løpet av hele sesongen. Å bruke $26$ vil gi et altfor positivt og misvisende bilde av lagets vanlige prestasjoner.</li>
+                        </ul>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Oppgave 4 -->
+            <details open class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden card-shadow group">
+                <summary class="px-6 py-4 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer font-semibold text-lg text-slate-800 flex items-center justify-between select-none transition">
+                    <span>Oppgave 4: Vinkler</span>
+                    <span class="text-indigo-600 text-sm font-medium group-open:rotate-180 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-6 space-y-4 text-slate-700 leading-relaxed border-t border-slate-100">
+                    <p>Linjestykket $AB$ danner en rett linje gjennom punktet $S$, som betyr at vinkelsummen langs denne linjen er $180^\circ$. Vi vet fra oppgaveteksten at $\angle ASD = 31^\circ$.</p>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">a) Hvor stor er $\angle BSC$?</h3>
+                        <p>På illustrasjonen er $\angle BSC$ markert med firkantsymbolet for en rett vinkel. En rett vinkel er alltid $90^\circ$.</p>
+                        <p class="mt-1 inline-block bg-indigo-50 text-indigo-900 font-semibold px-3 py-1 rounded-md border border-indigo-100">
+                            Svar: $\angle BSC = 90^\circ$
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">b) Hvor stor er $\angle CSD$?</h3>
+                        <p>Vinklene $\angle ASD$, $\angle CSD$ og $\angle BSC$ ligger til sammen på en rett linje, og summen av dem er derfor $180^\circ$:</p>
+                        <div class="my-2 overflow-x-auto">
+                            $$\angle CSD = 180^\circ - 90^\circ - 31^\circ = 59^\circ$$
+                        </div>
+                        <p class="inline-block bg-indigo-50 text-indigo-900 font-semibold px-3 py-1 rounded-md border border-indigo-100">
+                            Svar: $\angle CSD = 59^\circ$
+                        </p>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Oppgave 5 -->
+            <details open class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden card-shadow group">
+                <summary class="px-6 py-4 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer font-semibold text-lg text-slate-800 flex items-center justify-between select-none transition">
+                    <span>Oppgave 5: Programmering og sannsynlighet (Lykkehjul)</span>
+                    <span class="text-indigo-600 text-sm font-medium group-open:rotate-180 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-6 space-y-4 text-slate-700 leading-relaxed border-t border-slate-100">
+                    <div>
+                        <h3 class="font-semibold text-slate-900">a) Hva skjer i linje 8, og hvilke verdier variabelen <code class="bg-slate-100 px-1.5 py-0.5 rounded text-pink-600 text-sm">a</code> kan få?</h3>
+                        <p>Funksjonen <code class="bg-slate-100 px-1.5 py-0.5 rounded text-pink-600 text-sm">randint(1, 4)</code> trekker et tilfeldig heltall fra og med $1$, opp til (men <strong>ikke</strong> med) $4$.</p>
+                        <p class="mt-1 inline-block bg-indigo-50 text-indigo-900 font-semibold px-3 py-1 rounded-md border border-indigo-100">
+                            Svar: Variabelen <code>a</code> kan få verdiene $1$, $2$ eller $3$ (som representerer de tre fargene).
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">b) Forklar linjene 10 – 15:</h3>
+                        <p>Dette er en vilkårssetning (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-pink-600 text-sm">if</code> / <code class="bg-slate-100 px-1.5 py-0.5 rounded text-pink-600 text-sm">elif</code>) som sjekker hvilken verdi <code class="bg-slate-100 px-1.5 py-0.5 rounded text-pink-600 text-sm">a</code> fikk i trekningen, og teller opp resultatet:</p>
+                        <ul class="list-disc list-inside ml-1 mt-1 space-y-1">
+                            <li>Hvis <code class="bg-slate-100 px-1 py-0.5 rounded text-sm">a == 1</code>, økes telleren for <code class="bg-slate-100 px-1 py-0.5 rounded text-sm">rød</code> med $1$.</li>
+                            <li>Ellers, hvis <code class="bg-slate-100 px-1 py-0.5 rounded text-sm">a == 2</code>, økes telleren for <code class="bg-slate-100 px-1 py-0.5 rounded text-sm">gul</code> med $1$.</li>
+                            <li>Ellers, hvis <code class="bg-slate-100 px-1 py-0.5 rounded text-sm">a == 3</code>, økes telleren for <code class="bg-slate-100 px-1 py-0.5 rounded text-sm">blå</code> med $1$.</li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">c) Vurdering av Jos påstand og forbedring av programmet:</h3>
+                        <p><strong>Stemmer påstanden?</strong> Nei, det er ikke grunnlag for å si at rød er vanligst. På bildet ser alle tre sektorene like store ut ($120^\circ$ hver), og i programmet er det akkurat like stor sannsynlighet ($\frac{1}{3}$) for å trekke $1$, $2$ eller $3$. At han fikk $39$ røde på $100$ forsøk skyldes bare tilfeldigheter fordi antall forsøk er ganske lavt.</p>
+                        <p class="mt-2"><strong>Hva kan Jo gjøre?</strong> Han bør øke antall gjentakelser i løkken ved å sette variabelen <code class="bg-slate-100 px-1.5 py-0.5 rounded text-pink-600 text-sm">n</code> til et mye høyere tall (for eksempel <code class="bg-slate-100 px-1.5 py-0.5 rounded text-pink-600 text-sm">n = 10000</code> eller <code class="bg-slate-100 px-1.5 py-0.5 rounded text-pink-600 text-sm">n = 100000</code>). På grunn av <em>de store talls lov</em> vil den relative frekvensen da nærme seg den teoretiske sannsynligheten på $\frac{1}{3}$ (ca. $33{,}3\ \%$) for hver farge.</p>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Oppgave 6 -->
+            <details open class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden card-shadow group">
+                <summary class="px-6 py-4 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer font-semibold text-lg text-slate-800 flex items-center justify-between select-none transition">
+                    <span>Oppgave 6: Areal og omkrets</span>
+                    <span class="text-indigo-600 text-sm font-medium group-open:rotate-180 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-6 space-y-4 text-slate-700 leading-relaxed border-t border-slate-100">
+                    <!-- 6a -->
+                    <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div class="space-y-1">
+                            <h3 class="font-semibold text-slate-900">a) Kvadrat ($s = 4$)</h3>
+                            <p class="text-sm"><strong>Areal:</strong> $A = s \cdot s = 4 \cdot 4 = 16$</p>
+                            <p class="text-sm"><strong>Omkrets:</strong> $O = 4 \cdot s = 4 \cdot 4 = 16$</p>
+                        </div>
+                        <div class="sm:text-right shrink-0">
+                            <span class="inline-block bg-indigo-50 text-indigo-900 font-semibold px-3 py-1.5 rounded-md border border-indigo-100 text-sm whitespace-nowrap">
+                                Svar: $A = 16$, $O = 16$
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 6b -->
+                    <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div class="space-y-1">
+                            <h3 class="font-semibold text-slate-900">b) Trekant ($g = 4\text{ cm}, h = 3\text{ cm}$)</h3>
+                            <p class="text-sm"><strong>Areal:</strong> (Bruk høyden $h = 3\text{ cm}$) &nbsp; $A = \frac{g \cdot h}{2} = \frac{4 \cdot 3}{2} = \frac{12}{2} = 6\text{ cm}^2$</p>
+                            <p class="text-sm"><strong>Omkrets:</strong> (Kun ytterkantene) &nbsp; $O = 4 + 3{,}6 + 3{,}6 = 11{,}2\text{ cm}$</p>
+                        </div>
+                        <div class="sm:text-right shrink-0">
+                            <span class="inline-block bg-indigo-50 text-indigo-900 font-semibold px-3 py-1.5 rounded-md border border-indigo-100 text-sm whitespace-nowrap">
+                                Svar: $A = 6\text{ cm}^2$, $O = 11{,}2\text{ cm}$
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 6c -->
+                    <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div class="space-y-1">
+                            <h3 class="font-semibold text-slate-900">c) Sirkel ($r = 3\text{ cm}, \pi = 3$)</h3>
+                            <p class="text-sm"><strong>Areal:</strong> $A = \pi \cdot r^2 = 3 \cdot 3^2 = 3 \cdot 9 = 27\text{ cm}^2$</p>
+                            <p class="text-sm"><strong>Omkrets:</strong> $O = 2 \cdot \pi \cdot r = 2 \cdot 3 \cdot 3 = 18\text{ cm}$</p>
+                        </div>
+                        <div class="sm:text-right shrink-0">
+                            <span class="inline-block bg-indigo-50 text-indigo-900 font-semibold px-3 py-1.5 rounded-md border border-indigo-100 text-sm whitespace-nowrap">
+                                Svar: $A = 27\text{ cm}^2$, $O = 18\text{ cm}$
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <!-- ==================== DEL 2 ==================== -->
+        <section id="del2" class="space-y-6 pt-4">
+            <div class="border-b-2 border-emerald-600 pb-2 flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900">DEL 2 – Med hjelpemidler</h2>
+                    <p class="text-sm text-slate-500">Oppgave 7 til 13</p>
+                </div>
+                <span class="bg-emerald-100 text-emerald-800 text-xs font-semibold px-3 py-1 rounded-full">Del 2</span>
+            </div>
+
+            <!-- Oppgave 7 -->
+            <details open class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden card-shadow group">
+                <summary class="px-6 py-4 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer font-semibold text-lg text-slate-800 flex items-center justify-between select-none transition">
+                    <span>Oppgave 7: Krabbefiske (Regneark)</span>
+                    <span class="text-emerald-600 text-sm font-medium group-open:rotate-180 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-6 space-y-4 text-slate-700 leading-relaxed border-t border-slate-100">
+                    <div class="bg-emerald-50/60 p-3.5 rounded-lg border border-emerald-200 text-sm text-emerald-950">
+                        <strong>Tips for regneark:</strong> I denne oppgaven skal det brukes formler som <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">=SUMMER(...)</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">=GJENNOMSNITT(...)</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">=MEDIAN(...)</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">=MODUS(...)</code> og <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">=STØRST(...)-MIN(...)</code>.
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">a) Hvor mange kilo krabbe leverte Ada til sammen?</h3>
+                        <p>Utregning: $66 + 48 + 82 + 51 + 59 + 70 + 66 + 73 + 81 = 596\text{ kg}$</p>
+                        <p class="mt-1 inline-block bg-emerald-50 text-emerald-900 font-semibold px-3 py-1 rounded-md border border-emerald-200">
+                            Svar: $596\text{ kg}$ krabbe
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">b) Hvor mye tjente hun til sammen?</h3>
+                        <p>Utregning: $596\text{ kg} \cdot 15\text{ kr/kg} = 8940\text{ kr}$</p>
+                        <p class="mt-1 inline-block bg-emerald-50 text-emerald-900 font-semibold px-3 py-1 rounded-md border border-emerald-200">
+                            Svar: $8\,940\text{ kr}$
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">c) Gjennomsnitt, median, typetall og vurdering:</h3>
+                        <p class="text-sm text-slate-600 mb-1">Sorterte tall: $48, 51, 59, 66, 66, 70, 73, 81, 82$ ($9$ leveringer)</p>
+                        <ul class="list-disc list-inside space-y-1">
+                            <li><strong>Gjennomsnitt:</strong> $\frac{596}{9} \approx 66{,}2\text{ kg}$</li>
+                            <li><strong>Median:</strong> Det midterste tallet (nr. 5 i rekken) er $66\text{ kg}$.</li>
+                            <li><strong>Typetall:</strong> Tallet som forekommer flest ganger er $66\text{ kg}$ (forekommer 2 ganger).</li>
+                        </ul>
+                        <p class="mt-2"><strong>Vurdering:</strong> Her passer <strong>alle tre sentralmålene svært godt</strong>, fordi de alle ligger på (eller rett ved) $66\text{ kg}$. Det viser at fangstene er symmetrisk fordelt rundt $66\text{ kg}$. Gjennomsnitt eller median er vanligvis tryggest å bruke, og her gir de samme svar.</p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">d) Variasjonsbredde:</h3>
+                        <p>Største fangst ($82\text{ kg}$) minus minste fangst ($48\text{ kg}$): $82 - 48 = 34\text{ kg}$.</p>
+                        <p class="mt-1 inline-block bg-emerald-50 text-emerald-900 font-semibold px-3 py-1 rounded-md border border-emerald-200">
+                            Svar: Variasjonsbredden er $34\text{ kg}$
+                        </p>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Oppgave 8 -->
+            <details open class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden card-shadow group">
+                <summary class="px-6 py-4 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer font-semibold text-lg text-slate-800 flex items-center justify-between select-none transition">
+                    <span>Oppgave 8: Likesidet trekant og regulær sekskant</span>
+                    <span class="text-emerald-600 text-sm font-medium group-open:rotate-180 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-6 space-y-4 text-slate-700 leading-relaxed border-t border-slate-100">
+                    <div>
+                        <h3 class="font-semibold text-slate-900">a) Egenskaper ved en likesidet trekant:</h3>
+                        <ul class="list-disc list-inside mt-1 space-y-1">
+                            <li>Alle de tre sidene er <strong>like lange</strong>.</li>
+                            <li>Alle de tre vinklene er <strong>like store</strong>. Siden vinkelsummen i en trekant alltid er $180^\circ$, er hver vinkel $\frac{180^\circ}{3} = 60^\circ$.</li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">b) Hvor stor er én av vinklene i den regulære sekskanten?</h3>
+                        <p>På figuren ser vi at hvert hjørne i sekskanten består av to hjørner fra de likesidede trekantene som ligger inntil hverandre (markert med grønn bue): $60^\circ + 60^\circ = 120^\circ$.</p>
+                        <p class="mt-1 inline-block bg-emerald-50 text-emerald-900 font-semibold px-3 py-1 rounded-md border border-emerald-200">
+                            Svar: $120^\circ$
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">c) Hva er summen av alle vinklene i en regulær sekskant?</h3>
+                        <p>En sekskant har $6$ hjørner (vinkler), og alle er $120^\circ$: $6 \cdot 120^\circ = 720^\circ$ (alternativt med formel: $(6 - 2) \cdot 180^\circ = 720^\circ$).</p>
+                        <p class="mt-1 inline-block bg-emerald-50 text-emerald-900 font-semibold px-3 py-1 rounded-md border border-emerald-200">
+                            Svar: Vinkelsummen er $720^\circ$
+                        </p>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Oppgave 9 -->
+            <details open class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden card-shadow group">
+                <summary class="px-6 py-4 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer font-semibold text-lg text-slate-800 flex items-center justify-between select-none transition">
+                    <span>Oppgave 9: Søtmelk med smak (Regneark)</span>
+                    <span class="text-emerald-600 text-sm font-medium group-open:rotate-180 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-6 space-y-4 text-slate-700 leading-relaxed border-t border-slate-100">
+                    <div>
+                        <h3 class="font-semibold text-slate-900">a) Diagram:</h3>
+                        <p>Eleven skal lage et diagram i regneark basert på tabellen. Diagrammet bør ha en beskrivende tittel (f.eks. <em>Gjennomsnittlig forbruk av søtmelk med smak per person (2007–2025)</em>) og tydelige aksetitler (<em>År</em> på x-aksen og <em>Antall liter</em> på y-aksen).</p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">b) Begrunnelse for valg av diagramtype:</h3>
+                        <p><strong>Linjediagram</strong> er det beste valget her, fordi vi skal vise en <strong>utvikling over tid</strong> (fra 2007 til 2025) for en kontinuerlig størrelse (antall liter). Linjen gjør det lett å se trenden (at forbruket holder seg stabilt i starten og deretter øker jevnt fra 2015).</p>
+                        <p class="text-sm text-slate-500 mt-1"><em>(Søylediagram kan også godtas dersom eleven argumenterer godt for at man ønsker å sammenligne de enkelte måleårene hver for seg).</em></p>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Oppgave 10 -->
+            <details open class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden card-shadow group">
+                <summary class="px-6 py-4 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer font-semibold text-lg text-slate-800 flex items-center justify-between select-none transition">
+                    <span>Oppgave 10: Flagget til Palau</span>
+                    <span class="text-emerald-600 text-sm font-medium group-open:rotate-180 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-6 space-y-4 text-slate-700 leading-relaxed border-t border-slate-100">
+                    <p>For å finne arealet av det blå området, regner vi ut arealet av hele rektangelet og trekker fra arealet av den gule sirkelen.</p>
+                    <ol class="list-decimal list-inside space-y-2">
+                        <li>
+                            <strong>Areal av rektangelet (hele flagget):</strong>
+                            $$A_{\text{rektangel}} = 160\text{ cm} \cdot 100\text{ cm} = 16\,000\text{ cm}^2$$
+                        </li>
+                        <li>
+                            <strong>Areal av den gule sirkelen ($r = 30\text{ cm}$):</strong>
+                            $$A_{\text{sirkel}} = \pi \cdot r^2 = \pi \cdot (30\text{ cm})^2 = \pi \cdot 900\text{ cm}^2 \approx 2827{,}4\text{ cm}^2$$
+                            <span class="text-sm text-slate-500">(Bruker man $\pi \approx 3{,}14$, blir svaret $2826\text{ cm}^2$).</span>
+                        </li>
+                        <li>
+                            <strong>Areal av det blå området:</strong>
+                            $$A_{\text{blå}} = 16\,000\text{ cm}^2 - 2827{,}4\text{ cm}^2 = 13\,172{,}6\text{ cm}^2$$
+                        </li>
+                    </ol>
+                    <p class="mt-2 inline-block bg-emerald-50 text-emerald-900 font-semibold px-3 py-1 rounded-md border border-emerald-200">
+                        Svar: Arealet av det blå området er omtrent $13\,173\text{ cm}^2$ (eller ca. $1{,}32\text{ m}^2$)
+                    </p>
+                </div>
+            </details>
+
+            <!-- Oppgave 11 -->
+            <details open class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden card-shadow group">
+                <summary class="px-6 py-4 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer font-semibold text-lg text-slate-800 flex items-center justify-between select-none transition">
+                    <span>Oppgave 11: Bedriftslogo (Femkant og likebeinte trekanter)</span>
+                    <span class="text-emerald-600 text-sm font-medium group-open:rotate-180 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-6 space-y-4 text-slate-700 leading-relaxed border-t border-slate-100">
+                    <div>
+                        <h3 class="font-semibold text-slate-900">a) Vinkelsummen i en femkant:</h3>
+                        <p>En femkant kan deles inn i $3$ trekanter ved å trekke diagonaler fra ett hjørne:</p>
+                        <div class="my-2 overflow-x-auto">
+                            $$(n - 2) \cdot 180^\circ = (5 - 2) \cdot 180^\circ = 3 \cdot 180^\circ = 540^\circ$$
+                        </div>
+                        <p class="inline-block bg-emerald-50 text-emerald-900 font-semibold px-3 py-1 rounded-md border border-emerald-200">
+                            Svar: Vinkelsummen i en femkant er $540^\circ$
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">b) Hvor store er alle vinklene i de likebeinte trekantene?</h3>
+                        <ul class="list-disc list-inside space-y-1.5 mt-1">
+                            <li>Siden trekantene er identiske, er femkanten i midten regulær. Da er hver av de fem vinklene i femkanten: $\frac{540^\circ}{5} = 108^\circ$.</li>
+                            <li>En vinkel i femkanten og grunnvinkelen i trekanten ved siden av danner en rett linje (nabovinkler, $180^\circ$). Hver av de to grunnvinklene i trekanten er derfor: $180^\circ - 108^\circ = 72^\circ$.</li>
+                            <li>Toppvinkelen i trekanten finner vi ved at vinkelsummen i en trekant er $180^\circ$: $180^\circ - 72^\circ - 72^\circ = 36^\circ$.</li>
+                        </ul>
+                        <p class="mt-2 inline-block bg-emerald-50 text-emerald-900 font-semibold px-3 py-1 rounded-md border border-emerald-200">
+                            Svar: Vinklene i hver trekant er $72^\circ$, $72^\circ$ og $36^\circ$
+                        </p>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Oppgave 12 -->
+            <details open class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden card-shadow group">
+                <summary class="px-6 py-4 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer font-semibold text-lg text-slate-800 flex items-center justify-between select-none transition">
+                    <span>Oppgave 12: Sammenligning av areal</span>
+                    <span class="text-emerald-600 text-sm font-medium group-open:rotate-180 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-6 space-y-4 text-slate-700 leading-relaxed border-t border-slate-100">
+                    <p>Vi regner ut arealet av begge figurene for å sjekke om Rebecca har rett:</p>
+                    <div class="space-y-3">
+                        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                            <h3 class="font-semibold text-slate-900 mb-1">1. Parallellogrammet</h3>
+                            <p class="text-sm">Grunnlinje $g = 9\text{ cm}$, høyde $h = 3{,}5\text{ cm}$ (merk at $4\text{ cm}$ er skråsiden og ikke høyden).</p>
+                            <div class="mt-2 overflow-x-auto">
+                                $$A = 9\text{ cm} \cdot 3{,}5\text{ cm} = 31{,}5\text{ cm}^2$$
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                            <h3 class="font-semibold text-slate-900 mb-1">2. Sirkelen</h3>
+                            <p class="text-sm">Diameter $d = 6\text{ cm} \implies$ radius $r = \frac{6}{2} = 3\text{ cm}$.</p>
+                            <div class="mt-2 overflow-x-auto">
+                                $$A = \pi \cdot (3\text{ cm})^2 = 9\pi \approx 28{,}3\text{ cm}^2$$
+                            </div>
+                        </div>
+                    </div>
+                    <p class="mt-2 inline-block bg-emerald-50 text-emerald-900 font-semibold px-3 py-1 rounded-md border border-emerald-200">
+                        Konklusjon: Ja, Rebecca har rett. Parallellogrammet har størst areal ($31{,}5\text{ cm}^2$ mot sirkelens ca. $28{,}3\text{ cm}^2$).
+                    </p>
+                </div>
+            </details>
+
+            <!-- Oppgave 13 -->
+            <details open class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden card-shadow group">
+                <summary class="px-6 py-4 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer font-semibold text-lg text-slate-800 flex items-center justify-between select-none transition">
+                    <span>Oppgave 13: Sannsynlighet med kuler i pose</span>
+                    <span class="text-emerald-600 text-sm font-medium group-open:rotate-180 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-6 space-y-4 text-slate-700 leading-relaxed border-t border-slate-100">
+                    <p>Totalt antall kuler i posen: $4\text{ sorte} + 6\text{ hvite} = 10\text{ kuler}$.</p>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">a) Sannsynligheten for å trekke en hvit kule:</h3>
+                        <p>$P(\text{hvit}) = \frac{6}{10} = \frac{3}{5} = 0{,}6 = 60\ \%$</p>
+                        <p class="mt-1 inline-block bg-emerald-50 text-emerald-900 font-semibold px-3 py-1 rounded-md border border-emerald-200">
+                            Svar: $\frac{3}{5}$ (eller $60\ \%$)
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">b) Sannsynligheten for å trekke to svarte kuler uten tilbakelegging:</h3>
+                        <p>Første trekk: $\frac{4}{10}$. Andre trekk (når én svart kule er tatt ut): $\frac{3}{9}$.</p>
+                        <div class="my-2 overflow-x-auto">
+                            $$P(\text{to svarte}) = \frac{4}{10} \cdot \frac{3}{9} = \frac{12}{90} = \frac{2}{15} \approx 13{,}3\ \%$$
+                        </div>
+                        <p class="inline-block bg-emerald-50 text-emerald-900 font-semibold px-3 py-1 rounded-md border border-emerald-200">
+                            Svar: $\frac{2}{15}$ (ca. $13{,}3\ \%$)
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-slate-900">c) Sannsynligheten for ingen hvite kuler ved tre tilfeldige trekk:</h3>
+                        <p>Å ikke trekke noen hvite kuler betyr det samme som å trekke <strong>tre svarte kuler</strong> på rad uten tilbakelegging ($\frac{4}{10}$, deretter $\frac{3}{9}$, og til slutt $\frac{2}{8}$):</p>
+                        <div class="my-2 overflow-x-auto">
+                            $$P(\text{tre svarte}) = \frac{4}{10} \cdot \frac{3}{9} \cdot \frac{2}{8} = \frac{24}{720} = \frac{1}{30} \approx 3{,}3\ \%$$
+                        </div>
+                        <p class="inline-block bg-emerald-50 text-emerald-900 font-semibold px-3 py-1 rounded-md border border-emerald-200">
+                            Svar: $\frac{1}{30}$ (ca. $3{,}3\ \%$)
+                        </p>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+    </main>
+
+    <!-- Bunntekst -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-6 text-center text-sm text-slate-500">
+        <p>Terminprøve i matematikk – 9. trinn (Høst 2026)</p>
+    </footer>
+
+    <!-- JavaScript for å åpne/lukke alle oppgaver samtidig -->
+    <script>
+        function toggleAll(openState) {
+            const detailsElements = document.querySelectorAll('details');
+            detailsElements.forEach(detail => {
+                detail.open = openState;
+            });
+        }
+    </script>
+</body>
+</html>
