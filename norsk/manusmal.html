@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manusmal: Podkast om Barsakh</title>
+    <!-- Laster inn Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Laster inn moderne og lettleste fonter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            color: #1e293b;
+        }
+
+        h1, h2, .heading-font {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        /* Skrivelinjer som passer både på skjerm og utskrift */
+        .ruled-lines {
+            line-height: 28px;
+            background-image: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 27px,
+                #cbd5e1 27px,
+                #cbd5e1 28px
+            );
+            background-position: 0 2px;
+        }
+
+        .ruled-lines:focus {
+            outline: none;
+            background-image: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 27px,
+                #3b82f6 27px,
+                #3b82f6 28px
+            );
+        }
+
+        /* Plassholdertekst for skrivbare felt på skjerm */
+        .ruled-lines:empty:before {
+            content: attr(data-placeholder);
+            color: #94a3b8;
+            font-style: italic;
+            font-size: 0.875rem;
+            pointer-events: none;
+        }
+
+        /* Tilpasset avkrysningsboks */
+        .task-checkbox {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #64748b;
+            border-radius: 6px;
+            background-color: #ffffff;
+            cursor: pointer;
+            flex-shrink: 0;
+            position: relative;
+            margin-top: 2px;
+            transition: all 0.15s ease;
+        }
+
+        .task-checkbox:checked {
+            background-color: #0f172a;
+            border-color: #0f172a;
+        }
+
+        .task-checkbox:checked::after {
+            content: '';
+            position: absolute;
+            left: 5px;
+            top: 1px;
+            width: 6px;
+            height: 11px;
+            border: solid white;
+            border-width: 0 2.5px 2.5px 0;
+            transform: rotate(45deg);
+        }
+
+        /* Utskriftsinnstillinger (A4) */
+        @media print {
+            @page {
+                size: A4;
+                margin: 12mm 14mm;
+            }
+
+            body {
+                background-color: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .page-sheet {
+                box-shadow: none !important;
+                border: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+
+            .section-card {
+                break-inside: avoid;
+                page-break-inside: avoid;
+                margin-bottom: 14px !important;
+            }
+
+            /* Skjul plassholdertekst ved utskrift slik at linjene blir helt rene */
+            .ruled-lines:empty:before {
+                content: "" !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen py-6 px-3 sm:px-6">
+
+    <!-- Topplinje med handlingsknapper (skjules ved utskrift) -->
+    <div class="no-print max-w-[210mm] mx-auto mb-4 flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200">
+        <div class="flex items-center gap-2 text-sm text-slate-600">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sky-100 text-sky-700 font-bold">💡</span>
+            <span>Du kan skrive stikkord rett inn på skjermen før du skriver ut, eller skrive ut arket blankt.</span>
+        </div>
+        <div class="flex items-center gap-2 ml-auto">
+            <!-- Nullstill-knapp med sikker bekreftelse -->
+            <button id="resetBtn" onclick="handleResetClick()" class="px-3.5 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+                Tøm ark
+            </button>
+            <!-- Utskriftsknapp -->
+            <button onclick="window.print()" class="px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm flex items-center gap-2 transition cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                Skriv ut / PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Hovedark (A4-proporsjoner) -->
+    <main class="page-sheet max-w-[210mm] mx-auto bg-white rounded-3xl shadow-md border border-slate-200 p-6 sm:p-10">
+        
+        <!-- Topptekst -->
+        <header class="border-b-2 border-slate-200 pb-4 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <span class="inline-block text-xs font-bold uppercase tracking-wider text-sky-700 bg-sky-100 px-2.5 py-1 rounded-lg mb-1.5">
+                        Podkast-planlegger
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                        🎙️ Manusmal: <span class="italic">Barsakh</span>
+                    </h1>
+                </div>
+                <!-- Navnefelt -->
+                <div class="flex items-center gap-2 text-sm text-slate-600 min-w-[200px]">
+                    <span class="font-semibold">Navn:</span>
+                    <div contenteditable="true" class="flex-1 border-b border-slate-400 px-1 py-0.5 focus:outline-none focus:border-sky-600 text-slate-900 font-medium"></div>
+                </div>
+            </div>
+
+            <!-- Huskelapp-boks -->
+            <div class="mt-4 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 flex items-center gap-3 text-sm text-slate-700">
+                <span class="text-lg">🎯</span>
+                <p><strong>Huskelapp:</strong> Jobb med <strong>én boks av gangen</strong>. Kryss av når du er ferdig, og skriv kun <strong>stikkord</strong>.</p>
+            </div>
+        </header>
+
+        <!-- Seksjon 1: Intro -->
+        <section class="section-card rounded-2xl border-2 border-sky-200 bg-sky-50/40 p-4 sm:p-5 mb-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-sky-600 text-white font-bold text-sm flex items-center justify-center">1</span>
+                    <h2 class="text-lg font-bold text-slate-900">Intro</h2>
+                </div>
+                <span class="text-xs font-semibold bg-white border border-sky-200 text-sky-800 px-2.5 py-1 rounded-lg">
+                    ⏱️ ca. 45 sek
+                </span>
+            </div>
+
+            <ul class="space-y-2 text-sm sm:text-[15px] text-slate-800 mb-3">
+                <li class="flex items-start gap-2.5">
+                    <input type="checkbox" class="task-checkbox">
+                    <span><strong>Catchy åpning:</strong> Start med noe som fanger lytteren (spørsmål, lyd eller fakta).</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <input type="checkbox" class="task-checkbox">
+                    <span><strong>Presenter boka:</strong> Si tittelen (<em>Barsakh</em>) og forfatteren (Simon Stranger).</span>
+                </li>
+            </ul>
+
+            <div class="bg-white rounded-xl border border-sky-200 px-3.5 py-1.5">
+                <div contenteditable="true" data-placeholder="Skriv stikkord her..." class="ruled-lines min-h-[84px] text-sm text-slate-900"></div>
+            </div>
+        </section>
+
+        <!-- Seksjon 2: Handlingen -->
+        <section class="section-card rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 p-4 sm:p-5 mb-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-sm flex items-center justify-center">2</span>
+                    <h2 class="text-lg font-bold text-slate-900">Kort om handlingen</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold bg-rose-100 text-rose-800 px-2.5 py-1 rounded-lg">
+                        🚫 Ingen spoilere!
+                    </span>
+                    <span class="text-xs font-semibold bg-white border border-emerald-200 text-emerald-800 px-2.5 py-1 rounded-lg">
+                        ⏱️ Maks 1 min
+                    </span>
+                </div>
+            </div>
+
+            <ul class="space-y-2 text-sm sm:text-[15px] text-slate-800 mb-3">
+                <li class="flex items-start gap-2.5">
+                    <input type="checkbox" class="task-checkbox">
+                    <span><strong>Hva handler boka om?</strong> Fortell kort hvem vi møter og hva som skjer i starten.</span>
+                </li>
+            </ul>
+
+            <div class="bg-white rounded-xl border border-emerald-200 px-3.5 py-1.5">
+                <div contenteditable="true" data-placeholder="Skriv stikkord her..." class="ruled-lines min-h-[84px] text-sm text-slate-900"></div>
+            </div>
+        </section>
+
+        <!-- Seksjon 3: Tematikk og etiske valg -->
+        <section class="section-card rounded-2xl border-2 border-amber-200 bg-amber-50/40 p-4 sm:p-5 mb-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-amber-600 text-white font-bold text-sm flex items-center justify-center">3</span>
+                    <h2 class="text-lg font-bold text-slate-900">Tematikk og etiske valg</h2>
+                </div>
+                <span class="text-xs font-semibold bg-white border border-amber-200 text-amber-800 px-2.5 py-1 rounded-lg">
+                    ⏱️ ca. 2 min
+                </span>
+            </div>
+
+            <ul class="space-y-2 text-sm sm:text-[15px] text-slate-800 mb-3">
+                <li class="flex items-start gap-2.5">
+                    <input type="checkbox" class="task-checkbox">
+                    <span><strong>Sterke scener:</strong> Velg 1–2 scener som gjorde inntrykk på deg.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <input type="checkbox" class="task-checkbox">
+                    <span><strong>Etiske valg:</strong> Hvilke vanskelige valg må Emilie ta? Hva ville <em>du</em> gjort?</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <input type="checkbox" class="task-checkbox">
+                    <span><strong>Verden i dag:</strong> Hva forteller boka oss om samfunnet eller nyhetene nå?</span>
+                </li>
+            </ul>
+
+            <div class="bg-white rounded-xl border border-amber-200 px-3.5 py-1.5">
+                <div contenteditable="true" data-placeholder="Skriv stikkord her..." class="ruled-lines min-h-[112px] text-sm text-slate-900"></div>
+            </div>
+        </section>
+
+        <!-- Seksjon 4: Språk og rollekort -->
+        <section class="section-card rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 p-4 sm:p-5 mb-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold text-sm flex items-center justify-center">4</span>
+                    <h2 class="text-lg font-bold text-slate-900">Språk og rollekort</h2>
+                </div>
+                <span class="text-xs font-semibold bg-white border border-indigo-200 text-indigo-800 px-2.5 py-1 rounded-lg">
+                    ⏱️ ca. 2 min
+                </span>
+            </div>
+
+            <ul class="space-y-2 text-sm sm:text-[15px] text-slate-800 mb-3">
+                <li class="flex items-start gap-2.5">
+                    <input type="checkbox" class="task-checkbox">
+                    <span><strong>Virkemidler:</strong> Hvordan skaper forfatteren spenning og følelser? <em>(Gi et eksempel).</em></span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <input type="checkbox" class="task-checkbox">
+                    <div>
+                        <span><strong>Rollekort:</strong> Hvordan var det å lese med rollekort? Hvilken rolle ga deg mest, og hvorfor?</span>
+                        <p class="text-xs text-slate-600 mt-0.5 italic">Tips: «Da jeg var kobler, la jeg merke til...» / «Regissøren hjalp meg til å...»</p>
+                    </div>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <input type="checkbox" class="task-checkbox">
+                    <span><strong>Gruppesamtale:</strong> Hvordan hjalp praten i gruppa deg å forstå boka bedre?</span>
+                </li>
+            </ul>
+
+            <div class="bg-white rounded-xl border border-indigo-200 px-3.5 py-1.5">
+                <div contenteditable="true" data-placeholder="Skriv stikkord her..." class="ruled-lines min-h-[112px] text-sm text-slate-900"></div>
+            </div>
+        </section>
+
+        <!-- Seksjon 5: Avslutning og terningkast -->
+        <section class="section-card rounded-2xl border-2 border-rose-200 bg-rose-50/40 p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-rose-600 text-white font-bold text-sm flex items-center justify-center">5</span>
+                    <h2 class="text-lg font-bold text-slate-900">Avslutning og terningkast</h2>
+                </div>
+                <span class="text-xs font-semibold bg-white border border-rose-200 text-rose-800 px-2.5 py-1 rounded-lg">
+                    ⏱️ ca. 1 min
+                </span>
+            </div>
+
+            <ul class="space-y-2 text-sm sm:text-[15px] text-slate-800 mb-3">
+                <li class="flex items-start gap-2.5">
+                    <input type="checkbox" class="task-checkbox">
+                    <span><strong>Budskap:</strong> Hvorfor har forfatteren skrevet boka? Hva vil han si oss?</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <input type="checkbox" class="task-checkbox">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span><strong>Terningkast og anbefaling:</strong> Begrunn kort og si hvem boka passer for.</span>
+                        <!-- Klikkbare/utskrivbare terningtall -->
+                        <span class="inline-flex items-center gap-1 bg-white border border-rose-200 rounded-lg px-2 py-0.5 text-xs font-bold text-slate-700">
+                            🎲
+                            <button type="button" onclick="selectDice(this)" class="dice-btn w-5 h-5 rounded hover:bg-rose-100 transition cursor-pointer">1</button>
+                            <button type="button" onclick="selectDice(this)" class="dice-btn w-5 h-5 rounded hover:bg-rose-100 transition cursor-pointer">2</button>
+                            <button type="button" onclick="selectDice(this)" class="dice-btn w-5 h-5 rounded hover:bg-rose-100 transition cursor-pointer">3</button>
+                            <button type="button" onclick="selectDice(this)" class="dice-btn w-5 h-5 rounded hover:bg-rose-100 transition cursor-pointer">4</button>
+                            <button type="button" onclick="selectDice(this)" class="dice-btn w-5 h-5 rounded hover:bg-rose-100 transition cursor-pointer">5</button>
+                            <button type="button" onclick="selectDice(this)" class="dice-btn w-5 h-5 rounded hover:bg-rose-100 transition cursor-pointer">6</button>
+                        </span>
+                    </div>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <input type="checkbox" class="task-checkbox">
+                    <span><strong>Siste ord:</strong> Har du noe annet på hjertet helt til slutt?</span>
+                </li>
+            </ul>
+
+            <div class="bg-white rounded-xl border border-rose-200 px-3.5 py-1.5">
+                <div contenteditable="true" data-placeholder="Skriv stikkord her..." class="ruled-lines min-h-[84px] text-sm text-slate-900"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Marker valgt terningkast (fungerer både på skjerm og utskrift)
+        function selectDice(btn) {
+            const buttons = document.querySelectorAll('.dice-btn');
+            buttons.forEach(b => {
+                b.classList.remove('bg-rose-600', 'text-white', 'ring-2', 'ring-rose-600');
+            });
+            btn.classList.add('bg-rose-600', 'text-white', 'ring-2', 'ring-rose-600');
+        }
+
+        // To-stegs nullstilling uten bruk av nettleserens confirm()-boks
+        let resetConfirmTimeout = null;
+        function handleResetClick() {
+            const btn = document.getElementById('resetBtn');
+            
+            if (btn.dataset.confirming === 'true') {
+                // Tøm alle skrivbare felt
+                document.querySelectorAll('[contenteditable="true"]').forEach(el => {
+                    el.innerText = '';
+                });
+                // Fjern alle avkrysninger
+                document.querySelectorAll('.task-checkbox').forEach(cb => {
+                    cb.checked = false;
+                });
+                // Nullstill terningkast
+                document.querySelectorAll('.dice-btn').forEach(b => {
+                    b.classList.remove('bg-rose-600', 'text-white', 'ring-2', 'ring-rose-600');
+                });
+
+                // Tilbakestill knapp
+                clearTimeout(resetConfirmTimeout);
+                btn.dataset.confirming = 'false';
+                btn.innerText = 'Tøm ark';
+                btn.classList.remove('bg-rose-600', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-600');
+            } else {
+                btn.dataset.confirming = 'true';
+                btn.innerText = 'Sikker? Klikk igjen';
+                btn.classList.remove('bg-slate-100', 'text-slate-600');
+                btn.classList.add('bg-rose-600', 'text-white');
+
+                resetConfirmTimeout = setTimeout(() => {
+                    btn.dataset.confirming = 'false';
+                    btn.innerText = 'Tøm ark';
+                    btn.classList.remove('bg-rose-600', 'text-white');
+                    btn.classList.add('bg-slate-100', 'text-slate-600');
+                }, 3000);
+            }
+        }
+    </script>
+</body>
+</html>
