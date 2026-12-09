@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BlokkCAD 3D – Blokkbasert 3D-modellering</title>
+
+  <!-- Tailwind CSS for responsivt og moderne grensesnitt -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Three.js for 3D-visning -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Google Blockly og norsk språkpakke -->
+  <script src="https://unpkg.com/blockly@10.4.3/blockly.min.js"></script>
+  <script src="https://unpkg.com/blockly@10.4.3/msg/nb.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior: none;
+    }
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Sikre at Blockly-arbeidsområdet og kategori-merkelappene alltid ligger i riktig lagrekkefølge */
+    #blocklyDiv, .injectionDiv {
+      position: relative !important;
+      width: 100% !important;
+      height: 100% !important;
+      overflow: hidden !important;
+    }
+    .blocklySvg {
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+      z-index: 1 !important;
+      background-color: #f8fafc !important;
+    }
+    .blocklyFlyout {
+      z-index: 20 !important;
+    }
+    .blocklyToolboxDiv {
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+      bottom: 0 !important;
+      height: 100% !important;
+      z-index: 30 !important;
+      background-color: #f1f5f9 !important;
+      border-right: 1px solid #cbd5e1 !important;
+      padding: 8px 4px !important;
+      box-sizing: border-box !important;
+      overflow-y: auto !important;
+      overflow-x: visible !important;
+      box-shadow: 2px 0 8px rgba(15, 23, 42, 0.06);
+    }
+    .blocklyWidgetDiv, .blocklyDropDownDiv, .blocklyTooltipDiv {
+      z-index: 50 !important;
+    }
+    .blocklyTreeRow {
+      height: 36px !important;
+      line-height: 36px !important;
+      border-radius: 8px !important;
+      margin: 3px 4px !important;
+      padding: 0 12px 0 10px !important;
+      display: flex !important;
+      align-items: center !important;
+      box-sizing: border-box !important;
+      cursor: pointer !important;
+    }
+    .blocklyTreeRow:hover {
+      background-color: #e2e8f0 !important;
+    }
+    .blocklyTreeLabel {
+      color: #1e293b !important;
+      font-family: 'Inter', sans-serif !important;
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      padding-left: 4px !important;
+    }
+    .blocklyTreeSelected .blocklyTreeLabel {
+      color: #ffffff !important;
+    }
+    /* Skillevegg mellom blokker og 3D-visning */
+    #resizer {
+      width: 6px;
+      cursor: col-resize;
+      transition: background-color 0.15s;
+    }
+    #resizer:hover, #resizer.dragging {
+      background-color: #3b82f6;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 h-screen w-screen overflow-hidden flex flex-col select-none">
+
+  <!-- TOPPMENY / VERKTØYLINJE -->
+  <header class="bg-slate-800 border-b border-slate-700 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+    <!-- Logo og tittel -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md">
+        <!-- 3D-kube ikon (SVG) -->
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+          <line x1="12" y1="22.08" x2="12" y2="12" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight text-white">BlokkCAD <span class="text-blue-400">3D</span></h1>
+        <p class="text-[11px] text-slate-400 hidden sm:block">Blokkprogrammering for 3D-modellering &amp; 3D-print</p>
+      </div>
+    </div>
+
+    <!-- Mobil/Nettbrett visningsvelger -->
+    <div class="flex md:hidden bg-slate-900 p-1 rounded-xl border border-slate-700">
+      <button id="tabBlocks" onclick="setMobileView('blocks')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition">Blokker</button>
+      <button id="tab3D" onclick="setMobileView('3d')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">3D-modell</button>
+    </div>
+
+    <!-- Hovedhandlinger -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <!-- Eksempelvelger -->
+      <select id="exampleSelect" onchange="loadSelectedExample()" aria-label="Velg eksempel"
+        class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs sm:text-sm rounded-xl px-2.5 py-2 border border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+        <option value="">Eksempler...</option>
+        <option value="cup">Kopp med hank (CSG)</option>
+        <option value="dice">Terning med hull</option>
+        <option value="spiral">Spiraltrapp (Løkke)</option>
+        <option value="rocket">Enkel rakett</option>
+        <option value="empty">Blankt ark</option>
+      </select>
+
+      <!-- Render / Kjør knapp -->
+      <button id="btnRender" onclick="renderScene()"
+        class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-md flex items-center gap-1.5 transition cursor-pointer">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+        </svg>
+        <span>Bygg 3D</span>
+      </button>
+
+      <!-- Auto-oppdatering bryter -->
+      <label class="hidden lg:flex items-center gap-1.5 text-xs text-slate-300 bg-slate-700/70 px-2.5 py-2 rounded-xl border border-slate-600 cursor-pointer" title="Oppdater 3D-modellen automatisk når du endrer blokker">
+        <input id="autoRenderToggle" type="checkbox" checked class="rounded text-blue-500 focus:ring-0" />
+        <span>Auto-bygg</span>
+      </label>
+
+      <!-- Eksporter STL -->
+      <button onclick="exportSTL()"
+        class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-semibold text-xs sm:text-sm px-3 py-2 rounded-xl shadow-md flex items-center gap-1.5 transition cursor-pointer"
+        title="Last ned 3D-modellen som STL-fil klar for 3D-printer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span class="hidden sm:inline">Last ned STL</span>
+        <span class="sm:hidden">STL</span>
+      </button>
+
+      <!-- Lagre / Åpne XML -->
+      <div class="flex items-center gap-1">
+        <button onclick="saveProjectXML()" title="Lagre blokkene dine på datamaskinen"
+          class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium px-2.5 py-2 rounded-xl border border-slate-600 transition cursor-pointer">
+          Lagre
+        </button>
+        <button onclick="document.getElementById('fileInput').click()" title="Åpne en lagret blokkfil (.xml)"
+          class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium px-2.5 py-2 rounded-xl border border-slate-600 transition cursor-pointer">
+          Åpne
+        </button>
+        <input id="fileInput" type="file" accept=".xml" class="hidden" onchange="loadProjectXML(event)" />
+      </div>
+    </div>
+  </header>
+
+  <!-- HOVEDOMRÅDE: BLOCKLY TIL VENSTRE, 3D-VISNING TIL HØYRE -->
+  <main id="workspaceContainer" class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+
+    <!-- VENSTRE PANEL: BLOCKLY ARBEIDSOMRÅDE -->
+    <section id="leftPane" class="w-full md:w-1/2 h-full relative flex flex-col bg-slate-50 overflow-hidden">
+      <div id="blocklyDiv" class="w-full h-full flex-1 min-h-0 relative"></div>
+    </section>
+
+    <!-- DRAGBAR SKILLEVEGG (KUN DESKTOP) -->
+    <div id="resizer" class="hidden md:block bg-slate-700 shrink-0 z-10" title="Dra for å endre bredde"></div>
+
+    <!-- HØYRE PANEL: 3D-VISNING OG KODEFORHÅNDSVISNING -->
+    <section id="rightPane" class="hidden md:flex w-full md:w-1/2 h-full flex-col bg-slate-950 relative">
+
+      <!-- Overliggende verktøy i 3D-vinduet -->
+      <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
+        <!-- Akse-forklaring -->
+        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/80 px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-3 pointer-events-auto shadow-lg">
+          <span class="flex items-center gap-1 font-semibold text-rose-400"><span class="w-2 h-2 rounded-full bg-rose-500"></span>X (Bredde)</span>
+          <span class="flex items-center gap-1 font-semibold text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Y (Dybde)</span>
+          <span class="flex items-center gap-1 font-semibold text-sky-400"><span class="w-2 h-2 rounded-full bg-sky-500"></span>Z (Høyde)</span>
+        </div>
+
+        <!-- Kamerakontroller -->
+        <div class="flex items-center gap-1.5 pointer-events-auto">
+          <button onclick="resetCamera()" class="bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded-xl border border-slate-700 shadow transition cursor-pointer" title="Tilbakestill kameravinkel">
+            Startvisning
+          </button>
+          <button onclick="setTopView()" class="bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded-xl border border-slate-700 shadow transition cursor-pointer" title="Se rett ovenfra">
+            Ovenfra
+          </button>
+          <button id="btnWireframe" onclick="toggleWireframe()" class="bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded-xl border border-slate-700 shadow transition cursor-pointer" title="Vis/skjul trekantnett">
+            Trådnett
+          </button>
+          <button onclick="toggleCodeDrawer()" class="bg-indigo-900/90 hover:bg-indigo-800 text-indigo-200 text-xs px-2.5 py-1.5 rounded-xl border border-indigo-700 shadow transition cursor-pointer" title="Vis OpenSCAD-tekstkode">
+            &lt;/&gt; Kode
+          </button>
+        </div>
+      </div>
+
+      <!-- Statusindikator nederst til venstre i 3D-vinduet -->
+      <div class="absolute bottom-3 left-3 pointer-events-none z-10 flex items-center gap-2">
+        <div id="renderStats" class="bg-slate-900/85 backdrop-blur-md border border-slate-700/80 px-3 py-1.5 rounded-xl text-xs text-slate-300 shadow">
+          Klar • Dra for å rotere, rull for å zoome
+        </div>
+      </div>
+
+      <!-- Three.js Canvas beholder -->
+      <div id="canvasContainer" class="w-full flex-1 relative overflow-hidden cursor-grab active:cursor-grabbing"></div>
+
+      <!-- Sammenleggbar OpenSCAD-kodevisning (pedagogisk bro mellom blokker og tekstkode) -->
+      <div id="codeDrawer" class="hidden h-48 bg-slate-900 border-t border-slate-700 flex flex-col shrink-0 z-20">
+        <div class="px-3 py-1.5 bg-slate-800 border-b border-slate-700 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-300">Generert OpenSCAD-kode (tilsvarende tekstkode)</span>
+          <div class="flex items-center gap-2">
+            <button onclick="copyGeneratedCode()" class="text-xs text-blue-400 hover:text-blue-300 font-medium cursor-pointer">Kopier kode</button>
+            <button onclick="toggleCodeDrawer()" class="text-xs text-slate-400 hover:text-white cursor-pointer">Lukk ✕</button>
+          </div>
+        </div>
+        <pre id="generatedCodeOutput" class="flex-1 p-3 text-xs text-emerald-300 overflow-auto select-text"></pre>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MELDINGSBOKS (TOAST) – ERSTATTER ALERT() -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- BLOCKLY VERKTØYKASSE (TOOLBOX XML) -->
+  <xml id="toolbox" style="display: none">
+    <category name="3D-former" colour="#2563eb">
+      <block type="cad_cube">
+        <value name="X"><shadow type="math_number"><field name="NUM">20</field></shadow></value>
+        <value name="Y"><shadow type="math_number"><field name="NUM">20</field></shadow></value>
+        <value name="Z"><shadow type="math_number"><field name="NUM">20</field></shadow></value>
+      </block>
+      <block type="cad_sphere">
+        <value name="R"><shadow type="math_number"><field name="NUM">12</field></shadow></value>
+      </block>
+      <block type="cad_cylinder">
+        <value name="R1"><shadow type="math_number"><field name="NUM">10</field></shadow></value>
+        <value name="R2"><shadow type="math_number"><field name="NUM">10</field></shadow></value>
+        <value name="H"><shadow type="math_number"><field name="NUM">25</field></shadow></value>
+      </block>
+      <block type="cad_torus">
+        <value name="R"><shadow type="math_number"><field name="NUM">15</field></shadow></value>
+        <value name="TUBE"><shadow type="math_number"><field name="NUM">4</field></shadow></value>
+      </block>
+    </category>
+
+    <category name="Transformasjoner" colour="#7c3aed">
+      <block type="cad_translate">
+        <value name="X"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+        <value name="Y"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+        <value name="Z"><shadow type="math_number"><field name="NUM">15</field></shadow></value>
+      </block>
+      <block type="cad_rotate">
+        <value name="X"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+        <value name="Y"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+        <value name="Z"><shadow type="math_number"><field name="NUM">45</field></shadow></value>
+      </block>
+      <block type="cad_scale">
+        <value name="X"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+        <value name="Y"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+        <value name="Z"><shadow type="math_number"><field name="NUM">1.5</field></shadow></value>
+      </block>
+      <block type="cad_color">
+        <field name="COLOR">#3b82f6</field>
+      </block>
+    </category>
+
+    <category name="Kombiner (CSG)" colour="#059669">
+      <block type="cad_union"></block>
+      <block type="cad_difference"></block>
+      <block type="cad_intersection"></block>
+    </category>
+
+    <category name="Løkker" colour="#d97706">
+      <block type="controls_repeat_ext">
+        <value name="TIMES"><shadow type="math_number"><field name="NUM">6</field></shadow></value>
+      </block>
+      <block type="controls_for">
+        <field name="VAR">i</field>
+        <value name="FROM"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+        <value name="TO"><shadow type="math_number"><field name="NUM">10</field></shadow></value>
+        <value name="BY"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+      </block>
+    </category>
+
+    <category name="Matte &amp; Tall" colour="#db2777">
+      <block type="math_number"><field name="NUM">10</field></block>
+      <block type="math_arithmetic">
+        <field name="OP">MULTIPLY</field>
+        <value name="A"><shadow type="math_number"><field name="NUM">10</field></shadow></value>
+        <value name="B"><shadow type="math_number"><field name="NUM">2</field></shadow></value>
+      </block>
+      <block type="math_trig">
+        <field name="OP">SIN</field>
+        <value name="NUM"><shadow type="math_number"><field name="NUM">45</field></shadow></value>
+      </block>
+    </category>
+
+    <category name="Variabler" colour="#0891b2" custom="VARIABLE"></category>
+  </xml>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. MELDINGSSYSTEM (TOAST) – BRUKER ALDRI ALERT()
+     * =========================================================================
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-800 border-slate-600 text-slate-100',
+        success: 'bg-emerald-900/95 border-emerald-500 text-emerald-100',
+        warning: 'bg-amber-900/95 border-amber-500 text-amber-100',
+        error: 'bg-rose-900/95 border-rose-500 text-rose-100'
+      };
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    /**
+     * =========================================================================
+     * 2. GEOMETRIMOTOR: manifold-3d (gir vanntette modeller)
+     * =========================================================================
+     */
+    const MANIFOLD_URL = 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js';
+    let kernel = null;
+    let wasmObjects = []; // WASM-minne må frigjøres manuelt
+
+    async function loadKernel() {
+      const mod = await import(MANIFOLD_URL);
+      const wasm = await mod.default();
+      wasm.setup();
+      kernel = wasm;
+    }
+
+    function track(obj) {
+      wasmObjects.push(obj);
+      return obj;
+    }
+
+    function freeKernelObjects() {
+      wasmObjects.forEach(o => o.delete());
+      wasmObjects = [];
+    }
+
+    function colored(solid, colorHex) {
+      const c = new THREE.Color(colorHex);
+      return { solid: track(track(solid).setProperties(3, p => { p[0] = c.r; p[1] = c.g; p[2] = c.b; })) };
+    }
+
+    function makeCylinder(r1, r2, h, center) {
+      const { Manifold } = kernel;
+      if (r1 > 0) return Manifold.cylinder(h, r1, r2, 32, center);
+      // Spiss nede: lag kjeglen opp-ned og speil den
+      const cone = track(Manifold.cylinder(h, r2, 0, 32, true));
+      const flipped = track(cone.mirror([0, 0, 1]));
+      return flipped.translate([0, 0, center ? 0 : h / 2]);
+    }
+
+    function makeTorus(r, tube) {
+      const circle = track(kernel.CrossSection.circle(tube, 16));
+      return track(circle.translate([r, 0])).revolve(32);
+    }
+
+    function toGeometry(solid) {
+      const mesh = solid.getMesh();
+      const positions = [], colors = [];
+      for (const v of mesh.triVerts) {
+        const i = v * mesh.numProp;
+        positions.push(mesh.vertProperties[i], mesh.vertProperties[i + 1], mesh.vertProperties[i + 2]);
+        colors.push(mesh.vertProperties[i + 3], mesh.vertProperties[i + 4], mesh.vertProperties[i + 5]);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    /**
+     * =========================================================================
+     * 3. DEFINISJON AV EGENDOMADE BLOCKLY-BLOKKER PÅ NORSK
+     * =========================================================================
+     */
+    function defineCADBlocks() {
+      // KUBE / BOKS
+      Blockly.Blocks['cad_cube'] = {
+        init: function () {
+          this.appendDummyInput().appendField("Kube / Boks");
+          this.appendValueInput("X").setCheck("Number").appendField("X");
+          this.appendValueInput("Y").setCheck("Number").appendField("Y");
+          this.appendValueInput("Z").setCheck("Number").appendField("Z");
+          this.appendDummyInput()
+            .appendField(new Blockly.FieldDropdown([["sentrert", "TRUE"], ["hjørne i origo", "FALSE"]]), "CENTER");
+          this.setInputsInline(true);
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#2563eb");
+          this.setTooltip("Lager en rektangulær boks med bredde X, dybde Y og høyde Z (mm).");
+        }
+      };
+
+      // KULE
+      Blockly.Blocks['cad_sphere'] = {
+        init: function () {
+          this.appendDummyInput().appendField("Kule");
+          this.appendValueInput("R").setCheck("Number").appendField("radius");
+          this.setInputsInline(true);
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#2563eb");
+          this.setTooltip("Lager en kule sentrert i (0, 0, 0) med oppgitt radius.");
+        }
+      };
+
+      // SYLINDER / KJEGLE
+      Blockly.Blocks['cad_cylinder'] = {
+        init: function () {
+          this.appendDummyInput().appendField("Sylinder");
+          this.appendValueInput("R1").setCheck("Number").appendField("radius bunn");
+          this.appendValueInput("R2").setCheck("Number").appendField("topp");
+          this.appendValueInput("H").setCheck("Number").appendField("høyde");
+          this.appendDummyInput()
+            .appendField(new Blockly.FieldDropdown([["sentrert", "TRUE"], ["bunn i Z=0", "FALSE"]]), "CENTER");
+          this.setInputsInline(true);
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#2563eb");
+          this.setTooltip("Lager en sylinder eller kjegle (sett topp-radius til 0 for kjegle).");
+        }
+      };
+
+      // TORUS (SMULTRING)
+      Blockly.Blocks['cad_torus'] = {
+        init: function () {
+          this.appendDummyInput().appendField("Torus (ring)");
+          this.appendValueInput("R").setCheck("Number").appendField("radius");
+          this.appendValueInput("TUBE").setCheck("Number").appendField("tykkelse");
+          this.setInputsInline(true);
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#2563eb");
+          this.setTooltip("Lager en smultringformet ring i XY-planet.");
+        }
+      };
+
+      // FLYTT (TRANSLATE)
+      Blockly.Blocks['cad_translate'] = {
+        init: function () {
+          this.appendDummyInput().appendField("Flytt");
+          this.appendValueInput("X").setCheck("Number").appendField("X");
+          this.appendValueInput("Y").setCheck("Number").appendField("Y");
+          this.appendValueInput("Z").setCheck("Number").appendField("Z");
+          this.appendStatementInput("CHILDREN").setCheck(null);
+          this.setInputsInline(true);
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#7c3aed");
+          this.setTooltip("Flytter figurene inni blokken langs X-, Y- og Z-aksen.");
+        }
+      };
+
+      // ROTER (ROTATE)
+      Blockly.Blocks['cad_rotate'] = {
+        init: function () {
+          this.appendDummyInput().appendField("Roter (grader)");
+          this.appendValueInput("X").setCheck("Number").appendField("X");
+          this.appendValueInput("Y").setCheck("Number").appendField("Y");
+          this.appendValueInput("Z").setCheck("Number").appendField("Z");
+          this.appendStatementInput("CHILDREN").setCheck(null);
+          this.setInputsInline(true);
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#7c3aed");
+          this.setTooltip("Roterer figurene inni blokken rundt X-, Y- og Z-aksen i grader.");
+        }
+      };
+
+      // SKALER (SCALE)
+      Blockly.Blocks['cad_scale'] = {
+        init: function () {
+          this.appendDummyInput().appendField("Skaler");
+          this.appendValueInput("X").setCheck("Number").appendField("X");
+          this.appendValueInput("Y").setCheck("Number").appendField("Y");
+          this.appendValueInput("Z").setCheck("Number").appendField("Z");
+          this.appendStatementInput("CHILDREN").setCheck(null);
+          this.setInputsInline(true);
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#7c3aed");
+          this.setTooltip("Endrer størrelsen på figurene med en faktor (1 = normal størrelse).");
+        }
+      };
+
+      // FARGELEGG (COLOR)
+      Blockly.Blocks['cad_color'] = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField("Farge")
+            .appendField(new Blockly.FieldDropdown([
+              ["Blå", "#3b82f6"],
+              ["Rød", "#ef4444"],
+              ["Grønn", "#10b981"],
+              ["Gul / Gull", "#f59e0b"],
+              ["Lilla", "#8b5cf6"],
+              ["Oransje", "#f97316"],
+              ["Turkis", "#06b6d4"],
+              ["Rosa", "#ec4899"],
+              ["Hvit / Lys grå", "#e2e8f0"],
+              ["Mørk grå", "#475569"]
+            ]), "COLOR");
+          this.appendStatementInput("CHILDREN").setCheck(null);
+          this.setInputsInline(true);
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#7c3aed");
+          this.setTooltip("Gir en farge til alle figurene inni blokken.");
+        }
+      };
+
+      // FORENING (UNION)
+      Blockly.Blocks['cad_union'] = {
+        init: function () {
+          this.appendDummyInput().appendField("Forening (Slå sammen)");
+          this.appendStatementInput("CHILDREN").setCheck(null);
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#059669");
+          this.setTooltip("Slår sammen alle figurene inni blokken til én hel figur.");
+        }
+      };
+
+      // DIFFERANSE (DIFFERENCE)
+      Blockly.Blocks['cad_difference'] = {
+        init: function () {
+          this.appendDummyInput().appendField("Differanse (Trekk fra første)");
+          this.appendStatementInput("CHILDREN").setCheck(null);
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#059669");
+          this.setTooltip("Beholder den FØRSTE figuren, og kutter bort alle de neste figurene (perfekt for å lage hull!).");
+        }
+      };
+
+      // SNITT (INTERSECTION)
+      Blockly.Blocks['cad_intersection'] = {
+        init: function () {
+          this.appendDummyInput().appendField("Snitt (Overlapp)");
+          this.appendStatementInput("CHILDREN").setCheck(null);
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#059669");
+          this.setTooltip("Beholder bare området der alle figurene overlapper hverandre.");
+        }
+      };
+    }
+
+    /**
+     * =========================================================================
+     * 4. BLOCKLY TOLK (EVALUATOR) – BYGGER 3D-GEOMETRI
+     * =========================================================================
+     */
+    // Evaluerer en verdi-blokk (tall, regnestykke, variabel, sin/cos)
+    function evaluateValue(block, env) {
+      if (!block) return 0;
+
+      switch (block.type) {
+        case 'math_number':
+          return parseFloat(block.getFieldValue('NUM')) || 0;
+
+        case 'variables_get': {
+          const varName = block.getField('VAR').getText();
+          return env[varName] !== undefined ? env[varName] : 0;
+        }
+
+        case 'math_arithmetic': {
+          const op = block.getFieldValue('OP');
+          const a = evaluateValue(block.getInputTargetBlock('A'), env);
+          const b = evaluateValue(block.getInputTargetBlock('B'), env);
+          switch (op) {
+            case 'ADD': return a + b;
+            case 'MINUS': return a - b;
+            case 'MULTIPLY': return a * b;
+            case 'DIVIDE': return b !== 0 ? a / b : 0;
+            case 'POWER': return Math.pow(a, b);
+            default: return 0;
+          }
+        }
+
+        case 'math_trig':
+        case 'math_single': {
+          const op = block.getFieldValue('OP');
+          const n = evaluateValue(block.getInputTargetBlock('NUM'), env);
+          switch (op) {
+            case 'LN': return n > 0 ? Math.log(n) : 0;
+            case 'LOG10': return n > 0 ? Math.log10(n) : 0;
+            case 'EXP': return Math.exp(n);
+            case 'POW10': return Math.pow(10, n);
+            case 'ASIN': return Math.asin(n) * 180 / Math.PI || 0;
+            case 'ACOS': return Math.acos(n) * 180 / Math.PI || 0;
+            case 'ATAN': return Math.atan(n) * 180 / Math.PI;
+            case 'ROOT': return Math.sqrt(Math.max(0, n));
+            case 'ABS': return Math.abs(n);
+            case 'NEG': return -n;
+            case 'SIN': return Math.sin((n * Math.PI) / 180);
+            case 'COS': return Math.cos((n * Math.PI) / 180);
+            case 'TAN': return Math.tan((n * Math.PI) / 180);
+            default: return n;
+          }
+        }
+
+        default:
+          return 0;
+      }
+    }
+
+    // Evaluerer en sekvens av blokker og returnerer liste med { geometry, color }
+    function evaluateStatementChain(firstBlock, env, currentColor) {
+      const results = [];
+      let block = firstBlock;
+
+      while (block) {
+        const items = evaluateSingleBlock(block, env, currentColor);
+        results.push(...items);
+        block = block.getNextBlock();
+      }
+
+      return results;
+    }
+
+    function combine(items, op) {
+      return items.reduce((a, b) => ({ solid: track(a.solid[op](b.solid)) }));
+    }
+
+    // Hver direkte underblokk blir én figur (slik OpenSCAD gjør det)
+    function evaluateChildGroups(first, env, color) {
+      const groups = [];
+      for (let b = first; b; b = b.getNextBlock()) {
+        const items = evaluateSingleBlock(b, env, color);
+        if (items.length) groups.push(combine(items, 'add'));
+      }
+      return groups;
+    }
+
+    // Evaluerer én blokk (inkludert løkker og CSG)
+    function evaluateSingleBlock(block, env, currentColor) {
+      if (!block || block.isShadow() || !block.isEnabled()) return [];
+
+      switch (block.type) {
+        case 'cad_cube': {
+          const x = Math.max(0.1, evaluateValue(block.getInputTargetBlock('X'), env));
+          const y = Math.max(0.1, evaluateValue(block.getInputTargetBlock('Y'), env));
+          const z = Math.max(0.1, evaluateValue(block.getInputTargetBlock('Z'), env));
+          const center = block.getFieldValue('CENTER') === 'TRUE';
+
+          return [colored(kernel.Manifold.cube([x, y, z], center), currentColor)];
+        }
+
+        case 'cad_sphere': {
+          const r = Math.max(0.1, evaluateValue(block.getInputTargetBlock('R'), env));
+          return [colored(kernel.Manifold.sphere(r, 32), currentColor)];
+        }
+
+        case 'cad_cylinder': {
+          const r1 = Math.max(0, evaluateValue(block.getInputTargetBlock('R1'), env));
+          const r2 = Math.max(0, evaluateValue(block.getInputTargetBlock('R2'), env));
+          const h = Math.max(0.1, evaluateValue(block.getInputTargetBlock('H'), env));
+          const center = block.getFieldValue('CENTER') === 'TRUE';
+
+          if (r1 === 0 && r2 === 0) return [];
+          return [colored(makeCylinder(r1, r2, h, center), currentColor)];
+        }
+
+        case 'cad_torus': {
+          const r = Math.max(0.5, evaluateValue(block.getInputTargetBlock('R'), env));
+          const tube = Math.max(0.1, evaluateValue(block.getInputTargetBlock('TUBE'), env));
+          return [colored(makeTorus(r, tube), currentColor)];
+        }
+
+        case 'cad_translate': {
+          const x = evaluateValue(block.getInputTargetBlock('X'), env);
+          const y = evaluateValue(block.getInputTargetBlock('Y'), env);
+          const z = evaluateValue(block.getInputTargetBlock('Z'), env);
+          const children = evaluateStatementChain(block.getInputTargetBlock('CHILDREN'), env, currentColor);
+
+          return children.map(c => ({ solid: track(c.solid.translate([x, y, z])) }));
+        }
+
+        case 'cad_rotate': {
+          const rx = evaluateValue(block.getInputTargetBlock('X'), env);
+          const ry = evaluateValue(block.getInputTargetBlock('Y'), env);
+          const rz = evaluateValue(block.getInputTargetBlock('Z'), env);
+          const children = evaluateStatementChain(block.getInputTargetBlock('CHILDREN'), env, currentColor);
+
+          // Samme rekkefølge som OpenSCAD: X, så Y, så Z
+          return children.map(c => ({ solid: track(c.solid.rotate([rx, ry, rz])) }));
+        }
+
+        case 'cad_scale': {
+          const sx = block.getInputTargetBlock('X') ? evaluateValue(block.getInputTargetBlock('X'), env) : 1;
+          const sy = block.getInputTargetBlock('Y') ? evaluateValue(block.getInputTargetBlock('Y'), env) : 1;
+          const sz = block.getInputTargetBlock('Z') ? evaluateValue(block.getInputTargetBlock('Z'), env) : 1;
+          const children = evaluateStatementChain(block.getInputTargetBlock('CHILDREN'), env, currentColor);
+
+          if (sx * sy * sz === 0) {
+            showToast('Skalering med 0 gir en flat figur, så den vises ikke.', 'warning');
+            return [];
+          }
+          return children.map(c => ({ solid: track(c.solid.scale([sx, sy, sz])) }));
+        }
+
+        case 'cad_color': {
+          const newColor = block.getFieldValue('COLOR');
+          const children = evaluateStatementChain(block.getInputTargetBlock('CHILDREN'), env, newColor);
+          return children;
+        }
+
+        case 'cad_union': {
+          const children = evaluateStatementChain(block.getInputTargetBlock('CHILDREN'), env, currentColor);
+          return children.length ? [combine(children, 'add')] : [];
+        }
+
+        case 'cad_difference': {
+          const children = evaluateChildGroups(block.getInputTargetBlock('CHILDREN'), env, currentColor);
+          return children.length ? [combine(children, 'subtract')] : [];
+        }
+
+        case 'cad_intersection': {
+          const children = evaluateChildGroups(block.getInputTargetBlock('CHILDREN'), env, currentColor);
+          return children.length ? [combine(children, 'intersect')] : [];
+        }
+
+        case 'variables_set':
+          env[block.getField('VAR').getText()] = evaluateValue(block.getInputTargetBlock('VALUE'), env);
+          return [];
+
+        case 'math_change': {
+          const name = block.getField('VAR').getText();
+          env[name] = (env[name] || 0) + evaluateValue(block.getInputTargetBlock('DELTA'), env);
+          return [];
+        }
+
+        case 'controls_repeat_ext': {
+          const times = Math.min(100, Math.max(0, Math.floor(evaluateValue(block.getInputTargetBlock('TIMES'), env))));
+          const out = [];
+          for (let idx = 0; idx < times; idx++) {
+            const items = evaluateStatementChain(block.getInputTargetBlock('DO'), env, currentColor);
+            out.push(...items);
+          }
+          return out;
+        }
+
+        case 'controls_for': {
+          const varName = block.getField('VAR').getText();
+          const from = evaluateValue(block.getInputTargetBlock('FROM'), env);
+          const to = evaluateValue(block.getInputTargetBlock('TO'), env);
+          const by = evaluateValue(block.getInputTargetBlock('BY'), env) || 1;
+
+          const out = [];
+          let safety = 0;
+          const step = from <= to ? Math.abs(by) : -Math.abs(by);
+          for (let val = from; (step > 0 ? val <= to : val >= to) && safety < 120; val += step, safety++) {
+            env[varName] = val;
+            const items = evaluateStatementChain(block.getInputTargetBlock('DO'), env, currentColor);
+            out.push(...items);
+          }
+          return out;
+        }
+
+        default:
+          return [];
+      }
+    }
+
+    /**
+     * OpenSCAD-generator: skriver uttrykkene (f.eks. i * 20) i stedet for utregnede tall.
+     * sym = teksten en variabel skrives som, num = tallverdien (for retning og antall i løkker).
+     */
+    function generateSCAD(topBlocks) {
+      const sym = {}, num = {}, names = {};
+      const lines = ['// Generert fra BlokkCAD 3D'];
+      const all = workspace.getAllBlocks(false).filter(b => b.isEnabled());
+      const varName = b => b.getField('VAR').getText();
+
+      // Variabler som settes nøyaktig én gang på toppnivå blir ekte OpenSCAD-variabler
+      const isConstant = name => {
+        const writes = all.filter(b => ['variables_set', 'math_change', 'controls_for'].includes(b.type) && varName(b) === name);
+        return writes.length === 1 && writes[0].type === 'variables_set' && !writes[0].getSurroundParent();
+      };
+
+      const ident = name => {
+        if (!names[name]) {
+          let id = name.replace(/æ/gi, 'ae').replace(/ø/gi, 'o').replace(/å/gi, 'a').replace(/\W/g, '_');
+          if (/^\d/.test(id)) id = '_' + id;
+          while (Object.values(names).includes(id)) id += '_';
+          names[name] = id;
+        }
+        return names[name];
+      };
+
+      const atom = code => ({ code, p: code.startsWith('-') ? 0 : 3 });
+
+      function expr(b) {
+        if (!b || !b.isEnabled()) return atom('0');
+        if (b.type === 'math_number') return atom(String(evaluateValue(b, num)));
+        if (b.type === 'variables_get') return sym[varName(b)] || atom('0');
+        if (b.type === 'math_arithmetic') {
+          const op = b.getFieldValue('OP');
+          const x = expr(b.getInputTargetBlock('A'));
+          const y = expr(b.getInputTargetBlock('B'));
+          if (op === 'POWER') return atom(`pow(${x.code}, ${y.code})`);
+          const [sign, p] = { ADD: ['+', 1], MINUS: ['-', 1], MULTIPLY: ['*', 2], DIVIDE: ['/', 2] }[op];
+          const left = x.p < p && x.p > 0 ? `(${x.code})` : x.code;
+          const right = y.p < p || (y.p === p && (op === 'MINUS' || op === 'DIVIDE')) ? `(${y.code})` : y.code;
+          return { code: `${left} ${sign} ${right}`, p };
+        }
+        if (b.type === 'math_single' || b.type === 'math_trig') {
+          const op = b.getFieldValue('OP');
+          const x = expr(b.getInputTargetBlock('NUM')).code;
+          if (op === 'NEG') return atom(`-(${x})`);
+          if (op === 'POW10') return atom(`pow(10, ${x})`);
+          const fn = { ROOT: 'sqrt', LOG10: 'log' }[op] || op.toLowerCase();
+          return atom(`${fn}(${x})`);
+        }
+        return atom('0');
+      }
+
+      function chain(first, ind) {
+        for (let b = first; b; b = b.getNextBlock()) emit(b, ind);
+      }
+
+      function emit(b, ind) {
+        if (b.isShadow() || !b.isEnabled()) return;
+        const input = n => b.getInputTargetBlock(n);
+        const e = n => expr(input(n)).code;
+        const val = n => evaluateValue(input(n), num);
+        const line = text => lines.push(ind + text);
+        const wrap = (head, body = 'CHILDREN') => {
+          line(`${head} {`);
+          chain(input(body), ind + '  ');
+          line('}');
+        };
+        const centered = () => b.getFieldValue('CENTER') === 'TRUE';
+        // Løkker som endrer variabler må skrives ut runde for runde
+        const mustUnroll = () => input('DO') && input('DO').getDescendants(false)
+          .some(d => d.isEnabled() && (d.type === 'variables_set' || d.type === 'math_change'));
+
+        switch (b.type) {
+          case 'cad_cube': return line(`cube([${e('X')}, ${e('Y')}, ${e('Z')}], center=${centered()});`);
+          case 'cad_sphere': return line(`sphere(r=${e('R')}, $fn=32);`);
+          case 'cad_cylinder': return line(`cylinder(h=${e('H')}, r1=${e('R1')}, r2=${e('R2')}, center=${centered()}, $fn=32);`);
+          case 'cad_torus': return line(`rotate_extrude($fn=32) translate([${e('R')}, 0, 0]) circle(r=${e('TUBE')}, $fn=16);`);
+          case 'cad_translate':
+          case 'cad_rotate':
+          case 'cad_scale':
+            return wrap(`${b.type.slice(4)}([${e('X')}, ${e('Y')}, ${e('Z')}])`);
+          case 'cad_color': return wrap(`color("${b.getFieldValue('COLOR')}")`);
+          case 'cad_union':
+          case 'cad_difference':
+          case 'cad_intersection':
+            return wrap(`${b.type.slice(4)}()`);
+
+          case 'variables_set': {
+            const name = varName(b);
+            const x = expr(input('VALUE'));
+            num[name] = val('VALUE');
+            if (isConstant(name)) {
+              line(`${ident(name)} = ${x.code};`);
+              sym[name] = atom(ident(name));
+            } else {
+              sym[name] = x;
+            }
+            return;
+          }
+          case 'math_change': {
+            const name = varName(b);
+            const old = sym[name] || atom('0');
+            const d = expr(input('DELTA'));
+            num[name] = (num[name] || 0) + val('DELTA');
+            sym[name] = { code: `${old.code} + ${d.p < 1 ? `(${d.code})` : d.code}`, p: 1 };
+            return;
+          }
+
+          case 'controls_repeat_ext': {
+            const times = Math.min(100, Math.max(0, Math.floor(val('TIMES'))));
+            if (!times) return;
+            if (!mustUnroll()) return wrap(`for (_i = [1:${e('TIMES')}])`, 'DO');
+            line('union() {');
+            for (let i = 0; i < times; i++) chain(input('DO'), ind + '  ');
+            line('}');
+            return;
+          }
+
+          case 'controls_for': {
+            const name = varName(b);
+            const from = val('FROM'), to = val('TO');
+            const size = Math.abs(val('BY') || 1);
+            const step = from <= to ? size : -size;
+            if (!mustUnroll()) {
+              let by = e('BY');
+              if (!val('BY')) by = String(step);
+              else if (Math.sign(val('BY')) !== Math.sign(step)) by = `-(${by})`;
+              const head = `for (${ident(name)} = [${e('FROM')}:${by}:${e('TO')}])`;
+              sym[name] = atom(ident(name));
+              num[name] = from;
+              wrap(head, 'DO');
+            } else {
+              line('union() {');
+              for (let v = from, n = 0; (step > 0 ? v <= to : v >= to) && n < 120; v += step, n++) {
+                num[name] = v;
+                sym[name] = atom(String(v));
+                chain(input('DO'), ind + '  ');
+              }
+              line('}');
+            }
+            sym[name] = atom(String(num[name]));
+          }
+        }
+      }
+
+      topBlocks.forEach(b => chain(b, ''));
+      return lines.join('\n');
+    }
+
+    /**
+     * =========================================================================
+     * 5. THREE.JS 3D-SCENE OG INTERAKTIVT KAMERA (Z-OPP KOORDINATSYSTEM)
+     * =========================================================================
+     */
+    let scene, camera, renderer, worldGroup, modelGroup;
+    let isWireframe = false;
+
+    // Kameratilstand (sfæriske koordinater rundt mål-punkt)
+    const camState = {
+      theta: Math.PI / 4,      // Horisontal vinkel
+      phi: Math.PI / 3.2,      // Vertikal vinkel fra toppen
+      radius: 130,             // Avstand
+      target: new THREE.Vector3(0, 10, 0),
+      isDragging: false,
+      isPanning: false,
+      prevX: 0,
+      prevY: 0
+    };
+
+    function updateCameraPosition() {
+      const sinPhi = Math.sin(camState.phi);
+      const cosPhi = Math.cos(camState.phi);
+      const sinTheta = Math.sin(camState.theta);
+      const cosTheta = Math.cos(camState.theta);
+
+      camera.position.x = camState.target.x + camState.radius * sinPhi * cosTheta;
+      camera.position.y = camState.target.y + camState.radius * cosPhi;
+      camera.position.z = camState.target.z + camState.radius * sinPhi * sinTheta;
+      camera.lookAt(camState.target);
+    }
+
+    function initThreeJS() {
+      const container = document.getElementById('canvasContainer');
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1120);
+
+      camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.5, 2000);
+      updateCameraPosition();
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      container.appendChild(renderer.domElement);
+
+      // Belysning for tydelig dybde og form
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+      scene.add(ambientLight);
+
+      const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.75);
+      dirLight1.position.set(80, 140, 100);
+      scene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0x93c5fd, 0.35);
+      dirLight2.position.set(-90, -50, -80);
+      scene.add(dirLight2);
+
+      // Byggeplate-rutenett (200x200 mm, ruter på 10 mm)
+      const gridHelper = new THREE.GridHelper(200, 20, 0x334155, 0x1e293b);
+      scene.add(gridHelper);
+
+      // Verden-gruppe rotert slik at Z peker rett oppover (CAD-standard)
+      worldGroup = new THREE.Group();
+      worldGroup.rotation.x = -Math.PI / 2;
+      scene.add(worldGroup);
+
+      // Tydelige fargekodede akser i Z-opp
+      const axisLen = 100;
+      const makeAxis = (toVec, color) => {
+        const pts = [new THREE.Vector3(0, 0, 0), toVec];
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        return new THREE.Line(geo, new THREE.LineBasicMaterial({ color }));
+      };
+      worldGroup.add(makeAxis(new THREE.Vector3(axisLen, 0, 0), 0xf43f5e)); // X - Rød
+      worldGroup.add(makeAxis(new THREE.Vector3(0, axisLen, 0), 0x10b981)); // Y - Grønn
+      worldGroup.add(makeAxis(new THREE.Vector3(0, 0, axisLen), 0x38bdf8)); // Z - Blå
+
+      // Beholder for brukerens 3D-modell
+      modelGroup = new THREE.Group();
+      worldGroup.add(modelGroup);
+
+      setupCameraControls(container);
+
+      window.addEventListener('resize', onWindowResize);
+      animate();
+    }
+
+    function onWindowResize() {
+      if (workspace) {
+        Blockly.svgResize(workspace);
+      }
+      const container = document.getElementById('canvasContainer');
+      if (!container || container.clientWidth === 0) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      renderer.render(scene, camera);
+    }
+
+    // Mus- og berøringskontroller for rotasjon, panorering og zoom
+    function setupCameraControls(el) {
+      el.addEventListener('contextmenu', e => e.preventDefault());
+
+      el.addEventListener('mousedown', e => {
+        camState.prevX = e.clientX;
+        camState.prevY = e.clientY;
+        if (e.button === 2 || e.shiftKey) {
+          camState.isPanning = true;
+        } else {
+          camState.isDragging = true;
+        }
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (!camState.isDragging && !camState.isPanning) return;
+        const dx = e.clientX - camState.prevX;
+        const dy = e.clientY - camState.prevY;
+        camState.prevX = e.clientX;
+        camState.prevY = e.clientY;
+
+        if (camState.isDragging) {
+          camState.theta += dx * 0.008;
+          camState.phi = Math.max(0.08, Math.min(Math.PI - 0.08, camState.phi - dy * 0.008));
+        } else if (camState.isPanning) {
+          const panSpeed = camState.radius * 0.0015;
+          const right = new THREE.Vector3();
+          camera.getWorldDirection(right);
+          right.cross(camera.up).normalize();
+          camState.target.addScaledVector(right, -dx * panSpeed);
+          camState.target.y += dy * panSpeed;
+        }
+        updateCameraPosition();
+      });
+
+      window.addEventListener('mouseup', () => {
+        camState.isDragging = false;
+        camState.isPanning = false;
+      });
+
+      el.addEventListener('wheel', e => {
+        e.preventDefault();
+        const zoomFactor = e.deltaY > 0 ? 1.1 : 0.9;
+        camState.radius = Math.max(15, Math.min(800, camState.radius * zoomFactor));
+        updateCameraPosition();
+      }, { passive: false });
+
+      // Touch-støtte for nettbrett/mobil
+      let lastTouchDist = 0;
+      el.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          camState.isDragging = true;
+          camState.prevX = e.touches[0].clientX;
+          camState.prevY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          camState.isDragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          lastTouchDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      el.addEventListener('touchmove', e => {
+        if (e.touches.length === 1 && camState.isDragging) {
+          const dx = e.touches[0].clientX - camState.prevX;
+          const dy = e.touches[0].clientY - camState.prevY;
+          camState.prevX = e.touches[0].clientX;
+          camState.prevY = e.touches[0].clientY;
+          camState.theta += dx * 0.01;
+          camState.phi = Math.max(0.08, Math.min(Math.PI - 0.08, camState.phi - dy * 0.01));
+          updateCameraPosition();
+        } else if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          if (lastTouchDist > 0) {
+            camState.radius = Math.max(15, Math.min(800, camState.radius * (lastTouchDist / dist)));
+            updateCameraPosition();
+          }
+          lastTouchDist = dist;
+        }
+      }, { passive: true });
+
+      el.addEventListener('touchend', () => {
+        camState.isDragging = false;
+        lastTouchDist = 0;
+      });
+    }
+
+    function resetCamera() {
+      camState.theta = Math.PI / 4;
+      camState.phi = Math.PI / 3.2;
+      camState.radius = 130;
+      camState.target.set(0, 10, 0);
+      updateCameraPosition();
+    }
+
+    function setTopView() {
+      camState.theta = Math.PI / 2;
+      camState.phi = 0.05;
+      camState.radius = 150;
+      camState.target.set(0, 0, 0);
+      updateCameraPosition();
+    }
+
+    function toggleWireframe() {
+      isWireframe = !isWireframe;
+      const btn = document.getElementById('btnWireframe');
+      btn.classList.toggle('bg-blue-600', isWireframe);
+      btn.classList.toggle('text-white', isWireframe);
+      modelGroup.traverse(obj => {
+        if (obj.isMesh && obj.material) {
+          obj.material.wireframe = isWireframe;
+        }
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 6. RENDERING AV BLOCKLY-TREET TIL 3D-VISNINGEN
+     * =========================================================================
+     */
+    let workspace;
+    let renderTimeout = null;
+    let modelSolids = [];
+
+    function renderScene() {
+      const startTime = performance.now();
+      const statsEl = document.getElementById('renderStats');
+
+      if (!kernel) return;
+
+      try {
+        // Tøm eksisterende 3D-modell og frigjør minne
+        modelSolids = [];
+        while (modelGroup.children.length > 0) {
+          const child = modelGroup.children[0];
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) child.material.dispose();
+          modelGroup.remove(child);
+        }
+
+        freeKernelObjects();
+        const topBlocks = workspace.getTopBlocks(true);
+        const env = {};
+        const allMeshesData = [];
+
+        for (const topBlock of topBlocks) {
+          const items = evaluateStatementChain(topBlock, env, '#3b82f6');
+          allMeshesData.push(...items);
+        }
+
+        // Oppdater kodevisning
+        document.getElementById('generatedCodeOutput').textContent = generateSCAD(topBlocks);
+
+        let totalTriangles = 0;
+        const material = new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.42,
+          metalness: 0.08,
+          wireframe: isWireframe,
+          side: THREE.DoubleSide
+        });
+
+        for (const item of allMeshesData) {
+          if (item.solid.isEmpty()) continue;
+          const geometry = toGeometry(item.solid);
+          totalTriangles += geometry.attributes.position.count / 3;
+          modelGroup.add(new THREE.Mesh(geometry, material));
+        }
+        modelSolids = allMeshesData.map(item => item.solid).filter(solid => !solid.isEmpty());
+
+        const elapsed = Math.round(performance.now() - startTime);
+        statsEl.textContent = `${allMeshesData.length} objekt(er) • ${Math.round(totalTriangles)} trekanter • ${elapsed} ms`;
+      } catch (err) {
+        console.error(err);
+        statsEl.textContent = 'Feil under bygging av 3D-modell';
+        showToast('Noe gikk galt under bygging av 3D-modellen. Sjekk blokkene dine.', 'error');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 7. EKSPORT TIL STL (KLAR FOR 3D-PRINTER)
+     * =========================================================================
+     */
+    function exportSTL() {
+      clearTimeout(renderTimeout);
+      renderScene();
+      if (!modelGroup || modelGroup.children.length === 0) {
+        showToast('Ingen 3D-modell å eksportere! Legg til noen blokker først.', 'warning');
+        return;
+      }
+
+      let stlLines = ['solid BlokkCAD_Modell'];
+      const vA = new THREE.Vector3();
+      const vB = new THREE.Vector3();
+      const vC = new THREE.Vector3();
+      const cb = new THREE.Vector3();
+      const ab = new THREE.Vector3();
+
+      const whole = kernel.Manifold.union(modelSolids);
+      const pos = toGeometry(whole).attributes.position;
+      whole.delete();
+
+        for (let i = 0; i < pos.count; i += 3) {
+          vA.fromBufferAttribute(pos, i);
+          vB.fromBufferAttribute(pos, i + 1);
+          vC.fromBufferAttribute(pos, i + 2);
+
+          cb.subVectors(vC, vB);
+          ab.subVectors(vA, vB);
+          cb.cross(ab).normalize();
+
+          stlLines.push(`  facet normal ${cb.x.toFixed(6)} ${cb.y.toFixed(6)} ${cb.z.toFixed(6)}`);
+          stlLines.push('    outer loop');
+          stlLines.push(`      vertex ${vA.x.toFixed(6)} ${vA.y.toFixed(6)} ${vA.z.toFixed(6)}`);
+          stlLines.push(`      vertex ${vB.x.toFixed(6)} ${vB.y.toFixed(6)} ${vB.z.toFixed(6)}`);
+          stlLines.push(`      vertex ${vC.x.toFixed(6)} ${vC.y.toFixed(6)} ${vC.z.toFixed(6)}`);
+          stlLines.push('    endloop');
+          stlLines.push('  endfacet');
+      }
+
+      stlLines.push('endsolid BlokkCAD_Modell');
+
+      const blob = new Blob([stlLines.join('\n')], { type: 'application/sla' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'blokkcad-modell.stl';
+      a.click();
+      URL.revokeObjectURL(url);
+
+      showToast('STL-fil lastet ned! Klar til å åpnes i 3D-printerprogram (slicer).', 'success');
+    }
+
+    /**
+     * =========================================================================
+     * 8. LAGRE / LAST INN PROSJEKTER (.XML) OG FERDIGE EKSEMPLER
+     * =========================================================================
+     */
+    function saveProjectXML() {
+      const xml = Blockly.Xml.workspaceToDom(workspace);
+      const xmlText = Blockly.Xml.domToPrettyText(xml);
+      const blob = new Blob([xmlText], { type: 'text/xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'mitt-blokkcad-prosjekt.xml';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Prosjektfil (.xml) lagret!', 'success');
+    }
+
+    function loadProjectXML(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const xml = Blockly.utils.xml.textToDom(e.target.result);
+          workspace.clear();
+          Blockly.Xml.domToWorkspace(xml, workspace);
+          renderScene();
+          showToast('Prosjekt lastet inn!', 'success');
+        } catch (err) {
+          showToast('Kunne ikke lese prosjektfilen. Sjekk at det er en gyldig XML-fil.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    const EXAMPLES = {
+      empty: `<xml xmlns="https://developers.google.com/blockly/xml"></xml>`,
+
+      cup: `<xml xmlns="https://developers.google.com/blockly/xml">
+        <block type="cad_difference" x="30" y="30">
+          <statement name="CHILDREN">
+            <block type="cad_union">
+              <statement name="CHILDREN">
+                <block type="cad_color">
+                  <field name="COLOR">#3b82f6</field>
+                  <statement name="CHILDREN">
+                    <block type="cad_cylinder">
+                      <field name="CENTER">FALSE</field>
+                      <value name="R1"><shadow type="math_number"><field name="NUM">16</field></shadow></value>
+                      <value name="R2"><shadow type="math_number"><field name="NUM">18</field></shadow></value>
+                      <value name="H"><shadow type="math_number"><field name="NUM">34</field></shadow></value>
+                    </block>
+                  </statement>
+                  <next>
+                    <block type="cad_color">
+                      <field name="COLOR">#f59e0b</field>
+                      <statement name="CHILDREN">
+                        <block type="cad_translate">
+                          <value name="X"><shadow type="math_number"><field name="NUM">23.5</field></shadow></value>
+                          <value name="Y"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                          <value name="Z"><shadow type="math_number"><field name="NUM">17</field></shadow></value>
+                          <statement name="CHILDREN">
+                            <block type="cad_rotate">
+                              <value name="X"><shadow type="math_number"><field name="NUM">90</field></shadow></value>
+                              <value name="Y"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                              <value name="Z"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                              <statement name="CHILDREN">
+                                <block type="cad_torus">
+                                  <value name="R"><shadow type="math_number"><field name="NUM">9</field></shadow></value>
+                                  <value name="TUBE"><shadow type="math_number"><field name="NUM">2.3</field></shadow></value>
+                                </block>
+                              </statement>
+                            </block>
+                          </statement>
+                        </block>
+                      </statement>
+                    </block>
+                  </next>
+                </block>
+              </statement>
+              <next>
+                <block type="cad_color">
+                  <field name="COLOR">#e2e8f0</field>
+                  <statement name="CHILDREN">
+                    <block type="cad_translate">
+                      <value name="X"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                      <value name="Y"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                      <value name="Z"><shadow type="math_number"><field name="NUM">3</field></shadow></value>
+                      <statement name="CHILDREN">
+                        <block type="cad_cylinder">
+                          <field name="CENTER">FALSE</field>
+                          <value name="R1"><shadow type="math_number"><field name="NUM">13</field></shadow></value>
+                          <value name="R2"><shadow type="math_number"><field name="NUM">15</field></shadow></value>
+                          <value name="H"><shadow type="math_number"><field name="NUM">33</field></shadow></value>
+                        </block>
+                      </statement>
+                    </block>
+                  </statement>
+                </block>
+              </next>
+            </block>
+          </statement>
+        </block>
+      </xml>`,
+
+      dice: `<xml xmlns="https://developers.google.com/blockly/xml">
+        <block type="cad_translate" x="30" y="30">
+          <value name="X"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+          <value name="Y"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+          <value name="Z"><shadow type="math_number"><field name="NUM">15</field></shadow></value>
+          <statement name="CHILDREN">
+            <block type="cad_difference">
+              <statement name="CHILDREN">
+                <block type="cad_intersection">
+                  <statement name="CHILDREN">
+                    <block type="cad_color">
+                      <field name="COLOR">#ef4444</field>
+                      <statement name="CHILDREN">
+                        <block type="cad_cube">
+                          <field name="CENTER">TRUE</field>
+                          <value name="X"><shadow type="math_number"><field name="NUM">28</field></shadow></value>
+                          <value name="Y"><shadow type="math_number"><field name="NUM">28</field></shadow></value>
+                          <value name="Z"><shadow type="math_number"><field name="NUM">28</field></shadow></value>
+                        </block>
+                      </statement>
+                      <next>
+                        <block type="cad_color">
+                          <field name="COLOR">#ef4444</field>
+                          <statement name="CHILDREN">
+                            <block type="cad_sphere">
+                              <value name="R"><shadow type="math_number"><field name="NUM">20.5</field></shadow></value>
+                            </block>
+                          </statement>
+                        </block>
+                      </next>
+                    </block>
+                  </statement>
+                  <next>
+                    <block type="cad_color">
+                      <field name="COLOR">#e2e8f0</field>
+                      <statement name="CHILDREN">
+                        <block type="cad_translate">
+                          <value name="X"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                          <value name="Y"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                          <value name="Z"><shadow type="math_number"><field name="NUM">15</field></shadow></value>
+                          <statement name="CHILDREN">
+                            <block type="cad_sphere">
+                              <value name="R"><shadow type="math_number"><field name="NUM">3.5</field></shadow></value>
+                            </block>
+                          </statement>
+                        </block>
+                      </statement>
+                    </block>
+                  </next>
+                </block>
+              </statement>
+            </block>
+          </statement>
+        </block>
+      </xml>`,
+
+      spiral: `<xml xmlns="https://developers.google.com/blockly/xml">
+        <variables><variable id="var_i">i</variable></variables>
+        <block type="controls_for" x="30" y="30">
+          <field name="VAR" id="var_i">i</field>
+          <value name="FROM"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+          <value name="TO"><shadow type="math_number"><field name="NUM">18</field></shadow></value>
+          <value name="BY"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+          <statement name="DO">
+            <block type="cad_rotate">
+              <value name="X"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+              <value name="Y"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+              <value name="Z">
+                <block type="math_arithmetic">
+                  <field name="OP">MULTIPLY</field>
+                  <value name="A"><block type="variables_get"><field name="VAR" id="var_i">i</field></block></value>
+                  <value name="B"><shadow type="math_number"><field name="NUM">20</field></shadow></value>
+                </block>
+              </value>
+              <statement name="CHILDREN">
+                <block type="cad_translate">
+                  <value name="X"><shadow type="math_number"><field name="NUM">18</field></shadow></value>
+                  <value name="Y"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                  <value name="Z">
+                    <block type="math_arithmetic">
+                      <field name="OP">MULTIPLY</field>
+                      <value name="A"><block type="variables_get"><field name="VAR" id="var_i">i</field></block></value>
+                      <value name="B"><shadow type="math_number"><field name="NUM">3.5</field></shadow></value>
+                    </block>
+                  </value>
+                  <statement name="CHILDREN">
+                    <block type="cad_color">
+                      <field name="COLOR">#06b6d4</field>
+                      <statement name="CHILDREN">
+                        <block type="cad_cube">
+                          <field name="CENTER">FALSE</field>
+                          <value name="X"><shadow type="math_number"><field name="NUM">16</field></shadow></value>
+                          <value name="Y"><shadow type="math_number"><field name="NUM">6</field></shadow></value>
+                          <value name="Z"><shadow type="math_number"><field name="NUM">2.5</field></shadow></value>
+                        </block>
+                      </statement>
+                    </block>
+                  </statement>
+                </block>
+              </statement>
+            </block>
+          </statement>
+        </block>
+      </xml>`,
+
+      rocket: `<xml xmlns="https://developers.google.com/blockly/xml">
+        <variables><variable id="var_fin">i</variable></variables>
+        <block type="cad_color" x="30" y="25">
+          <field name="COLOR">#e2e8f0</field>
+          <statement name="CHILDREN">
+            <block type="cad_cylinder">
+              <field name="CENTER">FALSE</field>
+              <value name="R1"><shadow type="math_number"><field name="NUM">10</field></shadow></value>
+              <value name="R2"><shadow type="math_number"><field name="NUM">10</field></shadow></value>
+              <value name="H"><shadow type="math_number"><field name="NUM">40</field></shadow></value>
+            </block>
+          </statement>
+          <next>
+            <block type="cad_color">
+              <field name="COLOR">#ef4444</field>
+              <statement name="CHILDREN">
+                <block type="cad_translate">
+                  <value name="X"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                  <value name="Y"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                  <value name="Z"><shadow type="math_number"><field name="NUM">40</field></shadow></value>
+                  <statement name="CHILDREN">
+                    <block type="cad_cylinder">
+                      <field name="CENTER">FALSE</field>
+                      <value name="R1"><shadow type="math_number"><field name="NUM">10</field></shadow></value>
+                      <value name="R2"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                      <value name="H"><shadow type="math_number"><field name="NUM">18</field></shadow></value>
+                    </block>
+                  </statement>
+                  <next>
+                    <block type="controls_for">
+                      <field name="VAR" id="var_fin">i</field>
+                      <value name="FROM"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                      <value name="TO"><shadow type="math_number"><field name="NUM">3</field></shadow></value>
+                      <value name="BY"><shadow type="math_number"><field name="NUM">1</field></shadow></value>
+                      <statement name="DO">
+                        <block type="cad_rotate">
+                          <value name="X"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                          <value name="Y"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                          <value name="Z">
+                            <block type="math_arithmetic">
+                              <field name="OP">MULTIPLY</field>
+                              <value name="A"><block type="variables_get"><field name="VAR" id="var_fin">i</field></block></value>
+                              <value name="B"><shadow type="math_number"><field name="NUM">90</field></shadow></value>
+                            </block>
+                          </value>
+                          <statement name="CHILDREN">
+                            <block type="cad_translate">
+                              <value name="X"><shadow type="math_number"><field name="NUM">9</field></shadow></value>
+                              <value name="Y"><shadow type="math_number"><field name="NUM">-1.5</field></shadow></value>
+                              <value name="Z"><shadow type="math_number"><field name="NUM">0</field></shadow></value>
+                              <statement name="CHILDREN">
+                                <block type="cad_cube">
+                                  <field name="CENTER">FALSE</field>
+                                  <value name="X"><shadow type="math_number"><field name="NUM">8</field></shadow></value>
+                                  <value name="Y"><shadow type="math_number"><field name="NUM">3</field></shadow></value>
+                                  <value name="Z"><shadow type="math_number"><field name="NUM">16</field></shadow></value>
+                                </block>
+                              </statement>
+                            </block>
+                          </statement>
+                        </block>
+                      </statement>
+                    </block>
+                  </next>
+                </block>
+              </statement>
+            </block>
+          </next>
+        </block>
+      </xml>`
+    };
+
+    function loadSelectedExample() {
+      const sel = document.getElementById('exampleSelect');
+      const key = sel.value;
+      if (!key || !EXAMPLES[key]) return;
+
+      workspace.clear();
+      const xml = Blockly.utils.xml.textToDom(EXAMPLES[key]);
+      Blockly.Xml.domToWorkspace(xml, workspace);
+      renderScene();
+      sel.value = '';
+    }
+
+    /**
+     * =========================================================================
+     * 9. UI-INTERAKSJONER: MOBILVISNING, SKILLEVEGG OG KODESKUFF
+     * =========================================================================
+     */
+    function setMobileView(view) {
+      const left = document.getElementById('leftPane');
+      const right = document.getElementById('rightPane');
+      const tabBlocks = document.getElementById('tabBlocks');
+      const tab3D = document.getElementById('tab3D');
+
+      if (view === 'blocks') {
+        left.classList.remove('hidden');
+        left.classList.add('flex');
+        right.classList.add('hidden');
+        right.classList.remove('flex');
+        tabBlocks.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition';
+        tab3D.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+        Blockly.svgResize(workspace);
+      } else {
+        left.classList.add('hidden');
+        left.classList.remove('flex');
+        right.classList.remove('hidden');
+        right.classList.add('flex');
+        tab3D.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition';
+        tabBlocks.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+        onWindowResize();
+        renderScene();
+      }
+    }
+
+    function toggleCodeDrawer() {
+      const drawer = document.getElementById('codeDrawer');
+      drawer.classList.toggle('hidden');
+      setTimeout(onWindowResize, 20);
+    }
+
+    function copyGeneratedCode() {
+      const text = document.getElementById('generatedCodeOutput').textContent;
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showToast('OpenSCAD-kode kopiert til utklippstavlen!', 'success');
+    }
+
+    function setupResizer() {
+      const resizer = document.getElementById('resizer');
+      const leftPane = document.getElementById('leftPane');
+      const rightPane = document.getElementById('rightPane');
+      const container = document.getElementById('workspaceContainer');
+      let isResizing = false;
+
+      resizer.addEventListener('mousedown', () => {
+        isResizing = true;
+        resizer.classList.add('dragging');
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (!isResizing) return;
+        const rect = container.getBoundingClientRect();
+        const pct = Math.min(80, Math.max(20, ((e.clientX - rect.left) / rect.width) * 100));
+        leftPane.style.width = `${pct}%`;
+        rightPane.style.width = `${100 - pct}%`;
+        Blockly.svgResize(workspace);
+        onWindowResize();
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (isResizing) {
+          isResizing = false;
+          resizer.classList.remove('dragging');
+        }
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 10. OPPSTART AV APPLIKASJONEN
+     * =========================================================================
+     */
+    window.onload = function () {
+      defineCADBlocks();
+
+      workspace = Blockly.inject('blocklyDiv', {
+        toolbox: document.getElementById('toolbox'),
+        grid: { spacing: 20, length: 3, colour: '#cbd5e1', snap: true },
+        zoom: { controls: true, wheel: true, startScale: 0.95, maxScale: 2, minScale: 0.4, scaleSpeed: 1.1 },
+        trashcan: true
+      });
+
+      initThreeJS();
+      setupResizer();
+
+      const stats = document.getElementById('renderStats');
+      stats.textContent = 'Laster 3D-motoren ...';
+      loadKernel().then(renderScene).catch(err => {
+        console.error(err);
+        stats.textContent = 'Kunne ikke laste 3D-motoren. Sjekk nettforbindelsen og last siden på nytt.';
+      });
+
+      // Tving ny beregning av verktøykasse-bredde etter at fonter og layout er på plass
+      Blockly.svgResize(workspace);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => Blockly.svgResize(workspace));
+      }
+      setTimeout(() => {
+        Blockly.svgResize(workspace);
+        onWindowResize();
+      }, 150);
+
+      // Last inn "Kopp med hank" som starteksempel slik at elevene ser resultatet med en gang
+      const SAVE_KEY = 'blokkcad-autolagring';
+      let loaded = false;
+      try {
+        const saved = localStorage.getItem(SAVE_KEY);
+        if (saved) {
+          Blockly.Xml.domToWorkspace(Blockly.utils.xml.textToDom(saved), workspace);
+          loaded = true;
+        }
+      } catch (err) {
+        console.warn('Kunne ikke hente autolagring', err);
+        workspace.clear();
+      }
+      if (!loaded) {
+        Blockly.Xml.domToWorkspace(Blockly.utils.xml.textToDom(EXAMPLES.cup), workspace);
+      }
+      renderScene();
+
+      // Auto-bygg ved endring av blokker
+      workspace.addChangeListener(event => {
+        if (event.isUiEvent) return;
+        try {
+          localStorage.setItem(SAVE_KEY, Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace)));
+        } catch (err) {
+          console.warn('Autolagring feilet', err);
+        }
+        if (!document.getElementById('autoRenderToggle').checked) return;
+
+        clearTimeout(renderTimeout);
+        renderTimeout = setTimeout(() => {
+          renderScene();
+        }, 280);
+      });
+
+      // Hurtigtast F5 / Ctrl+Enter for å bygge
+      window.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          renderScene();
+        }
+      });
+    };
+  </script>
+</body>
+</html>
