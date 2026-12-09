@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tyske Restaurantmenyer – Eksempler</title>
+    <!-- Laster inn Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Laster inn Google Fonts for autentisk typografi (klassisk serif for kro, ren sans/display for bistro) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'serif-classic': ['"Playfair Display"', 'Georgia', 'serif'],
+                        'sans-modern': ['"Inter"', 'sans-serif'],
+                        'display-bistro': ['"Space Grotesk"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-stone-200 text-stone-800 font-sans-modern py-8 px-4 sm:px-6 lg:px-8">
+
+    <!-- Topptekst for læreren / klassen -->
+    <div class="max-w-6xl mx-auto mb-8 text-center">
+        <span class="inline-block bg-stone-800 text-amber-100 text-xs font-semibold tracking-wider uppercase px-3 py-1 rounded-full mb-2">
+            Undervisningsmateriell • Tysk
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-bold text-stone-900">Eksempler på tyske restaurantmenyer</h1>
+        <p class="text-stone-600 mt-1 text-sm sm:text-base">Sammenlign en tradisjonell tysk kro (Gasthaus) med en moderne bistro i Berlin.</p>
+    </div>
+
+    <!-- Hovedcontainer for de to menyene side om side på store skjermer -->
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+
+        <!-- =====================================================================
+             MENY 1: TRADISJONELL TYSK KRO (GASTHAUS)
+             ===================================================================== -->
+        <article class="bg-[#fcf8f2] text-[#2c1e16] rounded-xl shadow-xl border-2 border-[#d4c3a3] p-6 sm:p-10 relative overflow-hidden">
+            <!-- Dekorativ indre ramme -->
+            <div class="border border-[#c5a880] rounded-lg p-5 sm:p-8">
+                
+                <!-- Header med emblem -->
+                <header class="text-center border-b-2 border-double border-[#c5a880] pb-6 mb-6">
+                    <!-- Liten løve/krone-inspirert dekorasjon i SVG -->
+                    <div class="flex justify-center mb-2 text-[#8b261d]">
+                        <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
+                        </svg>
+                    </div>
+                    <p class="text-xs uppercase tracking-[0.25em] text-[#7a5c43] font-semibold">Traditionelle Deutsche Küche</p>
+                    <h2 class="font-serif-classic text-3xl sm:text-4xl font-bold text-[#8b261d] mt-1">
+                        Gasthaus „Zum Goldenen Löwen“
+                    </h2>
+                    <p class="font-serif-classic italic text-[#5c4532] mt-2 text-base">
+                        ~ Herzlich willkommen &amp; Guten Appetit! ~
+                    </p>
+                </header>
+
+                <!-- Kategori: Vorspeisen -->
+                <section class="mb-7">
+                    <h3 class="font-serif-classic text-xl font-bold text-[#8b261d] border-b border-[#e2d5be] pb-1 mb-4 flex items-center justify-between">
+                        <span>Vorspeisen</span>
+                        <span class="text-xs font-sans-modern font-normal text-[#8c735b] italic">Forretter</span>
+                    </h3>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between items-baseline font-serif-classic font-semibold text-lg">
+                                <span>Kartoffelsuppe</span>
+                                <span class="text-[#8b261d]">5,50 €</span>
+                            </div>
+                            <p class="text-sm text-[#5c4532] italic">Traditionelle Suppe mit Kartoffeln, Karotten und Würstchen.</p>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-baseline font-serif-classic font-semibold text-lg">
+                                <span>Brezel mit Obazda</span>
+                                <span class="text-[#8b261d]">4,80 €</span>
+                            </div>
+                            <p class="text-sm text-[#5c4532] italic">Frische Laugenbrezel mit bayerischer Käsecreme.</p>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-baseline font-serif-classic font-semibold text-lg">
+                                <span>Kleiner gemischter Salat</span>
+                                <span class="text-[#8b261d]">4,50 €</span>
+                            </div>
+                            <p class="text-sm text-[#5c4532] italic">Grüner Salat mit Tomaten, Gurken und Hausdressing.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Kategori: Hauptgerichte -->
+                <section class="mb-7">
+                    <h3 class="font-serif-classic text-xl font-bold text-[#8b261d] border-b border-[#e2d5be] pb-1 mb-4 flex items-center justify-between">
+                        <span>Hauptgerichte</span>
+                        <span class="text-xs font-sans-modern font-normal text-[#8c735b] italic">Hovedretter</span>
+                    </h3>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between items-baseline font-serif-classic font-semibold text-lg">
+                                <span>Wiener Schnitzel</span>
+                                <span class="text-[#8b261d]">14,90 €</span>
+                            </div>
+                            <p class="text-sm text-[#5c4532] italic">Paniertes Schnitzel vom Schwein mit Pommes frites und Zitrone.</p>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-baseline font-serif-classic font-semibold text-lg">
+                                <span>Currywurst mit Pommes</span>
+                                <span class="text-[#8b261d]">9,50 €</span>
+                            </div>
+                            <p class="text-sm text-[#5c4532] italic">Gegrillte Bratwurst mit hausgemachter Currysauce und Pommes frites.</p>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-baseline font-serif-classic font-semibold text-lg">
+                                <span>Käsespätzle <span class="text-xs font-sans-modern bg-[#e8dfce] text-[#4a3b2c] px-2 py-0.5 rounded ml-1">Vegetarisch</span></span>
+                                <span class="text-[#8b261d]">11,20 €</span>
+                            </div>
+                            <p class="text-sm text-[#5c4532] italic">Schwäbische Eiernudeln mit geschmolzenem Käse und Röstzwiebeln.</p>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-baseline font-serif-classic font-semibold text-lg">
+                                <span>Sauerbraten</span>
+                                <span class="text-[#8b261d]">16,50 €</span>
+                            </div>
+                            <p class="text-sm text-[#5c4532] italic">Rinderbraten mit Rotkohl und Kartoffelklößen.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Kategori: Nachspeisen -->
+                <section class="mb-7">
+                    <h3 class="font-serif-classic text-xl font-bold text-[#8b261d] border-b border-[#e2d5be] pb-1 mb-4 flex items-center justify-between">
+                        <span>Nachspeisen</span>
+                        <span class="text-xs font-sans-modern font-normal text-[#8c735b] italic">Desserter</span>
+                    </h3>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between items-baseline font-serif-classic font-semibold text-lg">
+                                <span>Apfelstrudel</span>
+                                <span class="text-[#8b261d]">5,90 €</span>
+                            </div>
+                            <p class="text-sm text-[#5c4532] italic">Warmer Strudel mit Äpfeln, Rosinen und Vanilleeis.</p>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-baseline font-serif-classic font-semibold text-lg">
+                                <span>Schwarzwälder Kirschtorte</span>
+                                <span class="text-[#8b261d]">4,80 €</span>
+                            </div>
+                            <p class="text-sm text-[#5c4532] italic">Schokoladenkuchen mit Kirschen und Sahne.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Kategori: Getränke -->
+                <section class="bg-[#f4ecde] rounded-lg p-4 border border-[#e2d5be]">
+                    <h3 class="font-serif-classic text-lg font-bold text-[#8b261d] mb-3 flex items-center justify-between">
+                        <span>Getränke</span>
+                        <span class="text-xs font-sans-modern font-normal text-[#8c735b] italic">Drikke</span>
+                    </h3>
+                    <ul class="space-y-2 text-sm">
+                        <li class="flex justify-between">
+                            <span><strong>Mineralwasser</strong> (0,3 l)</span>
+                            <span class="font-semibold text-[#8b261d]">2,50 €</span>
+                        </li>
+                        <li class="flex justify-between">
+                            <span><strong>Apfelschorle</strong> (0,4 l) <span class="text-xs text-[#7a5c43]">(Eplejuice med kullsyre)</span></span>
+                            <span class="font-semibold text-[#8b261d]">3,20 €</span>
+                        </li>
+                        <li class="flex justify-between">
+                            <span><strong>Cola / Fanta / Sprite</strong> (0,3 l)</span>
+                            <span class="font-semibold text-[#8b261d]">3,00 €</span>
+                        </li>
+                        <li class="flex justify-between">
+                            <span><strong>Kaffee oder Tee</strong></span>
+                            <span class="font-semibold text-[#8b261d]">2,80 €</span>
+                        </li>
+                    </ul>
+                </section>
+
+                <!-- Bunntekst -->
+                <footer class="text-center mt-6 pt-4 border-t border-[#e2d5be] text-xs text-[#7a5c43]">
+                    Alle Preise inklusive Mehrwertsteuer • Hauptstraße 12, München
+                </footer>
+            </div>
+        </article>
+
+
+        <!-- =====================================================================
+             MENY 2: MODERNE KAFÉ & BISTRO (BERLIN)
+             ===================================================================== -->
+        <article class="bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 overflow-hidden">
+            
+            <!-- Fargerik toppbanner i moderne bistro-stil -->
+            <header class="bg-emerald-900 text-white p-6 sm:p-10 relative">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="bg-amber-400 text-emerald-950 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md">
+                        Berlin Mitte
+                    </span>
+                    <!-- Kaffekopp/Blad ikon -->
+                    <svg class="w-7 h-7 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                </div>
+                <h2 class="font-display-bistro text-3xl sm:text-4xl font-bold tracking-tight">
+                    Café &amp; Bistro <span class="text-amber-300">„Berliner Luft“</span>
+                </h2>
+                <p class="text-emerald-100 mt-2 text-sm sm:text-base font-light">
+                    Frisch, lecker und hausgemacht! • <span class="underline decoration-amber-400">100 % Bio-Zutaten</span>
+                </p>
+            </header>
+
+            <div class="p-6 sm:p-10 space-y-8">
+                
+                <!-- Kategori: Snacks & Kleinigkeiten -->
+                <section>
+                    <div class="flex items-center gap-2 mb-4">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                        <h3 class="font-display-bistro text-lg font-bold uppercase tracking-wider text-emerald-950">
+                            Snacks &amp; Kleinigkeiten
+                        </h3>
+                        <span class="text-xs text-slate-400 ml-auto">Småretter</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-start gap-4">
+                            <div>
+                                <h4 class="font-semibold text-slate-900">Flammkuchen Klassik</h4>
+                                <p class="text-sm text-slate-500">Dünner Teig mit Crème fraîche, Speck und Zwiebeln.</p>
+                            </div>
+                            <span class="font-display-bistro font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md shrink-0">8,50 €</span>
+                        </div>
+                        <div class="flex justify-between items-start gap-4">
+                            <div>
+                                <h4 class="font-semibold text-slate-900 flex items-center gap-2">
+                                    Flammkuchen Vegetarisch
+                                    <span class="text-[11px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Veggie</span>
+                                </h4>
+                                <p class="text-sm text-slate-500">Mit Crème fraîche, Ziegenkäse, Rucola und Honig.</p>
+                            </div>
+                            <span class="font-display-bistro font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md shrink-0">8,00 €</span>
+                        </div>
+                        <div class="flex justify-between items-start gap-4">
+                            <div>
+                                <h4 class="font-semibold text-slate-900">Pommes Spezial</h4>
+                                <p class="text-sm text-slate-500">Mit Ketchup, Mayonnaise und Zwiebeln.</p>
+                            </div>
+                            <span class="font-display-bistro font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md shrink-0">4,50 €</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Kategori: Burger & Bowls -->
+                <section>
+                    <div class="flex items-center gap-2 mb-4">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                        <h3 class="font-display-bistro text-lg font-bold uppercase tracking-wider text-emerald-950">
+                            Burger &amp; Bowls
+                        </h3>
+                        <span class="text-xs text-slate-400 ml-auto">Hovedretter</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-start gap-4">
+                            <div>
+                                <h4 class="font-semibold text-slate-900">Berlin Burger</h4>
+                                <p class="text-sm text-slate-500">Rindfleisch, Käse, Salat, Tomate und Burgersauce.</p>
+                            </div>
+                            <span class="font-display-bistro font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md shrink-0">12,50 €</span>
+                        </div>
+                        <div class="flex justify-between items-start gap-4">
+                            <div>
+                                <h4 class="font-semibold text-slate-900 flex items-center gap-2">
+                                    Veggie Burger
+                                    <span class="text-[11px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Veggie</span>
+                                </h4>
+                                <p class="text-sm text-slate-500">Gemüsebratling mit Avocado, Salat und Tomate.</p>
+                            </div>
+                            <span class="font-display-bistro font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md shrink-0">11,90 €</span>
+                        </div>
+                        <div class="flex justify-between items-start gap-4">
+                            <div>
+                                <h4 class="font-semibold text-slate-900 flex items-center gap-2">
+                                    Sommer-Bowl
+                                    <span class="text-[11px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Vegan</span>
+                                </h4>
+                                <p class="text-sm text-slate-500">Reis, frisches Gemüse, Kichererbsen und Joghurtdressing.</p>
+                            </div>
+                            <span class="font-display-bistro font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md shrink-0">10,90 €</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Kategori: Süßes -->
+                <section>
+                    <div class="flex items-center gap-2 mb-4">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                        <h3 class="font-display-bistro text-lg font-bold uppercase tracking-wider text-emerald-950">
+                            Süßes
+                        </h3>
+                        <span class="text-xs text-slate-400 ml-auto">Søtt &amp; Dessert</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-start gap-4">
+                            <div>
+                                <h4 class="font-semibold text-slate-900">Rote Grütze</h4>
+                                <p class="text-sm text-slate-500">Beerenkompott mit Vanillesauce.</p>
+                            </div>
+                            <span class="font-display-bistro font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md shrink-0">4,50 €</span>
+                        </div>
+                        <div class="flex justify-between items-start gap-4">
+                            <div>
+                                <h4 class="font-semibold text-slate-900">Eisbecher „Schoko-Traum“</h4>
+                                <p class="text-sm text-slate-500">Drei Kugeln Schokoladeneis mit Sahne und Schokosauce.</p>
+                            </div>
+                            <span class="font-display-bistro font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md shrink-0">5,20 €</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Kategori: Getränke -->
+                <section class="bg-slate-50 rounded-xl p-5 border border-slate-200">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                        <h3 class="font-display-bistro text-base font-bold uppercase tracking-wider text-emerald-950">
+                            Getränke
+                        </h3>
+                        <span class="text-xs text-slate-400 ml-auto">Drikke</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                        <div class="flex justify-between bg-white p-2.5 rounded-lg border border-slate-100">
+                            <span class="font-medium">Hausgemachte Limonade</span>
+                            <span class="font-bold text-emerald-800">3,90 €</span>
+                        </div>
+                        <div class="flex justify-between bg-white p-2.5 rounded-lg border border-slate-100">
+                            <span class="font-medium">Eistee Pfirsich</span>
+                            <span class="font-bold text-emerald-800">3,50 €</span>
+                        </div>
+                        <div class="flex justify-between bg-white p-2.5 rounded-lg border border-slate-100">
+                            <span class="font-medium">Heiße Schokolade</span>
+                            <span class="font-bold text-emerald-800">3,80 €</span>
+                        </div>
+                        <div class="flex justify-between bg-white p-2.5 rounded-lg border border-slate-100">
+                            <span class="font-medium">Cappuccino</span>
+                            <span class="font-bold text-emerald-800">3,40 €</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Bunntekst -->
+                <footer class="text-center text-xs text-slate-400 pt-2">
+                    Folge uns auf Instagram: @berlinerluft_cafe • WLAN: BerlinerLuft_Free
+                </footer>
+            </div>
+        </article>
+
+    </div>
+
+    <!-- Elevtips-boks nederst -->
+    <div class="max-w-6xl mx-auto mt-10 bg-white rounded-xl shadow-md border border-stone-300 p-6">
+        <h3 class="font-bold text-lg text-stone-900 mb-3 flex items-center gap-2">
+            <span>💡</span> Sjekkliste når du skal lage din egen tyske meny:
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-stone-700">
+            <div class="bg-stone-50 p-4 rounded-lg border border-stone-200">
+                <strong class="block text-stone-900 mb-1">1. Riktig valuta og tall</strong>
+                Bruk <strong>€</strong> (Euro) og komma i stedet for punktum i prisene (f.eks. <em>12,50 €</em>).
+            </div>
+            <div class="bg-stone-50 p-4 rounded-lg border border-stone-200">
+                <strong class="block text-stone-900 mb-1">2. Tydelige kategorier</strong>
+                Del menyen inn i overskrifter som <em>Vorspeisen</em> (forretter), <em>Hauptgerichte</em> (hovedretter), <em>Nachspeisen</em> (desserter) og <em>Getränke</em> (drikke).
+            </div>
+            <div class="bg-stone-50 p-4 rounded-lg border border-stone-200">
+                <strong class="block text-stone-900 mb-1">3. Beskriv retten med «mit»</strong>
+                Bruk preposisjonen <strong>mit</strong> (med) for å forklare tilbehøret (f.eks. <em>Schnitzel <strong>mit</strong> Pommes</em>).
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
