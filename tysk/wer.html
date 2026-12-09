@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wer bin ich?</title>
+    <title>Wer bin ich? – Tysk på Smartboard</title>
     <!-- Laster inn Tailwind CSS og Google Fonts (Inter + Caveat for post-it-følelse) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -70,7 +70,7 @@
             </div>
             <div>
                 <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Wer bin ich?</h1>
-               
+                <p class="text-xs sm:text-sm text-slate-400 hidden sm:block">Smartboard-oppvarming for tyskundervisningen</p>
             </div>
         </div>
 
@@ -101,8 +101,8 @@
     <!-- Statuslinje for fremdrift i valgt kategori -->
     <div class="bg-white border-b border-slate-200 px-4 py-2 sm:px-8 flex flex-wrap items-center justify-between gap-2 text-sm">
         <div class="flex items-center gap-3">
-            <span id="phaseBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-bold text-xs sm:text-sm bg-amber-100 text-amber-900">
-                👀 Fase 1: Eleven står med ryggen til tavla
+            <span id="phaseBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-bold text-xs sm:text-sm bg-slate-100 text-slate-700">
+                ⏸️ Standby: Gjør klar første elev foran tavla
             </span>
         </div>
         <div class="flex items-center gap-4 text-slate-600 font-medium">
@@ -116,29 +116,29 @@
     <!-- Hovedområde (Smartboard-visning) -->
     <main class="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 max-w-6xl w-full mx-auto">
 
-        <!-- VISNING 1: POST-IT LAPP (Viser ordet bak ryggen på eleven) -->
+        <!-- VISNING 1: POST-IT LAPP (Viser ordet bak ryggen på eleven, eller standby) -->
         <div id="wordView" class="w-full flex flex-col items-center justify-center my-auto transition-all duration-300">
             <div class="relative w-full max-w-2xl postit-note rounded-2xl p-8 sm:p-14 flex flex-col items-center justify-center text-center min-h-[280px] sm:min-h-[340px] border border-yellow-300">
                 <!-- Dekorativ teipbit -->
                 <div class="postit-tape absolute -top-4 w-32 h-8 rounded-sm"></div>
                 
-                <span class="text-xs sm:text-sm uppercase tracking-widest font-bold text-amber-800/70 mb-2">
+                <span id="postitSubtitle" class="text-xs sm:text-sm uppercase tracking-widest font-bold text-amber-800/70 mb-2">
                     Wer bin ich? / Was bin ich?
                 </span>
 
                 <!-- Selve det tyske ordet -->
                 <div id="currentGermanWord" class="text-4xl sm:text-6xl md:text-7xl font-extrabold text-slate-900 tracking-tight leading-tight my-3 break-words max-w-full">
-                    die Banane
+                    Klar til start!
                 </div>
 
                 <!-- Liten norsk oversettelse for sikkerhets skyld -->
                 <div id="currentNorwegianHint" class="text-lg sm:text-2xl font-medium text-amber-900/80 italic mt-2">
-                    (bananen)
+                    (Ordet er skjult til første elev står klar)
                 </div>
             </div>
 
-            <p class="mt-6 text-slate-500 text-sm sm:text-base text-center max-w-lg">
-                La klassen se lappen i noen sekunder. Trykk på knappen under før eleven snur seg mot tavla!
+            <p id="wordViewHelperText" class="mt-6 text-slate-500 text-sm sm:text-base text-center max-w-lg">
+                Be første elev stille seg med ryggen til tavla, og trykk på den grønne knappen under for å vise det første ordet!
             </p>
         </div>
 
@@ -170,8 +170,8 @@
     <footer class="bg-white border-t border-slate-200 p-4 sm:px-8 sm:py-5 shadow-inner">
         <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-3 sm:gap-5">
             
-            <!-- Hovedknapp: Bytt mellom Lapp og Spørsmål -->
-            <button id="toggleModeBtn" onclick="toggleMode()" class="flex-1 min-w-[260px] max-w-md bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-extrabold text-lg sm:text-xl py-4 px-6 rounded-2xl shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-3 cursor-pointer">
+            <!-- Hovedknapp: Bytt mellom Lapp og Spørsmål (skjult i standby) -->
+            <button id="toggleModeBtn" onclick="toggleMode()" class="hidden flex-1 min-w-[260px] max-w-md bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-extrabold text-lg sm:text-xl py-4 px-6 rounded-2xl shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-3 cursor-pointer">
                 <span id="toggleModeIcon">🙈</span>
                 <span id="toggleModeText">Skjul ord og vis støttespørsmål</span>
             </button>
@@ -183,8 +183,8 @@
             </button>
 
             <!-- Knapp for neste elev / neste ord -->
-            <button onclick="nextWord()" class="flex-1 min-w-[220px] max-w-sm bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-lg sm:text-xl py-4 px-6 rounded-2xl shadow-lg shadow-emerald-200 transition flex items-center justify-center gap-3 cursor-pointer">
-                <span>Neste ord / elev</span>
+            <button id="nextWordBtn" onclick="nextWord()" class="flex-1 min-w-[240px] max-w-md bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-lg sm:text-xl py-4 px-6 rounded-2xl shadow-lg shadow-emerald-200 transition flex items-center justify-center gap-3 cursor-pointer">
+                <span id="nextWordBtnText">Vis første ord!</span>
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                 </svg>
@@ -401,6 +401,7 @@
         let currentCategoryKey = "essen";
         let unusedWords = [];
         let currentWordRaw = "";
+        let isStandby = true; // true = Venter på at første elev står klar
         let isQuestionMode = false; // false = Viser post-it lapp, true = Viser støttespørsmål
         let confirmResetPending = false;
         let confirmDeletePending = false;
@@ -477,15 +478,47 @@
 
         function resetDeck() {
             const words = appData[currentCategoryKey].words || [];
-            // Lag en stokket kopi av ordlista
+            // Lag en stokket kopi av ordlista og sett appen i standby
             unusedWords = [...words].sort(() => Math.random() - 0.5);
-            nextWord(true);
+            currentWordRaw = "";
+            enterStandbyMode();
+            updateCounter(unusedWords.length, words.length);
+        }
+
+        function enterStandbyMode() {
+            isStandby = true;
+            isQuestionMode = false;
+
+            const wordView = document.getElementById("wordView");
+            const questionsView = document.getElementById("questionsView");
+            const toggleBtn = document.getElementById("toggleModeBtn");
+            const peekBtn = document.getElementById("peekBtn");
+            const nextBtnText = document.getElementById("nextWordBtnText");
+            const phaseBadge = document.getElementById("phaseBadge");
+            const helperText = document.getElementById("wordViewHelperText");
+
+            questionsView.classList.add("hidden");
+            questionsView.classList.remove("flex");
+            wordView.classList.remove("hidden");
+
+            toggleBtn.classList.add("hidden");
+            peekBtn.classList.add("hidden");
+            nextBtnText.textContent = "Vis første ord!";
+
+            document.getElementById("currentGermanWord").textContent = "Klar til start!";
+            document.getElementById("currentNorwegianHint").textContent = "(Ordet er skjult til første elev står klar)";
+            document.getElementById("currentNorwegianHint").classList.remove("hidden");
+
+            phaseBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-bold text-xs sm:text-sm bg-slate-100 text-slate-700";
+            phaseBadge.textContent = "⏸️ Standby: Gjør klar første elev foran tavla";
+            helperText.textContent = "Be første elev stille seg med ryggen til tavla, og trykk på den grønne knappen under for å vise det første ordet!";
         }
 
         function nextWord(isFreshDeck = false) {
             const totalWords = appData[currentCategoryKey].words.length;
             
             if (totalWords === 0) {
+                isStandby = false;
                 currentWordRaw = "Ingen ord i denne kategorien";
                 updateWordDisplay();
                 setMode(false);
@@ -500,6 +533,11 @@
                     showToast("Alle ordene i kategorien er brukt! Stokket bunken på nytt.");
                 }
             }
+
+            isStandby = false;
+            document.getElementById("toggleModeBtn").classList.remove("hidden");
+            document.getElementById("nextWordBtnText").textContent = "Neste ord / elev";
+            document.getElementById("wordViewHelperText").textContent = "La klassen se lappen i noen sekunder. Trykk på knappen under før eleven snur seg mot tavla!";
 
             currentWordRaw = unusedWords.pop();
             updateWordDisplay();
