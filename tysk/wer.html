@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wer bin ich? – Tysk på Smartboard</title>
+    <!-- Laster inn Tailwind CSS og Google Fonts (Inter + Caveat for post-it-følelse) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            user-select: none;
+        }
+        .postit-font {
+            font-family: 'Caveat', cursive;
+        }
+        /* Post-it lapp med realistisk skygge og svak rotasjon */
+        .postit-note {
+            background: linear-gradient(135deg, #fef08a 0%, #fde047 100%);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1), inset 0 4px 6px rgba(255, 255, 255, 0.6);
+            transform: rotate(-1.5deg);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .postit-note:hover {
+            transform: rotate(0deg) scale(1.01);
+        }
+        /* Teip-bit på toppen av lappen */
+        .postit-tape {
+            background-color: rgba(255, 255, 255, 0.55);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transform: rotate(2deg);
+        }
+        /* Egendefinert rullefelt for redigeringsmodal */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <!-- Topplinje / Header -->
+    <header class="bg-slate-900 text-white px-4 py-3 sm:px-8 sm:py-4 shadow-md flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <!-- Tysk flagg-inspirert ikon -->
+            <div class="w-9 h-9 rounded-xl overflow-hidden flex flex-col shadow-sm border border-slate-700 shrink-0">
+                <div class="h-1/3 bg-black"></div>
+                <div class="h-1/3 bg-red-600"></div>
+                <div class="h-1/3 bg-amber-400"></div>
+            </div>
+            <div>
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Wer bin ich?</h1>
+                <p class="text-xs sm:text-sm text-slate-400 hidden sm:block">Smartboard-oppvarming for tyskundervisningen</p>
+            </div>
+        </div>
+
+        <!-- Kategori-velger og innstillinger -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
+                <label for="categorySelect" class="text-xs sm:text-sm font-semibold text-slate-300">Kategori:</label>
+                <select id="categorySelect" class="bg-slate-800 text-white font-bold text-sm sm:text-base focus:outline-none cursor-pointer pr-2">
+                    <!-- Fylles ut av JavaScript -->
+                </select>
+            </div>
+
+            <button onclick="openEditor()" class="flex items-center gap-2 bg-slate-700 hover:bg-slate-600 active:bg-slate-500 text-white px-3.5 py-2 rounded-xl text-sm font-semibold transition shadow-sm cursor-pointer" title="Rediger ord, spørsmål og kategorier">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-amber-400" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                </svg>
+                <span class="hidden md:inline">Rediger lister</span>
+            </button>
+
+            <button onclick="toggleFullScreen()" class="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-white p-2 rounded-xl text-sm font-semibold transition shadow-sm cursor-pointer" title="Fullskjerm (Smartboard)">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Statuslinje for fremdrift i valgt kategori -->
+    <div class="bg-white border-b border-slate-200 px-4 py-2 sm:px-8 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <div class="flex items-center gap-3">
+            <span id="phaseBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-bold text-xs sm:text-sm bg-amber-100 text-amber-900">
+                👀 Fase 1: Eleven står med ryggen til tavla
+            </span>
+        </div>
+        <div class="flex items-center gap-4 text-slate-600 font-medium">
+            <span id="remainingCounter">Gjenstående ord i bunken: 20 / 20</span>
+            <button onclick="resetDeck()" class="text-indigo-600 hover:text-indigo-800 font-semibold underline cursor-pointer text-xs sm:text-sm">
+                Stokk bunken på nytt
+            </button>
+        </div>
+    </div>
+
+    <!-- Hovedområde (Smartboard-visning) -->
+    <main class="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 max-w-6xl w-full mx-auto">
+
+        <!-- VISNING 1: POST-IT LAPP (Viser ordet bak ryggen på eleven) -->
+        <div id="wordView" class="w-full flex flex-col items-center justify-center my-auto transition-all duration-300">
+            <div class="relative w-full max-w-2xl postit-note rounded-2xl p-8 sm:p-14 flex flex-col items-center justify-center text-center min-h-[280px] sm:min-h-[340px] border border-yellow-300">
+                <!-- Dekorativ teipbit -->
+                <div class="postit-tape absolute -top-4 w-32 h-8 rounded-sm"></div>
+                
+                <span class="text-xs sm:text-sm uppercase tracking-widest font-bold text-amber-800/70 mb-2">
+                    Wer bin ich? / Was bin ich?
+                </span>
+
+                <!-- Selve det tyske ordet -->
+                <div id="currentGermanWord" class="text-4xl sm:text-6xl md:text-7xl font-extrabold text-slate-900 tracking-tight leading-tight my-3 break-words max-w-full">
+                    die Banane
+                </div>
+
+                <!-- Liten norsk oversettelse for sikkerhets skyld -->
+                <div id="currentNorwegianHint" class="text-lg sm:text-2xl font-medium text-amber-900/80 italic mt-2">
+                    (bananen)
+                </div>
+            </div>
+
+            <p class="mt-6 text-slate-500 text-sm sm:text-base text-center max-w-lg">
+                La klassen se lappen i noen sekunder. Trykk på knappen under før eleven snur seg mot tavla!
+            </p>
+        </div>
+
+        <!-- VISNING 2: STØTTESPØRSMÅL (Ordet er skjult, eleven kan snu seg og lese spørsmål) -->
+        <div id="questionsView" class="hidden w-full flex-col items-center my-auto transition-all duration-300">
+            <div class="w-full bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-10">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Støttesetninger (Hilfe)</span>
+                        <h2 id="questionsCategoryTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                            Fragen: Essen und Trinken
+                        </h2>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-2xl text-emerald-900 font-bold text-sm sm:text-base">
+                        Klassen svarer: <span class="text-emerald-700 underline">Ja!</span> / <span class="text-rose-700 underline">Nein!</span> / <span class="text-amber-700 underline">Vielleicht!</span>
+                    </div>
+                </div>
+
+                <!-- Rutenett med støttespørsmål -->
+                <div id="questionsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                    <!-- Fylles ut av JavaScript -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Bunnlinje med store Smartboard-knapper -->
+    <footer class="bg-white border-t border-slate-200 p-4 sm:px-8 sm:py-5 shadow-inner">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-3 sm:gap-5">
+            
+            <!-- Hovedknapp: Bytt mellom Lapp og Spørsmål -->
+            <button id="toggleModeBtn" onclick="toggleMode()" class="flex-1 min-w-[260px] max-w-md bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-extrabold text-lg sm:text-xl py-4 px-6 rounded-2xl shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-3 cursor-pointer">
+                <span id="toggleModeIcon">🙈</span>
+                <span id="toggleModeText">Skjul ord og vis støttespørsmål</span>
+            </button>
+
+            <!-- Knapp for å kikke på lappen igjen (hvis klassen glemte ordet) -->
+            <button id="peekBtn" onclick="peekWord()" class="hidden bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-base sm:text-lg py-4 px-5 rounded-2xl border border-amber-300 transition flex items-center justify-center gap-2 cursor-pointer" title="Vis lappen igjen (be eleven lukke øynene først)">
+                <span>👀</span>
+                <span>Vis lapp igjen</span>
+            </button>
+
+            <!-- Knapp for neste elev / neste ord -->
+            <button onclick="nextWord()" class="flex-1 min-w-[220px] max-w-sm bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-lg sm:text-xl py-4 px-6 rounded-2xl shadow-lg shadow-emerald-200 transition flex items-center justify-center gap-3 cursor-pointer">
+                <span>Neste ord / elev</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+            </button>
+
+        </div>
+    </footer>
+
+    <!-- MELDINGSBOKS (erstatter alert/confirm) -->
+    <div id="toastMessage" class="fixed top-20 right-6 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl font-semibold text-sm transform translate-y-[-20px] opacity-0 pointer-events-none transition-all duration-300 z-50">
+        Lagret!
+    </div>
+
+    <!-- REDIGERINGSMODAL (For å endre ord, spørsmål og legge til kategorier) -->
+    <div id="editorModal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-40 flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+            
+            <!-- Modal Header -->
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-extrabold">Rediger kategorier, ord og støttespørsmål</h2>
+                    <p class="text-xs text-slate-400">Endringene lagres automatisk i denne nettleseren.</p>
+                </div>
+                <button onclick="closeEditor()" class="text-slate-400 hover:text-white p-2 rounded-xl bg-slate-800 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 overflow-y-auto space-y-6 flex-1">
+                
+                <!-- Velg eller opprett kategori -->
+                <div class="flex flex-wrap items-end justify-between gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div class="flex-1 min-w-[220px]">
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Velg kategori å redigere</label>
+                        <select id="editorCategorySelect" onchange="loadCategoryIntoEditor()" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="createNewCategory()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer">
+                            + Ny kategori
+                        </button>
+                        <button id="deleteCategoryBtn" onclick="deleteCurrentCategory()" class="bg-rose-100 hover:bg-rose-200 text-rose-800 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer">
+                            Slett kategori
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kategorinavn -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Navn på kategori</label>
+                    <input type="text" id="editorCategoryName" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="F.eks. Berufe (Yrker)">
+                </div>
+
+                <!-- To kolonner: Ordliste og Støttespørsmål -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Ordliste -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-sm font-bold text-slate-700">Ord / uttrykk (ett per linje)</label>
+                            <span id="editorWordCount" class="text-xs font-semibold text-slate-500">20 ord</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-2">Tips: Skriv gjerne oversettelse i parentes, f.eks. <i>der Hund (hunden)</i></p>
+                        <textarea id="editorWordsList" rows="12" oninput="updateEditorCounts()" class="w-full border border-slate-300 rounded-xl p-3.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"></textarea>
+                    </div>
+
+                    <!-- Støttespørsmål -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-sm font-bold text-slate-700">Støttespørsmål (ett per linje)</label>
+                            <span id="editorQuestionCount" class="text-xs font-semibold text-slate-500">8 spørsmål</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-2">Tips: Skriv <i>Tysk spørsmål | Norsk oversettelse</i> skilt med loddrett strek (|).</p>
+                        <textarea id="editorQuestionsList" rows="12" oninput="updateEditorCounts()" class="w-full border border-slate-300 rounded-xl p-3.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                <button onclick="resetToDefaults()" class="text-xs sm:text-sm text-slate-500 hover:text-rose-600 font-semibold underline cursor-pointer">
+                    Tilbakestill alt til standardinnhold
+                </button>
+                <div class="flex items-center gap-3">
+                    <button onclick="closeEditor()" class="px-5 py-2.5 rounded-xl font-bold text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+                        Avbryt
+                    </button>
+                    <button onclick="saveEditorChanges()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-xl font-bold shadow-md transition cursor-pointer">
+                        Lagre endringer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. STANDARDDATA (3 KATEGORIER MED 20 ORD HVER)
+        // ==========================================
+        const DEFAULT_DATA = {
+            "essen": {
+                name: "Essen und Trinken (Mat og drikke)",
+                words: [
+                    "die Banane (bananen)",
+                    "die Pizza (pizzaen)",
+                    "das Eis (isen)",
+                    "die Milch (melken)",
+                    "der Käse (osten)",
+                    "die Kartoffel (poteten)",
+                    "die Schokolade (sjokoladen)",
+                    "der Apfel (eplet)",
+                    "die Cola (colaen)",
+                    "das Ei (egget)",
+                    "die Bratwurst (pølsen)",
+                    "das Brot (brødet)",
+                    "die Erdbeere (jordbæret)",
+                    "der Kaffee (kaffen)",
+                    "die Karotte (gulroten)",
+                    "der Hamburger (hamburgeren)",
+                    "das Wasser (vannet)",
+                    "der Kuchen (kaken)",
+                    "die Tomate (tomaten)",
+                    "der Fisch (fisken)"
+                ],
+                questions: [
+                    "Kann man mich essen? | Kan man spise meg?",
+                    "Kann man mich trinken? | Kan man drikke meg?",
+                    "Bin ich süß / salzig / sauer? | Er jeg søt / salt / sur?",
+                    "Bin ich gesund / ungesund? | Er jeg sunn / usunn?",
+                    "Bin ich kalt / warm? | Er jeg kald / varm?",
+                    "Bin ich gelb / rot / weiß / braun / grün? | Er jeg gul / rød / hvit / brun / grønn?",
+                    "Bin ich ein Obst / ein Gemüse? | Er jeg en frukt / en grønnsak?",
+                    "Isst man mich zum Frühstück / Abendessen? | Spiser man meg til frokost / middag?"
+                ]
+            },
+            "tiere": {
+                name: "Tiere (Dyr)",
+                words: [
+                    "der Hund (hunden)",
+                    "die Katze (katten)",
+                    "das Pferd (hesten)",
+                    "der Elefant (elefanten)",
+                    "der Löwe (løven)",
+                    "der Pinguin (pingvinen)",
+                    "die Spinne (edderkoppen)",
+                    "der Fisch (fisken)",
+                    "der Vogel (fuglen)",
+                    "die Kuh (kua)",
+                    "das Schwein (grisen)",
+                    "der Bär (bjørnen)",
+                    "die Schlange (slangen)",
+                    "der Affe (apen)",
+                    "das Kaninchen (kaninen)",
+                    "der Hai (haien)",
+                    "die Biene (bien)",
+                    "der Frosch (frosken)",
+                    "die Giraffe (sjiraffen)",
+                    "der Tiger (tigeren)"
+                ],
+                questions: [
+                    "Bin ich ein Haustier? | Er jeg et kjæledyr?",
+                    "Lebe ich auf einem Bauernhof? | Bor jeg på en bondegård?",
+                    "Lebe ich im Wasser / im Wald / in Afrika? | Bor jeg i vannet / i skogen / i Afrika?",
+                    "Bin ich groß / klein / gefährlich? | Er jeg stor / liten / farlig?",
+                    "Habe ich vier Beine / zwei Beine / keine Beine? | Har jeg fire bein / to bein / ingen bein?",
+                    "Kann ich fliegen / schwimmen / schnell laufen? | Kan jeg fly / svømme / løpe fort?",
+                    "Fresse ich Fleisch / Pflanzen? | Spiser jeg kjøtt / planter?",
+                    "Bin ich braun / schwarz / weiß / grau / bunt? | Er jeg brun / svart / hvit / grå / fargerik?"
+                ]
+            },
+            "hobbys": {
+                name: "Hobbys und Freizeit (Fritidsinteresser)",
+                words: [
+                    "Fußball spielen (å spille fotball)",
+                    "schwimmen (å svømme)",
+                    "Gitarre spielen (å spille gitar)",
+                    "lesen (å lese)",
+                    "Computerspiele spielen (å game / spille dataspill)",
+                    "tanzen (å danse)",
+                    "kochen (å lage mat)",
+                    "Ski fahren (å gå/stå på ski)",
+                    "Rad fahren (å sykle)",
+                    "zeichnen / malen (å tegne / male)",
+                    "Musik hören (å høre på musikk)",
+                    "reiten (å ri)",
+                    "fotografieren (å fotografere)",
+                    "singen (å synge)",
+                    "Handball spielen (å spille håndball)",
+                    "joggen / laufen (å jogge / løpe)",
+                    "reisen (å reise)",
+                    "Klavier spielen (å spille piano)",
+                    "ins Kino gehen (å gå på kino)",
+                    "schlafen (å sove)"
+                ],
+                questions: [
+                    "Bin ich ein Sport? | Er jeg en sport?",
+                    "Macht man mich drinnen / draußen? | Gjør man meg inne / ute?",
+                    "Macht man mich allein / in einer Mannschaft? | Gjør man meg alene / på et lag?",
+                    "Braucht man einen Ball / Musik / ein Instrument? | Trenger man en ball / musikk / et instrument?",
+                    "Braucht man Schnee / Wasser / einen Computer? | Trenger man snø / vann / en datamaskin?",
+                    "Ist das kreativ / anstrengend / entspannend? | Er det kreativt / slitsomt / avslappende?",
+                    "Machen das viele Jugendliche? | Gjør mange ungdommer dette?",
+                    "Kann man das im Winter / im Sommer machen? | Kan man gjøre dette om vinteren / sommeren?"
+                ]
+            }
+        };
+
+        // ==========================================
+        // 2. APPLIKASJONSTILSTAND (STATE)
+        // ==========================================
+        let appData = {};
+        let currentCategoryKey = "essen";
+        let unusedWords = [];
+        let currentWordRaw = "";
+        let isQuestionMode = false; // false = Viser post-it lapp, true = Viser støttespørsmål
+        let confirmResetPending = false;
+        let confirmDeletePending = false;
+
+        // ==========================================
+        // 3. OPPSTART OG LAGRING (LOCALSTORAGE)
+        // ==========================================
+        window.onload = function() {
+            loadDataFromStorage();
+            populateCategoryDropdowns();
+            selectCategory(currentCategoryKey);
+        };
+
+        function loadDataFromStorage() {
+            try {
+                const saved = localStorage.getItem("werBinIchTyskData_v1");
+                if (saved) {
+                    appData = JSON.parse(saved);
+                    // Sikre at minst én kategori finnes
+                    if (Object.keys(appData).length === 0) {
+                        appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                    }
+                } else {
+                    appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                }
+            } catch (e) {
+                console.error("Kunne ikke lese fra localStorage:", e);
+                appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            }
+            currentCategoryKey = Object.keys(appData)[0];
+        }
+
+        function saveDataToStorage() {
+            try {
+                localStorage.setItem("werBinIchTyskData_v1", JSON.stringify(appData));
+            } catch (e) {
+                console.error("Kunne ikke lagre til localStorage:", e);
+            }
+        }
+
+        // ==========================================
+        // 4. KATEGORI- OG ORDHÅNDTERING
+        // ==========================================
+        function populateCategoryDropdowns() {
+            const mainSelect = document.getElementById("categorySelect");
+            const editorSelect = document.getElementById("editorCategorySelect");
+            
+            mainSelect.innerHTML = "";
+            editorSelect.innerHTML = "";
+
+            Object.keys(appData).forEach(key => {
+                const opt1 = document.createElement("option");
+                opt1.value = key;
+                opt1.textContent = appData[key].name;
+                mainSelect.appendChild(opt1);
+
+                const opt2 = document.createElement("option");
+                opt2.value = key;
+                opt2.textContent = appData[key].name;
+                editorSelect.appendChild(opt2);
+            });
+
+            mainSelect.value = currentCategoryKey;
+            mainSelect.onchange = (e) => selectCategory(e.target.value);
+        }
+
+        function selectCategory(key) {
+            if (!appData[key]) key = Object.keys(appData)[0];
+            currentCategoryKey = key;
+            document.getElementById("categorySelect").value = key;
+            resetDeck();
+            renderQuestions();
+        }
+
+        function resetDeck() {
+            const words = appData[currentCategoryKey].words || [];
+            // Lag en stokket kopi av ordlista
+            unusedWords = [...words].sort(() => Math.random() - 0.5);
+            nextWord(true);
+        }
+
+        function nextWord(isFreshDeck = false) {
+            const totalWords = appData[currentCategoryKey].words.length;
+            
+            if (totalWords === 0) {
+                currentWordRaw = "Ingen ord i denne kategorien";
+                updateWordDisplay();
+                setMode(false);
+                updateCounter(0, 0);
+                return;
+            }
+
+            if (unusedWords.length === 0) {
+                // Alle ord er brukt opp – stokk på nytt automatisk og gi beskjed
+                unusedWords = [...appData[currentCategoryKey].words].sort(() => Math.random() - 0.5);
+                if (!isFreshDeck) {
+                    showToast("Alle ordene i kategorien er brukt! Stokket bunken på nytt.");
+                }
+            }
+
+            currentWordRaw = unusedWords.pop();
+            updateWordDisplay();
+            setMode(false); // Alltid start med å vise lappen til klassen
+            updateCounter(unusedWords.length + 1, totalWords);
+        }
+
+        function updateWordDisplay() {
+            const wordEl = document.getElementById("currentGermanWord");
+            const hintEl = document.getElementById("currentNorwegianHint");
+
+            // Sjekk om ordet har norsk oversettelse i parentes, f.eks. "der Hund (hunden)"
+            const match = currentWordRaw.match(/^(.*?)\s*\((.*?)\)\s*$/);
+            if (match) {
+                wordEl.textContent = match[1].trim();
+                hintEl.textContent = `(${match[2].trim()})`;
+                hintEl.classList.remove("hidden");
+            } else {
+                wordEl.textContent = currentWordRaw;
+                hintEl.textContent = "";
+                hintEl.classList.add("hidden");
+            }
+        }
+
+        function updateCounter(remaining, total) {
+            document.getElementById("remainingCounter").textContent = `Gjenstående ord i bunken: ${remaining} / ${total}`;
+        }
+
+        // ==========================================
+        // 5. BYTTE MELLOM LAPP-VISNING OG STØTTESPØRSMÅL
+        // ==========================================
+        function toggleMode() {
+            setMode(!isQuestionMode);
+        }
+
+        function peekWord() {
+            setMode(false);
+        }
+
+        function setMode(showQuestions) {
+            isQuestionMode = showQuestions;
+
+            const wordView = document.getElementById("wordView");
+            const questionsView = document.getElementById("questionsView");
+            const toggleBtn = document.getElementById("toggleModeBtn");
+            const toggleIcon = document.getElementById("toggleModeIcon");
+            const toggleText = document.getElementById("toggleModeText");
+            const peekBtn = document.getElementById("peekBtn");
+            const phaseBadge = document.getElementById("phaseBadge");
+
+            if (isQuestionMode) {
+                // Skjul lappen og vis støttespørsmål
+                wordView.classList.add("hidden");
+                questionsView.classList.remove("hidden");
+                questionsView.classList.add("flex");
+
+                toggleBtn.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
+                toggleBtn.classList.add("bg-slate-800", "hover:bg-slate-900");
+                toggleIcon.textContent = "💡";
+                toggleText.textContent = "Avslør ordet på lappen!";
+                peekBtn.classList.remove("hidden");
+
+                phaseBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-bold text-xs sm:text-sm bg-indigo-100 text-indigo-900";
+                phaseBadge.textContent = "🗣️ Fase 2: Ordet er skjult – eleven kan snu seg og spørre!";
+            } else {
+                // Vis post-it lappen
+                questionsView.classList.add("hidden");
+                questionsView.classList.remove("flex");
+                wordView.classList.remove("hidden");
+
+                toggleBtn.classList.add("bg-indigo-600", "hover:bg-indigo-700");
+                toggleBtn.classList.remove("bg-slate-800", "hover:bg-slate-900");
+                toggleIcon.textContent = "🙈";
+                toggleText.textContent = "Skjul ord og vis støttespørsmål";
+                peekBtn.classList.add("hidden");
+
+                phaseBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-bold text-xs sm:text-sm bg-amber-100 text-amber-900";
+                phaseBadge.textContent = "👀 Fase 1: Eleven står med ryggen til tavla";
+            }
+        }
+
+        function renderQuestions() {
+            const cat = appData[currentCategoryKey];
+            document.getElementById("questionsCategoryTitle").textContent = `Hilfe: ${cat.name}`;
+            
+            const grid = document.getElementById("questionsGrid");
+            grid.innerHTML = "";
+
+            const questions = cat.questions || [];
+            if (questions.length === 0) {
+                grid.innerHTML = `<p class="text-slate-500 italic col-span-2">Ingen støttespørsmål lagt inn for denne kategorien ennå. Trykk på «Rediger lister» for å legge til.</p>`;
+                return;
+            }
+
+            questions.forEach(qRaw => {
+                const parts = qRaw.split("|");
+                const german = parts[0].trim();
+                const norwegian = parts[1] ? parts[1].trim() : "";
+
+                const card = document.createElement("div");
+                card.className = "bg-slate-50 hover:bg-indigo-50/70 border border-slate-200 hover:border-indigo-200 rounded-2xl p-4 transition flex flex-col justify-center";
+                
+                card.innerHTML = `
+                    <div class="text-lg sm:text-xl font-bold text-slate-900">${escapeHtml(german)}</div>
+                    ${norwegian ? `<div class="text-sm text-slate-500 mt-1">${escapeHtml(norwegian)}</div>` : ""}
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // 6. REDIGERINGSPANEL (LEGG TIL / ENDRE / SLETT)
+        // ==========================================
+        function openEditor() {
+            confirmResetPending = false;
+            confirmDeletePending = false;
+            document.getElementById("editorCategorySelect").value = currentCategoryKey;
+            loadCategoryIntoEditor();
+            document.getElementById("editorModal").classList.remove("hidden");
+        }
+
+        function closeEditor() {
+            document.getElementById("editorModal").classList.add("hidden");
+        }
+
+        function loadCategoryIntoEditor() {
+            confirmDeletePending = false;
+            const deleteBtn = document.getElementById("deleteCategoryBtn");
+            deleteBtn.textContent = "Slett kategori";
+
+            const key = document.getElementById("editorCategorySelect").value;
+            const cat = appData[key];
+            if (!cat) return;
+
+            document.getElementById("editorCategoryName").value = cat.name;
+            document.getElementById("editorWordsList").value = (cat.words || []).join("\n");
+            document.getElementById("editorQuestionsList").value = (cat.questions || []).join("\n");
+            updateEditorCounts();
+        }
+
+        function updateEditorCounts() {
+            const words = document.getElementById("editorWordsList").value.split("\n").map(s => s.trim()).filter(Boolean);
+            const questions = document.getElementById("editorQuestionsList").value.split("\n").map(s => s.trim()).filter(Boolean);
+            document.getElementById("editorWordCount").textContent = `${words.length} ord`;
+            document.getElementById("editorQuestionCount").textContent = `${questions.length} spørsmål`;
+        }
+
+        function saveEditorChanges() {
+            const key = document.getElementById("editorCategorySelect").value;
+            const newName = document.getElementById("editorCategoryName").value.trim() || "Uten navn";
+            const newWords = document.getElementById("editorWordsList").value.split("\n").map(s => s.trim()).filter(Boolean);
+            const newQuestions = document.getElementById("editorQuestionsList").value.split("\n").map(s => s.trim()).filter(Boolean);
+
+            appData[key] = {
+                name: newName,
+                words: newWords,
+                questions: newQuestions
+            };
+
+            saveDataToStorage();
+            populateCategoryDropdowns();
+            selectCategory(key);
+            closeEditor();
+            showToast("Endringene er lagret!");
+        }
+
+        function createNewCategory() {
+            const newKey = "cat_" + Date.now();
+            appData[newKey] = {
+                name: "Ny kategori (F.eks. Berufe)",
+                words: [
+                    "der Lehrer / die Lehrerin (læreren)",
+                    "der Arzt / die Ärztin (legen)",
+                    "der Polizist / die Polizistin (politibetjenten)"
+                ],
+                questions: [
+                    "Arbeite ich drinnen / draußen? | Jobber jeg inne / ute?",
+                    "Trage ich eine Uniform? | Bruker jeg uniform?",
+                    "Helfe ich Menschen / Tieren? | Hjelper jeg mennesker / dyr?"
+                ]
+            };
+
+            saveDataToStorage();
+            populateCategoryDropdowns();
+            document.getElementById("editorCategorySelect").value = newKey;
+            loadCategoryIntoEditor();
+            document.getElementById("editorCategoryName").focus();
+            document.getElementById("editorCategoryName").select();
+            showToast("Ny kategori opprettet! Fyll inn ord og trykk Lagre.");
+        }
+
+        function deleteCurrentCategory() {
+            const keys = Object.keys(appData);
+            if (keys.length <= 1) {
+                showToast("Du må ha minst én kategori i appen.");
+                return;
+            }
+
+            const deleteBtn = document.getElementById("deleteCategoryBtn");
+            if (!confirmDeletePending) {
+                confirmDeletePending = true;
+                deleteBtn.textContent = "Trykk igjen for å bekrefte sletting";
+                return;
+            }
+
+            const keyToDelete = document.getElementById("editorCategorySelect").value;
+            delete appData[keyToDelete];
+            saveDataToStorage();
+
+            const remainingKey = Object.keys(appData)[0];
+            populateCategoryDropdowns();
+            document.getElementById("editorCategorySelect").value = remainingKey;
+            loadCategoryIntoEditor();
+            selectCategory(remainingKey);
+            showToast("Kategorien ble slettet.");
+        }
+
+        function resetToDefaults() {
+            if (!confirmResetPending) {
+                confirmResetPending = true;
+                showToast("Trykk på «Tilbakestill alt» én gang til for å bekrefte.");
+                return;
+            }
+            confirmResetPending = false;
+            appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            saveDataToStorage();
+            currentCategoryKey = Object.keys(appData)[0];
+            populateCategoryDropdowns();
+            document.getElementById("editorCategorySelect").value = currentCategoryKey;
+            loadCategoryIntoEditor();
+            selectCategory(currentCategoryKey);
+            showToast("Alt er tilbakestilt til standardlistene!");
+        }
+
+        // ==========================================
+        // 7. HJELPEFUNKSJONER (FULLSKJerm, TOAST, XSS)
+        // ==========================================
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast("Fullskjerm støttes ikke i denne visningen.");
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById("toastMessage");
+            toast.textContent = msg;
+            toast.classList.remove("opacity-0", "translate-y-[-20px]");
+            toast.classList.add("opacity-100", "translate-y-0");
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove("opacity-100", "translate-y-0");
+                toast.classList.add("opacity-0", "translate-y-[-20px]");
+            }, 3200);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
