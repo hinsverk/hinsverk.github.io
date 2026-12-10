@@ -5,28 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BlokkCAD 3D – Blokkbasert 3D-modellering</title>
 
-  <!-- Tailwind CSS for responsivt og moderne grensesnitt -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lokale biblioteker fra ./libs/ (fungerer uten eksterne CDN-er på GitHub Pages) -->
+  <script src="./libs/tailwindcss.js"></script>
+  <script src="./libs/three.min.js"></script>
+  <script src="./libs/blockly.min.js"></script>
+  <script src="./libs/nb.js"></script>
 
-  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <!-- Valgfrie fonter (faller pent tilbake til systemfonter hvis skolefilteret sperrer Google Fonts) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
-  <!-- Three.js for 3D-visning -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
-  <!-- Google Blockly og norsk språkpakke -->
-  <script src="https://unpkg.com/blockly@10.4.3/blockly.min.js"></script>
-  <script src="https://unpkg.com/blockly@10.4.3/msg/nb.js"></script>
-
   <style>
     body {
-      font-family: 'Inter', sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       overscroll-behavior: none;
     }
     code, pre, .font-mono {
-      font-family: 'JetBrains Mono', monospace;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     /* Sikre at Blockly-arbeidsområdet og kategori-merkelappene alltid ligger i riktig lagrekkefølge */
     #blocklyDiv, .injectionDiv {
@@ -79,7 +75,7 @@
     }
     .blocklyTreeLabel {
       color: #1e293b !important;
-      font-family: 'Inter', sans-serif !important;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
       font-size: 13px !important;
       font-weight: 600 !important;
       padding-left: 4px !important;
@@ -104,7 +100,7 @@
   <header class="bg-slate-800 border-b border-slate-700 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
     <!-- Logo og tittel -->
     <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md shrink-0">
         <!-- 3D-kube ikon (SVG) -->
         <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
@@ -114,7 +110,7 @@
       </div>
       <div>
         <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight text-white">BlokkCAD <span class="text-blue-400">3D</span></h1>
-        <p class="text-[11px] text-slate-400 hidden sm:block">Blokkprogrammering for 3D-modellering &amp; 3D-print</p>
+        <p class="text-[11px] text-slate-400 hidden xl:block">Blokkprogrammering for 3D-modellering &amp; 3D-print</p>
       </div>
     </div>
 
@@ -126,6 +122,24 @@
 
     <!-- Hovedhandlinger -->
     <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <!-- Angre / Gjør om -->
+      <div class="flex items-center gap-1">
+        <button id="btnUndo" onclick="undoBlocks()" title="Angre siste endring (Ctrl+Z)"
+          class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 p-2 rounded-xl border border-slate-600 transition cursor-pointer"
+          aria-label="Angre">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 14L4 9m0 0l5-5M4 9h10.5a5.5 5.5 0 015.5 5.5v0a5.5 5.5 0 01-5.5 5.5H11" />
+          </svg>
+        </button>
+        <button id="btnRedo" onclick="redoBlocks()" title="Gjør om (Ctrl+Y)"
+          class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 p-2 rounded-xl border border-slate-600 transition cursor-pointer"
+          aria-label="Gjør om">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 14l5-5m0 0l-5-5m5 5H9.5A5.5 5.5 0 004 14.5v0A5.5 5.5 0 009.5 20H13" />
+          </svg>
+        </button>
+      </div>
+
       <!-- Eksempelvelger -->
       <select id="exampleSelect" onchange="loadSelectedExample()" aria-label="Velg eksempel"
         class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs sm:text-sm rounded-xl px-2.5 py-2 border border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
@@ -147,10 +161,16 @@
       </button>
 
       <!-- Auto-oppdatering bryter -->
-      <label class="hidden lg:flex items-center gap-1.5 text-xs text-slate-300 bg-slate-700/70 px-2.5 py-2 rounded-xl border border-slate-600 cursor-pointer" title="Oppdater 3D-modellen automatisk når du endrer blokker">
+      <label class="hidden xl:flex items-center gap-1.5 text-xs text-slate-300 bg-slate-700/70 px-2.5 py-2 rounded-xl border border-slate-600 cursor-pointer" title="Oppdater 3D-modellen automatisk når du endrer blokker">
         <input id="autoRenderToggle" type="checkbox" checked class="rounded text-blue-500 focus:ring-0" />
         <span>Auto-bygg</span>
       </label>
+
+      <!-- Prosjektnavn for STL / XML -->
+      <input id="projectNameInput" type="text" value="mitt-prosjekt" placeholder="Prosjektnavn"
+        aria-label="Prosjektnavn for nedlasting"
+        title="Navn som brukes på STL- og prosjektfiler du laster ned"
+        class="bg-slate-900/90 text-slate-100 placeholder-slate-400 text-xs rounded-xl px-2.5 py-2 w-24 sm:w-32 border border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 select-text" />
 
       <!-- Eksporter STL -->
       <button onclick="exportSTL()"
@@ -324,6 +344,9 @@
   </xml>
 
   <script>
+    const SAVE_KEY = 'blokkcad-autolagring';
+    const NAME_KEY = 'blokkcad-prosjektnavn';
+
     /**
      * =========================================================================
      * 1. MELDINGSSYSTEM (TOAST) – BRUKER ALDRI ALERT()
@@ -354,16 +377,22 @@
 
     /**
      * =========================================================================
-     * 2. GEOMETRIMOTOR: manifold-3d (gir vanntette modeller)
+     * 2. GEOMETRIMOTOR: manifold-3d (gir vanntette 3D-modeller fra ./libs/)
      * =========================================================================
      */
-    const MANIFOLD_URL = 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js';
+    const LOCAL_MANIFOLD_URL = './libs/manifold.js';
+    const CDN_MANIFOLD_URL = 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js';
     let kernel = null;
     let wasmObjects = []; // WASM-minne må frigjøres manuelt
 
     async function loadKernel() {
-      const mod = await import(MANIFOLD_URL);
-      const wasm = await mod.default();
+      let wasm;
+      try {
+        wasm = await (await import(LOCAL_MANIFOLD_URL)).default();
+      } catch (err) {
+        console.warn('Lokal 3D-motor feilet, prøver CDN', err);
+        wasm = await (await import(CDN_MANIFOLD_URL)).default();
+      }
       wasm.setup();
       kernel = wasm;
     }
@@ -380,7 +409,13 @@
 
     function colored(solid, colorHex) {
       const c = new THREE.Color(colorHex);
-      return { solid: track(track(solid).setProperties(3, p => { p[0] = c.r; p[1] = c.g; p[2] = c.b; })) };
+      return {
+        solid: track(track(solid).setProperties(3, p => {
+          p[0] = c.r;
+          p[1] = c.g;
+          p[2] = c.b;
+        }))
+      };
     }
 
     function makeCylinder(r1, r2, h, center) {
@@ -399,7 +434,8 @@
 
     function toGeometry(solid) {
       const mesh = solid.getMesh();
-      const positions = [], colors = [];
+      const positions = [];
+      const colors = [];
       for (const v of mesh.triVerts) {
         const i = v * mesh.numProp;
         positions.push(mesh.vertProperties[i], mesh.vertProperties[i + 1], mesh.vertProperties[i + 2]);
@@ -595,7 +631,6 @@
      * 4. BLOCKLY TOLK (EVALUATOR) – BYGGER 3D-GEOMETRI
      * =========================================================================
      */
-    // Evaluerer en verdi-blokk (tall, regnestykke, variabel, sin/cos)
     function evaluateValue(block, env) {
       if (!block) return 0;
 
@@ -631,9 +666,9 @@
             case 'LOG10': return n > 0 ? Math.log10(n) : 0;
             case 'EXP': return Math.exp(n);
             case 'POW10': return Math.pow(10, n);
-            case 'ASIN': return Math.asin(n) * 180 / Math.PI || 0;
-            case 'ACOS': return Math.acos(n) * 180 / Math.PI || 0;
-            case 'ATAN': return Math.atan(n) * 180 / Math.PI;
+            case 'ASIN': return (Math.asin(n) * 180) / Math.PI || 0;
+            case 'ACOS': return (Math.acos(n) * 180) / Math.PI || 0;
+            case 'ATAN': return (Math.atan(n) * 180) / Math.PI;
             case 'ROOT': return Math.sqrt(Math.max(0, n));
             case 'ABS': return Math.abs(n);
             case 'NEG': return -n;
@@ -649,7 +684,6 @@
       }
     }
 
-    // Evaluerer en sekvens av blokker og returnerer liste med { geometry, color }
     function evaluateStatementChain(firstBlock, env, currentColor) {
       const results = [];
       let block = firstBlock;
@@ -677,7 +711,6 @@
       return groups;
     }
 
-    // Evaluerer én blokk (inkludert løkker og CSG)
     function evaluateSingleBlock(block, env, currentColor) {
       if (!block || block.isShadow() || !block.isEnabled()) return [];
 
@@ -746,8 +779,7 @@
 
         case 'cad_color': {
           const newColor = block.getFieldValue('COLOR');
-          const children = evaluateStatementChain(block.getInputTargetBlock('CHILDREN'), env, newColor);
-          return children;
+          return evaluateStatementChain(block.getInputTargetBlock('CHILDREN'), env, newColor);
         }
 
         case 'cad_union': {
@@ -809,15 +841,15 @@
 
     /**
      * OpenSCAD-generator: skriver uttrykkene (f.eks. i * 20) i stedet for utregnede tall.
-     * sym = teksten en variabel skrives som, num = tallverdien (for retning og antall i løkker).
      */
     function generateSCAD(topBlocks) {
-      const sym = {}, num = {}, names = {};
+      const sym = {};
+      const num = {};
+      const names = {};
       const lines = ['// Generert fra BlokkCAD 3D'];
       const all = workspace.getAllBlocks(false).filter(b => b.isEnabled());
       const varName = b => b.getField('VAR').getText();
 
-      // Variabler som settes nøyaktig én gang på toppnivå blir ekte OpenSCAD-variabler
       const isConstant = name => {
         const writes = all.filter(b => ['variables_set', 'math_change', 'controls_for'].includes(b.type) && varName(b) === name);
         return writes.length === 1 && writes[0].type === 'variables_set' && !writes[0].getSurroundParent();
@@ -876,7 +908,6 @@
           line('}');
         };
         const centered = () => b.getFieldValue('CENTER') === 'TRUE';
-        // Løkker som endrer variabler må skrives ut runde for runde
         const mustUnroll = () => input('DO') && input('DO').getDescendants(false)
           .some(d => d.isEnabled() && (d.type === 'variables_set' || d.type === 'math_change'));
 
@@ -928,7 +959,8 @@
 
           case 'controls_for': {
             const name = varName(b);
-            const from = val('FROM'), to = val('TO');
+            const from = val('FROM');
+            const to = val('TO');
             const size = Math.abs(val('BY') || 1);
             const step = from <= to ? size : -size;
             if (!mustUnroll()) {
@@ -965,12 +997,11 @@
     let scene, camera, renderer, worldGroup, modelGroup;
     let isWireframe = false;
 
-    // Kameratilstand (sfæriske koordinater rundt mål-punkt)
     const camState = {
-      theta: Math.PI / 4,      // Horisontal vinkel
-      phi: Math.PI / 3.2,      // Vertikal vinkel fra toppen
-      radius: 130,             // Avstand
-      target: new THREE.Vector3(0, 10, 0),
+      theta: Math.PI / 4,
+      phi: Math.PI / 3.2,
+      radius: 130,
+      target: null,
       isDragging: false,
       isPanning: false,
       prevX: 0,
@@ -991,6 +1022,7 @@
 
     function initThreeJS() {
       const container = document.getElementById('canvasContainer');
+      camState.target = new THREE.Vector3(0, 10, 0);
 
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x0b1120);
@@ -1003,7 +1035,6 @@
       renderer.setSize(container.clientWidth, container.clientHeight);
       container.appendChild(renderer.domElement);
 
-      // Belysning for tydelig dybde og form
       const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
       scene.add(ambientLight);
 
@@ -1061,7 +1092,6 @@
       renderer.render(scene, camera);
     }
 
-    // Mus- og berøringskontroller for rotasjon, panorering og zoom
     function setupCameraControls(el) {
       el.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -1180,12 +1210,32 @@
 
     /**
      * =========================================================================
-     * 6. RENDERING AV BLOCKLY-TREET TIL 3D-VISNINGEN
+     * 6. RENDERING AV BLOCKLY-TREET TIL 3D-VISNINGEN & ANGRE/GJØR OM
      * =========================================================================
      */
     let workspace;
     let renderTimeout = null;
     let modelSolids = [];
+
+    function updateUndoRedoButtons() {
+      if (!workspace) return;
+      const undoBtn = document.getElementById('btnUndo');
+      const redoBtn = document.getElementById('btnRedo');
+      if (undoBtn) undoBtn.disabled = workspace.getUndoStack().length === 0;
+      if (redoBtn) redoBtn.disabled = workspace.getRedoStack().length === 0;
+    }
+
+    function undoBlocks() {
+      if (!workspace || workspace.getUndoStack().length === 0) return;
+      workspace.undo(false);
+      updateUndoRedoButtons();
+    }
+
+    function redoBlocks() {
+      if (!workspace || workspace.getRedoStack().length === 0) return;
+      workspace.undo(true);
+      updateUndoRedoButtons();
+    }
 
     function renderScene() {
       const startTime = performance.now();
@@ -1194,7 +1244,6 @@
       if (!kernel) return;
 
       try {
-        // Tøm eksisterende 3D-modell og frigjør minne
         modelSolids = [];
         while (modelGroup.children.length > 0) {
           const child = modelGroup.children[0];
@@ -1213,7 +1262,6 @@
           allMeshesData.push(...items);
         }
 
-        // Oppdater kodevisning
         document.getElementById('generatedCodeOutput').textContent = generateSCAD(topBlocks);
 
         let totalTriangles = 0;
@@ -1234,7 +1282,7 @@
         modelSolids = allMeshesData.map(item => item.solid).filter(solid => !solid.isEmpty());
 
         const elapsed = Math.round(performance.now() - startTime);
-        statsEl.textContent = `${allMeshesData.length} objekt(er) • ${Math.round(totalTriangles)} trekanter • ${elapsed} ms`;
+        statsEl.textContent = `${modelSolids.length} objekt(er) • ${Math.round(totalTriangles)} trekanter • ${elapsed} ms`;
       } catch (err) {
         console.error(err);
         statsEl.textContent = 'Feil under bygging av 3D-modell';
@@ -1247,24 +1295,39 @@
      * 7. EKSPORT TIL STL (KLAR FOR 3D-PRINTER)
      * =========================================================================
      */
+    function getSafeFileName(ext) {
+      const raw = (document.getElementById('projectNameInput').value || '').trim();
+      const cleaned = raw
+        .toLowerCase()
+        .replace(/æ/g, 'ae')
+        .replace(/ø/g, 'o')
+        .replace(/å/g, 'a')
+        .replace(/[^a-z0-9_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      return `${cleaned || 'blokkcad-modell'}.${ext}`;
+    }
+
     function exportSTL() {
       clearTimeout(renderTimeout);
       renderScene();
-      if (!modelGroup || modelGroup.children.length === 0) {
+      if (!modelSolids || modelSolids.length === 0) {
         showToast('Ingen 3D-modell å eksportere! Legg til noen blokker først.', 'warning');
         return;
       }
 
-      let stlLines = ['solid BlokkCAD_Modell'];
-      const vA = new THREE.Vector3();
-      const vB = new THREE.Vector3();
-      const vC = new THREE.Vector3();
-      const cb = new THREE.Vector3();
-      const ab = new THREE.Vector3();
+      let whole = null;
+      let geo = null;
+      try {
+        let stlLines = ['solid BlokkCAD_Modell'];
+        const vA = new THREE.Vector3();
+        const vB = new THREE.Vector3();
+        const vC = new THREE.Vector3();
+        const cb = new THREE.Vector3();
+        const ab = new THREE.Vector3();
 
-      const whole = kernel.Manifold.union(modelSolids);
-      const pos = toGeometry(whole).attributes.position;
-      whole.delete();
+        whole = kernel.Manifold.union(modelSolids);
+        geo = toGeometry(whole);
+        const pos = geo.attributes.position;
 
         for (let i = 0; i < pos.count; i += 3) {
           vA.fromBufferAttribute(pos, i);
@@ -1282,19 +1345,27 @@
           stlLines.push(`      vertex ${vC.x.toFixed(6)} ${vC.y.toFixed(6)} ${vC.z.toFixed(6)}`);
           stlLines.push('    endloop');
           stlLines.push('  endfacet');
+        }
+
+        stlLines.push('endsolid BlokkCAD_Modell');
+
+        const fileName = getSafeFileName('stl');
+        const blob = new Blob([stlLines.join('\n')], { type: 'application/sla' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        showToast(`Lastet ned «${fileName}» klar for 3D-printer!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Kunne ikke eksportere STL-filen. Prøv å bygge 3D-modellen på nytt.', 'error');
+      } finally {
+        if (geo) geo.dispose();
+        if (whole) whole.delete();
       }
-
-      stlLines.push('endsolid BlokkCAD_Modell');
-
-      const blob = new Blob([stlLines.join('\n')], { type: 'application/sla' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'blokkcad-modell.stl';
-      a.click();
-      URL.revokeObjectURL(url);
-
-      showToast('STL-fil lastet ned! Klar til å åpnes i 3D-printerprogram (slicer).', 'success');
     }
 
     /**
@@ -1302,17 +1373,37 @@
      * 8. LAGRE / LAST INN PROSJEKTER (.XML) OG FERDIGE EKSEMPLER
      * =========================================================================
      */
+    function persistWorkspace() {
+      try {
+        localStorage.setItem(SAVE_KEY, Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace)));
+      } catch (err) {
+        console.warn('Autolagring feilet', err);
+      }
+    }
+
+    // Samler hele innlastingen i ett steg, så «Angre» henter tilbake det forrige
+    function loadXml(xml) {
+      Blockly.Events.setGroup(true);
+      try {
+        workspace.clear();
+        Blockly.Xml.domToWorkspace(xml, workspace);
+      } finally {
+        Blockly.Events.setGroup(false);
+      }
+    }
+
     function saveProjectXML() {
       const xml = Blockly.Xml.workspaceToDom(workspace);
       const xmlText = Blockly.Xml.domToPrettyText(xml);
+      const fileName = getSafeFileName('xml');
       const blob = new Blob([xmlText], { type: 'text/xml' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'mitt-blokkcad-prosjekt.xml';
+      a.download = fileName;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Prosjektfil (.xml) lagret!', 'success');
+      showToast(`Prosjektet ble lagret som «${fileName}»!`, 'success');
     }
 
     function loadProjectXML(event) {
@@ -1322,9 +1413,12 @@
       reader.onload = function (e) {
         try {
           const xml = Blockly.utils.xml.textToDom(e.target.result);
-          workspace.clear();
-          Blockly.Xml.domToWorkspace(xml, workspace);
-          renderScene();
+          loadXml(xml);
+          const baseName = file.name.replace(/\.xml$/i, '');
+          if (baseName) {
+            document.getElementById('projectNameInput').value = baseName;
+            try { localStorage.setItem(NAME_KEY, baseName); } catch (_) {}
+          }
           showToast('Prosjekt lastet inn!', 'success');
         } catch (err) {
           showToast('Kunne ikke lese prosjektfilen. Sjekk at det er en gyldig XML-fil.', 'error');
@@ -1586,10 +1680,8 @@
       const key = sel.value;
       if (!key || !EXAMPLES[key]) return;
 
-      workspace.clear();
       const xml = Blockly.utils.xml.textToDom(EXAMPLES[key]);
-      Blockly.Xml.domToWorkspace(xml, workspace);
-      renderScene();
+      loadXml(xml);
       sel.value = '';
     }
 
@@ -1634,11 +1726,18 @@
       const text = document.getElementById('generatedCodeOutput').textContent;
       const textarea = document.createElement('textarea');
       textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
       document.body.appendChild(textarea);
       textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-      showToast('OpenSCAD-kode kopiert til utklippstavlen!', 'success');
+      try {
+        document.execCommand('copy');
+        showToast('OpenSCAD-kode kopiert til utklippstavlen!', 'success');
+      } catch (_) {
+        showToast('Kunne ikke kopiere koden automatisk.', 'warning');
+      } finally {
+        document.body.removeChild(textarea);
+      }
     }
 
     function setupResizer() {
@@ -1673,28 +1772,81 @@
 
     /**
      * =========================================================================
-     * 10. OPPSTART AV APPLIKASJONEN
+     * 10. OPPSTART AV APPLIKASJONEN (MED AUTOMATISK CDN-RESERVE FOR PREVIEW)
      * =========================================================================
      */
-    window.onload = function () {
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error('Kunne ikke laste ' + src));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ensureDependencies() {
+      const tasks = [];
+      if (!window.tailwind) {
+        tasks.push(loadScript('https://cdn.tailwindcss.com').catch(() => {}));
+      }
+      if (!window.THREE) {
+        tasks.push(loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'));
+      }
+      if (!window.Blockly) {
+        tasks.push(
+          loadScript('https://cdnjs.cloudflare.com/ajax/libs/blockly/10.4.3/blockly.min.js')
+            .then(() => loadScript('https://cdnjs.cloudflare.com/ajax/libs/blockly/10.4.3/msg/nb.js'))
+        );
+      }
+      await Promise.all(tasks);
+    }
+
+    async function initApp() {
+      try {
+        await ensureDependencies();
+      } catch (err) {
+        console.error(err);
+        document.getElementById('renderStats').textContent = 'Kunne ikke laste nødvendige 3D-/blokkbiblioteker.';
+        return;
+      }
+
       defineCADBlocks();
 
       workspace = Blockly.inject('blocklyDiv', {
         toolbox: document.getElementById('toolbox'),
         grid: { spacing: 20, length: 3, colour: '#cbd5e1', snap: true },
         zoom: { controls: true, wheel: true, startScale: 0.95, maxScale: 2, minScale: 0.4, scaleSpeed: 1.1 },
-        trashcan: true
+        trashcan: true,
+        media: './libs/media/'
       });
 
       initThreeJS();
       setupResizer();
 
+      // Gjenopprett lagret prosjektnavn hvis det finnes
+      const nameInput = document.getElementById('projectNameInput');
+      try {
+        const savedName = localStorage.getItem(NAME_KEY);
+        if (savedName) nameInput.value = savedName;
+      } catch (_) {}
+      nameInput.addEventListener('input', () => {
+        try { localStorage.setItem(NAME_KEY, nameInput.value); } catch (_) {}
+      });
+
       const stats = document.getElementById('renderStats');
       stats.textContent = 'Laster 3D-motoren ...';
-      loadKernel().then(renderScene).catch(err => {
-        console.error(err);
-        stats.textContent = 'Kunne ikke laste 3D-motoren. Sjekk nettforbindelsen og last siden på nytt.';
-      });
+      loadKernel()
+        .then(() => {
+          renderScene();
+        })
+        .catch(err => {
+          console.error(err);
+          const isFileProtocol = window.location.protocol === 'file:';
+          stats.textContent = isFileProtocol
+            ? 'Åpne siden via GitHub Pages (https://) for å starte 3D-motoren.'
+            : 'Kunne ikke laste 3D-motoren. Sjekk filene i libs-mappen eller nettforbindelsen.';
+        });
 
       // Tving ny beregning av verktøykasse-bredde etter at fonter og layout er på plass
       Blockly.svgResize(workspace);
@@ -1706,13 +1858,12 @@
         onWindowResize();
       }, 150);
 
-      // Last inn "Kopp med hank" som starteksempel slik at elevene ser resultatet med en gang
-      const SAVE_KEY = 'blokkcad-autolagring';
+      // Last inn autolagring eller "Kopp med hank" som starteksempel
       let loaded = false;
       try {
         const saved = localStorage.getItem(SAVE_KEY);
         if (saved) {
-          Blockly.Xml.domToWorkspace(Blockly.utils.xml.textToDom(saved), workspace);
+          loadXml(Blockly.utils.xml.textToDom(saved));
           loaded = true;
         }
       } catch (err) {
@@ -1720,34 +1871,43 @@
         workspace.clear();
       }
       if (!loaded) {
-        Blockly.Xml.domToWorkspace(Blockly.utils.xml.textToDom(EXAMPLES.cup), workspace);
+        loadXml(Blockly.utils.xml.textToDom(EXAMPLES.cup));
       }
-      renderScene();
 
-      // Auto-bygg ved endring av blokker
+      // Blockly sender hendelser forsinket, så tøm angreloggen etterpå
+      setTimeout(() => {
+        workspace.clearUndo();
+        updateUndoRedoButtons();
+        persistWorkspace();
+      }, 20);
+
+      // Auto-bygg og lagring ved endring av blokker
       workspace.addChangeListener(event => {
         if (event.isUiEvent) return;
-        try {
-          localStorage.setItem(SAVE_KEY, Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace)));
-        } catch (err) {
-          console.warn('Autolagring feilet', err);
-        }
-        if (!document.getElementById('autoRenderToggle').checked) return;
+        persistWorkspace();
+        updateUndoRedoButtons();
 
+        if (!document.getElementById('autoRenderToggle').checked) return;
         clearTimeout(renderTimeout);
         renderTimeout = setTimeout(() => {
           renderScene();
         }, 280);
       });
 
-      // Hurtigtast F5 / Ctrl+Enter for å bygge
+      // Hurtigtast Ctrl+Enter for å bygge 3D-modellen manuelt
       window.addEventListener('keydown', e => {
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
           e.preventDefault();
           renderScene();
         }
       });
-    };
+    }
+
+    if (document.readyState === 'complete') {
+      initApp();
+    } else {
+      window.addEventListener('load', initApp);
+    }
   </script>
 </body>
 </html>
