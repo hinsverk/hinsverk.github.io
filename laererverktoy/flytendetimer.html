@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="no" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flytende Klasseromstimer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- Google Fonts: Inter & JetBrains Mono for tydelige tall -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --card-bg-light: #ffffff;
+      --card-border-light: rgba(226, 232, 240, 0.9);
+    }
+
+    /* Tabular numerals hindrer at tallene hopper sidelengs når sekundene teller ned */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Dynamisk aksentfarge og kortbakgrunn basert på valgt fargetema */
+    .theme-accent-bg {
+      background-color: var(--accent);
+    }
+    .theme-accent-bg:hover {
+      background-color: var(--accent-hover);
+    }
+    html:not(.dark) .theme-card-surface {
+      background-color: var(--card-bg-light);
+      border-color: var(--card-border-light);
+    }
+
+    /* Jevn overgang på SVG-fremdriftsringen */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.25s linear, stroke 0.4s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Subtil puls-animasjon når tiden er ute */
+    @keyframes gentlePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+    .animate-finished {
+      animation: gentlePulse 1.5s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="h-full bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
+
+  <!-- Topplinje -->
+  <header class="w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-20">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl theme-accent-bg text-white flex items-center justify-center shadow-sm transition-colors">
+          <!-- Klokke-ikon -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="13" r="8"></circle>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4l2.5 2.5M9 3h6M12 3v2"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg tracking-tight leading-tight">Klasseromstimer</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Alltid øverst over oppgavebeskrivelsen</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Lyd av/på -->
+        <button
+          id="soundToggleBtn"
+          type="button"
+          title="Slå varsellyd av eller på"
+          class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition"
+        >
+          <svg id="soundOnIcon" class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
+          </svg>
+          <svg id="soundOffIcon" class="w-4 h-4 text-slate-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"></path>
+          </svg>
+          <span id="soundLabel" class="hidden sm:inline">Lyd på</span>
+        </button>
+
+        <!-- Lys / mørk bakgrunn på hovedsiden -->
+        <button
+          id="themeToggleBtn"
+          type="button"
+          title="Bytt mellom lys og mørk bakgrunn"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+        >
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hovedinnhold -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col items-center justify-center gap-6">
+
+    <!-- Varslingsboks (erstatter alert) -->
+    <div id="noticeBanner" class="hidden w-full max-w-xl rounded-2xl border border-amber-300/80 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/50 px-4 py-3 text-sm text-amber-900 dark:text-amber-200 flex items-start gap-3 shadow-sm">
+      <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path>
+      </svg>
+      <div class="flex-1">
+        <p id="noticeText" class="leading-relaxed"></p>
+      </div>
+      <button type="button" id="closeNoticeBtn" class="text-amber-700 dark:text-amber-300 hover:opacity-75 p-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Hovedkort for timeren -->
+    <section id="mainTimerCard" class="w-full max-w-xl theme-card-surface bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xl shadow-slate-200/40 dark:shadow-none p-6 sm:p-8 flex flex-col items-center transition-colors duration-300">
+
+      <!-- Oppgavetittel som også vises i det flytende vinduet -->
+      <div class="w-full mb-5">
+        <label for="taskLabelInput" class="sr-only">Oppgavetittel</label>
+        <input
+          id="taskLabelInput"
+          type="text"
+          maxlength="42"
+          placeholder="Skriv oppgavenavn (f.eks. «Gruppearbeid – Kapittel 4»)..."
+          class="w-full text-center text-sm sm:text-base font-medium bg-slate-100/80 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 border border-transparent focus:border-indigo-500 rounded-2xl px-4 py-2.5 outline-none transition placeholder:text-slate-400 dark:placeholder:text-slate-500"
+        />
+      </div>
+
+      <!-- Sirkulær fremdriftsmåler og nedtelling -->
+      <div id="timerVisualWrapper" class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center my-1">
+        <svg class="w-full h-full" viewBox="0 0 260 260">
+          <!-- Bakgrunnsring -->
+          <circle
+            cx="130"
+            cy="130"
+            r="114"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="12"
+            class="text-slate-100 dark:text-slate-800"
+          />
+          <!-- Aktiv fremdriftsring -->
+          <circle
+            id="progressRing"
+            cx="130"
+            cy="130"
+            r="114"
+            fill="none"
+            stroke="#4f46e5"
+            stroke-width="12"
+            stroke-linecap="round"
+            stroke-dasharray="716.28"
+            stroke-dashoffset="0"
+            class="progress-ring-circle"
+          />
+        </svg>
+
+        <!-- Tekst i midten av sirkelen -->
+        <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+          <span id="statusBadge" class="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 mb-2">
+            Klar
+          </span>
+          <div id="timeDisplay" class="font-mono font-extrabold text-5xl sm:text-6xl tracking-tight tabular-nums text-slate-900 dark:text-white">
+            40:00
+          </div>
+          <div id="endTimePreview" class="text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">
+            Ferdig kl. --:--
+          </div>
+        </div>
+      </div>
+
+      <!-- Primære handlingsknapper -->
+      <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
+        <!-- Start / Pause -->
+        <button
+          id="startPauseBtn"
+          type="button"
+          class="w-full py-3.5 px-5 rounded-2xl theme-accent-bg active:scale-[0.99] text-white font-semibold text-base shadow-md transition flex items-center justify-center gap-2"
+        >
+          <svg id="playIcon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z"></path>
+          </svg>
+          <svg id="pauseIcon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M6 5h4v14H6zm8 0h4v14h-4z"></path>
+          </svg>
+          <span id="startPauseText">Start nedtelling</span>
+        </button>
+
+        <!-- Åpne flytende vindu (Picture-in-Picture) -->
+        <button
+          id="pipToggleBtn"
+          type="button"
+          class="w-full py-3.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 active:scale-[0.99] font-semibold text-base shadow-md transition flex items-center justify-center gap-2"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="14" rx="2.5"></rect>
+            <rect x="11" y="10" width="8" height="6" rx="1.2" fill="currentColor" stroke="none"></rect>
+          </svg>
+          <span id="pipBtnText">Flytende vindu</span>
+        </button>
+      </div>
+
+      <!-- Hurtigjustering og nullstilling -->
+      <div class="w-full flex flex-wrap items-center justify-center gap-2 mt-4">
+        <button type="button" data-adjust="-300" class="adjust-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          -5 min
+        </button>
+        <button type="button" data-adjust="-60" class="adjust-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          -1 min
+        </button>
+        <button type="button" data-adjust="60" class="adjust-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          +1 min
+        </button>
+        <button type="button" data-adjust="300" class="adjust-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          +5 min
+        </button>
+        <button
+          id="resetBtn"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 transition flex items-center gap-1"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 0019 12.9M18.36 5.64A9 9 0 005 11.1"></path>
+          </svg>
+          Nullstill
+        </button>
+      </div>
+
+      <!-- Forhåndsvalg og egendefinert tid -->
+      <div class="w-full border-t border-slate-100 dark:border-slate-800 mt-6 pt-5">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Hurtigvalg (minutter)</span>
+          <div class="flex items-center gap-1.5">
+            <input
+              id="customMinutesInput"
+              type="number"
+              min="0"
+              max="240"
+              placeholder="Min"
+              aria-label="Egendefinerte minutter"
+              class="w-16 px-2.5 py-1.5 text-xs font-semibold text-center rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 outline-none"
+            />
+            <span class="text-slate-400 text-xs font-bold">:</span>
+            <input
+              id="customSecondsInput"
+              type="number"
+              min="0"
+              max="59"
+              placeholder="Sek"
+              aria-label="Egendefinerte sekunder"
+              class="w-16 px-2.5 py-1.5 text-xs font-semibold text-center rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 outline-none"
+            />
+            <button
+              id="applyCustomTimeBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 transition"
+            >
+              Sett tid
+            </button>
+          </div>
+        </div>
+
+        <!-- Forhåndsinnstilte knapper -->
+        <div class="grid grid-cols-4 sm:grid-cols-8 gap-2" id="presetGrid">
+          <button type="button" data-minutes="5" class="preset-btn py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">5m</button>
+          <button type="button" data-minutes="10" class="preset-btn py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">10m</button>
+          <button type="button" data-minutes="15" class="preset-btn py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">15m</button>
+          <button type="button" data-minutes="20" class="preset-btn py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">20m</button>
+          <button type="button" data-minutes="30" class="preset-btn py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">30m</button>
+          <button type="button" data-minutes="40" class="preset-btn py-2 rounded-xl text-xs font-bold theme-accent-bg text-white shadow-sm transition">40m</button>
+          <button type="button" data-minutes="45" class="preset-btn py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">45m</button>
+          <button type="button" data-minutes="60" class="preset-btn py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">60m</button>
+        </div>
+
+        <!-- Fargevelger for flytende vindu og hovedkort -->
+        <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Farge på timeren</span>
+            <span id="activeThemeName" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Midnatt</span>
+          </div>
+          <div id="themeSwatchGrid" class="grid grid-cols-4 sm:grid-cols-7 gap-2">
+            <button type="button" data-theme="midnight" title="Midnatt (Mørk skifer)" class="theme-swatch flex flex-col items-center gap-1 p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center shadow-inner border border-black/15" style="background:#0f172a;">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:#6366f1;"></span>
+              </span>
+              <span class="text-[11px] font-medium text-slate-600 dark:text-slate-300">Midnatt</span>
+            </button>
+
+            <button type="button" data-theme="daylight" title="Dagslys (Ren hvit)" class="theme-swatch flex flex-col items-center gap-1 p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center shadow-inner border border-slate-300" style="background:#ffffff;">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:#2563eb;"></span>
+              </span>
+              <span class="text-[11px] font-medium text-slate-600 dark:text-slate-300">Dagslys</span>
+            </button>
+
+            <button type="button" data-theme="cream" title="Varm krem (Lun sandtone)" class="theme-swatch flex flex-col items-center gap-1 p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center shadow-inner border border-amber-300/80" style="background:#fdf6e9;">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:#d97706;"></span>
+              </span>
+              <span class="text-[11px] font-medium text-slate-600 dark:text-slate-300">Krem</span>
+            </button>
+
+            <button type="button" data-theme="sage" title="Salvie (Rolig grønn)" class="theme-swatch flex flex-col items-center gap-1 p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center shadow-inner border border-emerald-300/80" style="background:#eef7f1;">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:#15803d;"></span>
+              </span>
+              <span class="text-[11px] font-medium text-slate-600 dark:text-slate-300">Salvie</span>
+            </button>
+
+            <button type="button" data-theme="lavender" title="Lavendel (Myk lilla)" class="theme-swatch flex flex-col items-center gap-1 p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center shadow-inner border border-violet-300/80" style="background:#f5f3ff;">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:#7c3aed;"></span>
+              </span>
+              <span class="text-[11px] font-medium text-slate-600 dark:text-slate-300">Lavendel</span>
+            </button>
+
+            <button type="button" data-theme="rose" title="Korall (Varm pudderrosa)" class="theme-swatch flex flex-col items-center gap-1 p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center shadow-inner border border-rose-300/80" style="background:#fff1f3;">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:#e11d48;"></span>
+              </span>
+              <span class="text-[11px] font-medium text-slate-600 dark:text-slate-300">Korall</span>
+            </button>
+
+            <button type="button" data-theme="ocean" title="Havblå (Dyp petroleumsblå)" class="theme-swatch flex flex-col items-center gap-1 p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center shadow-inner border border-sky-900/40" style="background:#0b2936;">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:#0ea5e9;"></span>
+              </span>
+              <span class="text-[11px] font-medium text-slate-600 dark:text-slate-300">Havblå</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kort veiledning for læreren -->
+    <section class="w-full max-w-xl rounded-2xl bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800/70 px-5 py-4 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+      <div class="flex items-start gap-3">
+        <div class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5 font-bold">
+          ?
+        </div>
+        <div class="space-y-1">
+          <p class="font-semibold text-slate-800 dark:text-slate-200">Slik viser du timeren over oppgavebeskrivelsen:</p>
+          <p>
+            Klikk på <span class="font-semibold text-slate-800 dark:text-slate-200">Flytende vindu</span>. Et kompakt tidtakervindu legger seg da <strong>alltid øverst</strong> på skjermen – selv når du bytter til en annen fane, PDF, PowerPoint eller Word. Du kan dra det til et ledig hjørne og endre størrelsen.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bunntekst -->
+  <footer class="w-full py-4 text-center text-xs text-slate-400 dark:text-slate-600">
+    Hurtigtaster: <kbd class="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">Mellomrom</kbd> Start/Pause · <kbd class="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">R</kbd> Nullstill
+  </footer>
+
+  <!-- Skjult canvas + video for fallback Picture-in-Picture (Safari / Firefox) -->
+  <canvas id="fallbackCanvas" width="480" height="300" class="hidden"></canvas>
+  <video id="fallbackVideo" muted playsinline class="hidden"></video>
+
+  <script>
+    /**
+     * Flytende Klasseromstimer
+     * Bruker tidsstempler (Date.now()) slik at nedtellingen aldri mister presisjon
+     * selv om hovedfanen ligger i bakgrunnen mens læreren viser andre faner/vinduer.
+     */
+    (function () {
+      // --- Fargetemaer for hovedvindu og flytende vindu ---
+      const COLOR_THEMES = {
+        midnight: {
+          name: 'Midnatt',
+          accent: '#4f46e5',
+          accentHover: '#4338ca',
+          cardBgLight: '#ffffff',
+          cardBorderLight: 'rgba(226, 232, 240, 0.9)',
+          pipBg: '#0f172a',
+          pipText: '#f8fafc',
+          pipMuted: '#cbd5e1',
+          pipSurface: '#1e293b',
+          pipSurfaceHover: '#334155',
+          pipSurfaceText: '#e2e8f0',
+          pipTrack: '#1e293b',
+        },
+        daylight: {
+          name: 'Dagslys',
+          accent: '#2563eb',
+          accentHover: '#1d4ed8',
+          cardBgLight: '#ffffff',
+          cardBorderLight: '#dbeafe',
+          pipBg: '#ffffff',
+          pipText: '#0f172a',
+          pipMuted: '#475569',
+          pipSurface: '#f1f5f9',
+          pipSurfaceHover: '#e2e8f0',
+          pipSurfaceText: '#1e293b',
+          pipTrack: '#e2e8f0',
+        },
+        cream: {
+          name: 'Varm krem',
+          accent: '#d97706',
+          accentHover: '#b45309',
+          cardBgLight: '#fffbf2',
+          cardBorderLight: '#f3e6d0',
+          pipBg: '#fdf6e9',
+          pipText: '#3f2e21',
+          pipMuted: '#785c46',
+          pipSurface: '#f3e6d0',
+          pipSurfaceHover: '#e8d5b5',
+          pipSurfaceText: '#4a3728',
+          pipTrack: '#ead9bd',
+        },
+        sage: {
+          name: 'Salvie',
+          accent: '#15803d',
+          accentHover: '#166534',
+          cardBgLight: '#f6fbf8',
+          cardBorderLight: '#d5ebdd',
+          pipBg: '#eef7f1',
+          pipText: '#132a1c',
+          pipMuted: '#3b5e47',
+          pipSurface: '#dceee2',
+          pipSurfaceHover: '#c7e3d0',
+          pipSurfaceText: '#163824',
+          pipTrack: '#d2e8da',
+        },
+        lavender: {
+          name: 'Lavendel',
+          accent: '#7c3aed',
+          accentHover: '#6d28d9',
+          cardBgLight: '#faf8ff',
+          cardBorderLight: '#e6e0ff',
+          pipBg: '#f5f3ff',
+          pipText: '#261447',
+          pipMuted: '#5b4682',
+          pipSurface: '#ede9fe',
+          pipSurfaceHover: '#ddd6fe',
+          pipSurfaceText: '#3b1d70',
+          pipTrack: '#e4ddfc',
+        },
+        rose: {
+          name: 'Korall',
+          accent: '#e11d48',
+          accentHover: '#be123c',
+          cardBgLight: '#fff7f8',
+          cardBorderLight: '#ffe0e5',
+          pipBg: '#fff1f3',
+          pipText: '#3f121d',
+          pipMuted: '#7c3a49',
+          pipSurface: '#ffe4e8',
+          pipSurfaceHover: '#fecdd6',
+          pipSurfaceText: '#591928',
+          pipTrack: '#fbd5dc',
+        },
+        ocean: {
+          name: 'Havblå',
+          accent: '#0284c7',
+          accentHover: '#0369a1',
+          cardBgLight: '#f4faff',
+          cardBorderLight: '#bae6fd',
+          pipBg: '#0b2936',
+          pipText: '#f0f9ff',
+          pipMuted: '#bae6fd',
+          pipSurface: '#143d4f',
+          pipSurfaceHover: '#1c5269',
+          pipSurfaceText: '#e0f2fe',
+          pipTrack: '#143d4f',
+        },
+      };
+
+      const THEME_ORDER = Object.keys(COLOR_THEMES);
+
+      // --- Tilstand (State) ---
+      const DEFAULT_MINUTES = 40;
+      let totalDurationMs = DEFAULT_MINUTES * 60 * 1000;
+      let remainingMs = totalDurationMs;
+      let isRunning = false;
+      let endTimestamp = null;
+      let timerInterval = null;
+      let pipWindow = null;
+      let pipInterval = null;
+      let isVideoPipActive = false;
+      let soundEnabled = true;
+      let audioCtx = null;
+      let activePresetMinutes = DEFAULT_MINUTES;
+      let currentThemeId = 'midnight';
+
+      try {
+        const savedTheme = localStorage.getItem('klasseromstimer-theme');
+        if (savedTheme && COLOR_THEMES[savedTheme]) {
+          currentThemeId = savedTheme;
+        }
+      } catch (_) {}
+
+      // --- DOM-elementer ---
+      const timeDisplay = document.getElementById('timeDisplay');
+      const statusBadge = document.getElementById('statusBadge');
+      const endTimePreview = document.getElementById('endTimePreview');
+      const progressRing = document.getElementById('progressRing');
+      const timerVisualWrapper = document.getElementById('timerVisualWrapper');
+      const taskLabelInput = document.getElementById('taskLabelInput');
+
+      const startPauseBtn = document.getElementById('startPauseBtn');
+      const startPauseText = document.getElementById('startPauseText');
+      const playIcon = document.getElementById('playIcon');
+      const pauseIcon = document.getElementById('pauseIcon');
+
+      const pipToggleBtn = document.getElementById('pipToggleBtn');
+      const pipBtnText = document.getElementById('pipBtnText');
+      const resetBtn = document.getElementById('resetBtn');
+      const presetButtons = document.querySelectorAll('.preset-btn');
+      const adjustButtons = document.querySelectorAll('.adjust-btn');
+      const themeSwatches = document.querySelectorAll('.theme-swatch');
+      const activeThemeName = document.getElementById('activeThemeName');
+
+      const customMinutesInput = document.getElementById('customMinutesInput');
+      const customSecondsInput = document.getElementById('customSecondsInput');
+      const applyCustomTimeBtn = document.getElementById('applyCustomTimeBtn');
+
+      const soundToggleBtn = document.getElementById('soundToggleBtn');
+      const soundOnIcon = document.getElementById('soundOnIcon');
+      const soundOffIcon = document.getElementById('soundOffIcon');
+      const soundLabel = document.getElementById('soundLabel');
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+
+      const noticeBanner = document.getElementById('noticeBanner');
+      const noticeText = document.getElementById('noticeText');
+      const closeNoticeBtn = document.getElementById('closeNoticeBtn');
+
+      const fallbackCanvas = document.getElementById('fallbackCanvas');
+      const fallbackVideo = document.getElementById('fallbackVideo');
+
+      // SVG-sirkelens omkrets (2 * pi * 114)
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 114;
+
+      // --- Lys/mørk modus for hovedsiden ---
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.classList.add('dark');
+      }
+
+      if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', () => {
+          document.documentElement.classList.toggle('dark');
+        });
+      }
+
+      function setTextSafe(el, text) {
+        if (el) el.textContent = text;
+      }
+
+      function showNotice(message) {
+        setTextSafe(noticeText, message);
+        if (noticeBanner) noticeBanner.classList.remove('hidden');
+      }
+
+      if (closeNoticeBtn) {
+        closeNoticeBtn.addEventListener('click', () => {
+          if (noticeBanner) noticeBanner.classList.add('hidden');
+        });
+      }
+
+      // --- Lydvarsling med Web Audio API (ingen eksterne lydfiler kreves) ---
+      function playCompletionChime() {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+
+          const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 - E5 - G5 - C6
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.18);
+
+            gain.gain.setValueAtTime(0.001, audioCtx.currentTime + idx * 0.18);
+            gain.gain.exponentialRampToValueAtTime(0.18, audioCtx.currentTime + idx * 0.18 + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.18 + 0.55);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + idx * 0.18);
+            osc.stop(audioCtx.currentTime + idx * 0.18 + 0.6);
+          });
+        } catch (_) {
+          // Ignorer dersom nettleseren blokkerer lyd
+        }
+      }
+
+      if (soundToggleBtn) {
+        soundToggleBtn.addEventListener('click', () => {
+          soundEnabled = !soundEnabled;
+          if (soundOnIcon) soundOnIcon.classList.toggle('hidden', !soundEnabled);
+          if (soundOffIcon) soundOffIcon.classList.toggle('hidden', soundEnabled);
+          setTextSafe(soundLabel, soundEnabled ? 'Lyd på' : 'Lyd av');
+        });
+      }
+
+      // --- Fargetemaer ---
+      function getCurrentTheme() {
+        return COLOR_THEMES[currentThemeId] || COLOR_THEMES.midnight;
+      }
+
+      function applyColorTheme(themeId) {
+        if (!COLOR_THEMES[themeId]) return;
+        currentThemeId = themeId;
+        const theme = getCurrentTheme();
+
+        try {
+          localStorage.setItem('klasseromstimer-theme', themeId);
+        } catch (_) {}
+
+        const root = document.documentElement;
+        root.style.setProperty('--accent', theme.accent);
+        root.style.setProperty('--accent-hover', theme.accentHover);
+        root.style.setProperty('--card-bg-light', theme.cardBgLight);
+        root.style.setProperty('--card-border-light', theme.cardBorderLight);
+
+        setTextSafe(activeThemeName, theme.name);
+
+        themeSwatches.forEach((btn) => {
+          const isSelected = btn.dataset.theme === themeId;
+          if (isSelected) {
+            btn.classList.add('ring-2', 'ring-offset-2', 'ring-slate-900', 'dark:ring-white', 'dark:ring-offset-slate-900', 'bg-slate-100/80', 'dark:bg-slate-800');
+          } else {
+            btn.classList.remove('ring-2', 'ring-offset-2', 'ring-slate-900', 'dark:ring-white', 'dark:ring-offset-slate-900', 'bg-slate-100/80', 'dark:bg-slate-800');
+          }
+        });
+
+        highlightActivePreset(activePresetMinutes);
+        renderAll();
+      }
+
+      function cycleColorTheme() {
+        const idx = THEME_ORDER.indexOf(currentThemeId);
+        const nextId = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
+        applyColorTheme(nextId);
+      }
+
+      // --- Tidsformatering ---
+      function formatTime(ms) {
+        const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+
+        if (hours > 0) {
+          return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+        return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+      }
+
+      function formatEndClock(msFromNow) {
+        if (msFromNow <= 0) return 'Tiden er ute';
+        const end = new Date(Date.now() + msFromNow);
+        const hh = String(end.getHours()).padStart(2, '0');
+        const mm = String(end.getMinutes()).padStart(2, '0');
+        return `Ferdig kl. ${hh}:${mm}`;
+      }
+
+      function getPhaseColor() {
+        const theme = getCurrentTheme();
+        if (remainingMs <= 0) return { hex: '#ef4444', status: 'Ferdig!' };
+        const ratio = remainingMs / Math.max(totalDurationMs, 1);
+        if (remainingMs <= 60 * 1000 || ratio <= 0.1) {
+          return { hex: '#ef4444', status: 'Innspurt' };
+        }
+        if (remainingMs <= 5 * 60 * 1000 || ratio <= 0.25) {
+          return { hex: '#f59e0b', status: 'Snart ferdig' };
+        }
+        return { hex: theme.accent, status: isRunning ? 'Pågår' : 'Klar' };
+      }
+
+      // --- Hovedoppdatering av UI ---
+      function renderAll() {
+        const formatted = formatTime(remainingMs);
+        const fraction = totalDurationMs > 0 ? Math.max(0, Math.min(1, remainingMs / totalDurationMs)) : 0;
+        const phase = getPhaseColor();
+
+        // Hovedvisning
+        setTextSafe(timeDisplay, formatted);
+        setTextSafe(statusBadge, remainingMs <= 0 ? 'Tiden er ute!' : (isRunning ? phase.status : (remainingMs < totalDurationMs ? 'Pauset' : 'Klar')));
+        setTextSafe(endTimePreview, formatEndClock(remainingMs));
+
+        // Oppdater nettleserfanens tittel
+        document.title = isRunning ? `${formatted} – Klasseromstimer` : 'Flytende Klasseromstimer';
+
+        // Sirkelring
+        if (progressRing) {
+          const offset = RING_CIRCUMFERENCE * (1 - fraction);
+          progressRing.style.strokeDashoffset = offset;
+          progressRing.style.stroke = phase.hex;
+        }
+
+        // Puls ved slutt
+        if (timerVisualWrapper) {
+          if (remainingMs <= 0) {
+            timerVisualWrapper.classList.add('animate-finished');
+          } else {
+            timerVisualWrapper.classList.remove('animate-finished');
+          }
+        }
+
+        // Start/Pause-knappens utseende
+        if (isRunning) {
+          setTextSafe(startPauseText, 'Pause');
+          if (playIcon) playIcon.classList.add('hidden');
+          if (pauseIcon) pauseIcon.classList.remove('hidden');
+          if (startPauseBtn) {
+            startPauseBtn.classList.remove('theme-accent-bg');
+            startPauseBtn.classList.add('bg-amber-600', 'hover:bg-amber-700');
+          }
+        } else {
+          setTextSafe(startPauseText, remainingMs < totalDurationMs && remainingMs > 0 ? 'Fortsett' : 'Start nedtelling');
+          if (playIcon) playIcon.classList.remove('hidden');
+          if (pauseIcon) pauseIcon.classList.add('hidden');
+          if (startPauseBtn) {
+            startPauseBtn.classList.add('theme-accent-bg');
+            startPauseBtn.classList.remove('bg-amber-600', 'hover:bg-amber-700');
+          }
+        }
+
+        // Oppdater PiP-knappens tekst
+        const pipOpen = (pipWindow && !pipWindow.closed) || isVideoPipActive;
+        setTextSafe(pipBtnText, pipOpen ? 'Lukk flytende vindu' : 'Flytende vindu');
+
+        // Oppdater Document Picture-in-Picture vindu dersom det er åpent
+        if (pipWindow && !pipWindow.closed) {
+          updateDocumentPipUI(formatted, fraction, phase);
+        }
+
+        // Oppdater fallback Canvas for Video-PiP
+        if (fallbackCanvas) {
+          drawFallbackCanvas(formatted, fraction, phase);
+        }
+      }
+
+      // --- Tidtaker-motor ---
+      function tick() {
+        if (!isRunning) return;
+        const now = Date.now();
+        remainingMs = Math.max(0, endTimestamp - now);
+
+        if (remainingMs <= 0) {
+          remainingMs = 0;
+          isRunning = false;
+          endTimestamp = null;
+          clearIntervals();
+          playCompletionChime();
+        }
+        renderAll();
+      }
+
+      function clearIntervals() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        if (pipInterval) {
+          clearInterval(pipInterval);
+          pipInterval = null;
+        }
+      }
+
+      function startTimer() {
+        if (remainingMs <= 0) {
+          remainingMs = totalDurationMs;
+        }
+        if (isRunning) return;
+        isRunning = true;
+        endTimestamp = Date.now() + remainingMs;
+        clearIntervals();
+        timerInterval = setInterval(tick, 200);
+        // Ekstra intervall i PiP-vinduet slik at nettleseren ikke struper oppdateringen i bakgrunnsfaner
+        if (pipWindow && !pipWindow.closed) {
+          pipInterval = pipWindow.setInterval(tick, 200);
+        }
+        renderAll();
+      }
+
+      function pauseTimer() {
+        if (!isRunning) return;
+        remainingMs = Math.max(0, endTimestamp - Date.now());
+        isRunning = false;
+        endTimestamp = null;
+        clearIntervals();
+        renderAll();
+      }
+
+      function toggleStartPause() {
+        if (isRunning) {
+          pauseTimer();
+        } else {
+          startTimer();
+        }
+      }
+
+      function resetTimer() {
+        isRunning = false;
+        endTimestamp = null;
+        clearIntervals();
+        remainingMs = totalDurationMs;
+        renderAll();
+      }
+
+      function setDuration(minutes, seconds = 0) {
+        const ms = Math.max(1000, (minutes * 60 + seconds) * 1000);
+        isRunning = false;
+        endTimestamp = null;
+        clearIntervals();
+        totalDurationMs = ms;
+        remainingMs = ms;
+        activePresetMinutes = seconds === 0 ? minutes : null;
+        highlightActivePreset(activePresetMinutes);
+        renderAll();
+      }
+
+      function adjustTime(deltaSeconds) {
+        const deltaMs = deltaSeconds * 1000;
+        if (isRunning) {
+          const currentLeft = Math.max(0, endTimestamp - Date.now());
+          const updatedLeft = Math.max(1000, currentLeft + deltaMs);
+          endTimestamp = Date.now() + updatedLeft;
+          remainingMs = updatedLeft;
+          totalDurationMs = Math.max(totalDurationMs, updatedLeft);
+        } else {
+          remainingMs = Math.max(1000, remainingMs + deltaMs);
+          totalDurationMs = Math.max(1000, totalDurationMs + deltaMs);
+        }
+        activePresetMinutes = null;
+        highlightActivePreset(null);
+        renderAll();
+      }
+
+      function highlightActivePreset(activeMinutes) {
+        presetButtons.forEach((btn) => {
+          const mins = Number(btn.dataset.minutes);
+          if (activeMinutes !== null && mins === activeMinutes) {
+            btn.className = 'preset-btn py-2 rounded-xl text-xs font-bold theme-accent-bg text-white shadow-sm transition';
+          } else {
+            btn.className = 'preset-btn py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition';
+          }
+        });
+      }
+
+      // =========================================================================
+      // FLYTENDE VINDU (DOCUMENT PICTURE-IN-PICTURE + VIDEO FALLBACK)
+      // =========================================================================
+
+      async function toggleFloatingWindow() {
+        // Lukk hvis allerede åpen
+        if (pipWindow && !pipWindow.closed) {
+          pipWindow.close();
+          pipWindow = null;
+          renderAll();
+          return;
+        }
+        if (isVideoPipActive && document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+          isVideoPipActive = false;
+          renderAll();
+          return;
+        }
+
+        // Metode 1: Moderne Document Picture-in-Picture (Chrome / Edge 116+)
+        if ('documentPictureInPicture' in window) {
+          try {
+            pipWindow = await window.documentPictureInPicture.requestWindow({
+              width: 340,
+              height: 205,
+            });
+
+            buildDocumentPipUI(pipWindow);
+
+            if (isRunning) {
+              pipInterval = pipWindow.setInterval(tick, 200);
+            }
+
+            pipWindow.addEventListener('pagehide', () => {
+              if (pipInterval) {
+                clearInterval(pipInterval);
+                pipInterval = null;
+              }
+              pipWindow = null;
+              renderAll();
+            });
+
+            renderAll();
+            return;
+          } catch (err) {
+            console.warn('Document PiP feilet, prøver Video PiP fallback:', err);
+          }
+        }
+
+        // Metode 2: Video-basert Picture-in-Picture (Safari / Firefox)
+        if (document.pictureInPictureEnabled && fallbackCanvas && fallbackVideo && fallbackCanvas.captureStream) {
+          try {
+            renderAll();
+            const stream = fallbackCanvas.captureStream(5);
+            fallbackVideo.srcObject = stream;
+            await fallbackVideo.play();
+            await fallbackVideo.requestPictureInPicture();
+            isVideoPipActive = true;
+
+            fallbackVideo.addEventListener('leavepictureinpicture', () => {
+              isVideoPipActive = false;
+              renderAll();
+            }, { once: true });
+
+            renderAll();
+            return;
+          } catch (err) {
+            console.warn('Video PiP feilet:', err);
+          }
+        }
+
+        // Fallback dersom nettleseren blokkerer PiP (f.eks. i en begrenset forhåndsvisningsramme)
+        showNotice(
+          'Nettleseren din blokkerte flytende vindu i denne forhåndsvisningen. Last ned HTML-filen eller åpne den via GitHub Pages i Chrome, Edge eller Safari for full støtte.'
+        );
+      }
+
+      /**
+       * Bygger innholdet og stilene inni det interaktive flytende vinduet
+       */
+      function buildDocumentPipUI(win) {
+        const doc = win.document;
+        const theme = getCurrentTheme();
+        doc.title = 'Klasseromstimer';
+
+        const style = doc.createElement('style');
+        style.textContent = `
+          :root {
+            --pip-bg: ${theme.pipBg};
+            --pip-text: ${theme.pipText};
+            --pip-muted: ${theme.pipMuted};
+            --pip-surface: ${theme.pipSurface};
+            --pip-surface-hover: ${theme.pipSurfaceHover};
+            --pip-surface-text: ${theme.pipSurfaceText};
+            --pip-accent: ${theme.accent};
+            --pip-track: ${theme.pipTrack};
+          }
+          * { box-sizing: border-box; margin: 0; padding: 0; }
+          body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--pip-bg);
+            color: var(--pip-text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 14px 16px 18px 16px;
+            overflow: hidden;
+            user-select: none;
+            transition: background-color 0.25s ease, color 0.25s ease;
+          }
+          .top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .top-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+          }
+          .task-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--pip-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .status-pill {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--pip-surface);
+            color: var(--pip-muted);
+            flex-shrink: 0;
+          }
+          .color-cycle-btn {
+            background: var(--pip-surface);
+            color: var(--pip-surface-text);
+            border: none;
+            border-radius: 999px;
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+          }
+          .color-cycle-btn:hover {
+            background: var(--pip-surface-hover);
+          }
+          .clock {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-variant-numeric: tabular-nums;
+            font-size: clamp(44px, 24vw, 76px);
+            font-weight: 800;
+            text-align: center;
+            line-height: 1.05;
+            letter-spacing: -0.02em;
+            margin: 4px 0;
+          }
+          .controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+          }
+          button.ctrl-btn {
+            border: none;
+            border-radius: 10px;
+            padding: 7px 12px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.15s, background-color 0.2s;
+          }
+          button:active { transform: scale(0.96); }
+          .btn-primary {
+            background: var(--pip-accent);
+            color: #ffffff;
+            min-width: 96px;
+          }
+          .btn-paused {
+            background: #d97706;
+            color: #ffffff;
+            min-width: 96px;
+          }
+          .btn-secondary {
+            background: var(--pip-surface);
+            color: var(--pip-surface-text);
+          }
+          .btn-secondary:hover { background: var(--pip-surface-hover); }
+          .progress-track {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 6px;
+            background: var(--pip-track);
+          }
+          .progress-fill {
+            height: 100%;
+            width: 100%;
+            background: var(--pip-accent);
+            transition: width 0.25s linear, background-color 0.3s ease;
+          }
+          @keyframes flashRed {
+            0%, 100% { background-color: var(--pip-bg); }
+            50% { background-color: #7f1d1d; color: #ffffff; }
+          }
+          body.finished {
+            animation: flashRed 1.4s infinite ease-in-out;
+          }
+        `;
+        doc.head.appendChild(style);
+
+        doc.body.innerHTML = `
+          <div class="top-row">
+            <div class="task-title" id="pipTaskTitle">Klasseromstimer</div>
+            <div class="top-right">
+              <div class="status-pill" id="pipStatus">Klar</div>
+              <button type="button" id="pipColorCycle" class="color-cycle-btn" title="Bytt fargetema">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+                  <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+                  <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
+                  <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+                  <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="clock" id="pipClock">40:00</div>
+          <div class="controls">
+            <button type="button" id="pipStartPause" class="ctrl-btn btn-primary">Start</button>
+            <button type="button" id="pipPlusOne" class="ctrl-btn btn-secondary">+1 min</button>
+            <button type="button" id="pipReset" class="ctrl-btn btn-secondary">Nullstill</button>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="pipProgressFill"></div>
+          </div>
+        `;
+
+        doc.getElementById('pipStartPause').addEventListener('click', () => {
+          toggleStartPause();
+        });
+        doc.getElementById('pipPlusOne').addEventListener('click', () => {
+          adjustTime(60);
+        });
+        doc.getElementById('pipReset').addEventListener('click', () => {
+          resetTimer();
+        });
+        doc.getElementById('pipColorCycle').addEventListener('click', () => {
+          cycleColorTheme();
+        });
+      }
+
+      /**
+       * Oppdaterer tall, oppgavetittel, fargetema og fremdriftslinje inni Document PiP-vinduet
+       */
+      function updateDocumentPipUI(formatted, fraction, phase) {
+        if (!pipWindow || pipWindow.closed) return;
+        const doc = pipWindow.document;
+        const theme = getCurrentTheme();
+        const rootStyle = doc.documentElement.style;
+
+        rootStyle.setProperty('--pip-bg', theme.pipBg);
+        rootStyle.setProperty('--pip-text', theme.pipText);
+        rootStyle.setProperty('--pip-muted', theme.pipMuted);
+        rootStyle.setProperty('--pip-surface', theme.pipSurface);
+        rootStyle.setProperty('--pip-surface-hover', theme.pipSurfaceHover);
+        rootStyle.setProperty('--pip-surface-text', theme.pipSurfaceText);
+        rootStyle.setProperty('--pip-accent', theme.accent);
+        rootStyle.setProperty('--pip-track', theme.pipTrack);
+
+        const clockEl = doc.getElementById('pipClock');
+        const titleEl = doc.getElementById('pipTaskTitle');
+        const statusEl = doc.getElementById('pipStatus');
+        const btnEl = doc.getElementById('pipStartPause');
+        const fillEl = doc.getElementById('pipProgressFill');
+
+        if (!clockEl) return;
+
+        const customLabel = taskLabelInput ? taskLabelInput.value.trim() : '';
+        if (titleEl) titleEl.textContent = customLabel || 'Klasseromstimer';
+        clockEl.textContent = formatted;
+
+        if (remainingMs <= 0) {
+          doc.body.classList.add('finished');
+          if (statusEl) {
+            statusEl.textContent = 'Ferdig!';
+            statusEl.style.background = '#7f1d1d';
+            statusEl.style.color = '#fecaca';
+          }
+        } else {
+          doc.body.classList.remove('finished');
+          if (statusEl) {
+            statusEl.textContent = isRunning ? phase.status : 'Pauset';
+            statusEl.style.background = theme.pipSurface;
+            statusEl.style.color = theme.pipMuted;
+          }
+        }
+
+        if (btnEl) {
+          btnEl.textContent = isRunning ? 'Pause' : (remainingMs <= 0 ? 'Start på nytt' : 'Start');
+          btnEl.className = isRunning ? 'ctrl-btn btn-paused' : 'ctrl-btn btn-primary';
+        }
+
+        if (fillEl) {
+          fillEl.style.width = `${(fraction * 100).toFixed(2)}%`;
+          fillEl.style.backgroundColor = phase.hex;
+        }
+      }
+
+      /**
+       * Tegner timeren på et skjult <canvas> for nettlesere som kun støtter Video-PiP
+       */
+      function drawFallbackCanvas(formatted, fraction, phase) {
+        if (!fallbackCanvas) return;
+        const ctx = fallbackCanvas.getContext('2d');
+        if (!ctx) return;
+        const theme = getCurrentTheme();
+        const w = fallbackCanvas.width;
+        const h = fallbackCanvas.height;
+
+        // Bakgrunn
+        ctx.fillStyle = remainingMs <= 0 ? '#7f1d1d' : theme.pipBg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Oppgavetittel øverst
+        const customLabel = (taskLabelInput && taskLabelInput.value.trim()) || 'Klasseromstimer';
+        ctx.fillStyle = remainingMs <= 0 ? '#fecaca' : theme.pipMuted;
+        ctx.font = '600 24px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(customLabel, w / 2, 54);
+
+        // Stor nedtellingsklokke
+        ctx.fillStyle = remainingMs <= 0 ? '#ffffff' : theme.pipText;
+        ctx.font = '800 132px "JetBrains Mono", monospace';
+        ctx.fillText(formatted, w / 2, 205);
+
+        // Status under
+        ctx.fillStyle = remainingMs <= 0 ? '#fecaca' : phase.hex;
+        ctx.font = '700 22px Inter, sans-serif';
+        const subText = remainingMs <= 0 ? 'TIDEN ER UTE!' : (isRunning ? formatEndClock(remainingMs) : 'PAUSET');
+        ctx.fillText(subText, w / 2, 265);
+
+        // Fremdriftslinje nederst
+        ctx.fillStyle = theme.pipTrack;
+        ctx.fillRect(0, h - 16, w, 16);
+        ctx.fillStyle = phase.hex;
+        ctx.fillRect(0, h - 16, w * fraction, 16);
+      }
+
+      // --- Event Listeners ---
+      if (startPauseBtn) startPauseBtn.addEventListener('click', toggleStartPause);
+      if (pipToggleBtn) pipToggleBtn.addEventListener('click', toggleFloatingWindow);
+      if (resetBtn) resetBtn.addEventListener('click', resetTimer);
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mins = Number(btn.dataset.minutes);
+          setDuration(mins, 0);
+        });
+      });
+
+      adjustButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const delta = Number(btn.dataset.adjust);
+          adjustTime(delta);
+        });
+      });
+
+      themeSwatches.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyColorTheme(btn.dataset.theme);
+        });
+      });
+
+      function applyCustomTime() {
+        const mins = Math.max(0, Math.min(240, parseInt(customMinutesInput.value || '0', 10) || 0));
+        const secs = Math.max(0, Math.min(59, parseInt(customSecondsInput.value || '0', 10) || 0));
+        if (mins === 0 && secs === 0) return;
+        setDuration(mins, secs);
+      }
+
+      if (applyCustomTimeBtn) applyCustomTimeBtn.addEventListener('click', applyCustomTime);
+      [customMinutesInput, customSecondsInput].forEach((input) => {
+        if (!input) return;
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') applyCustomTime();
+        });
+      });
+
+      if (taskLabelInput) {
+        taskLabelInput.addEventListener('input', () => {
+          renderAll();
+        });
+      }
+
+      // Hurtigtaster på tastaturet (når man ikke skriver i et tekstfelt)
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          toggleStartPause();
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          resetTimer();
+        }
+      });
+
+      // Oppdater "Ferdig kl."-klokkeslettet jevnlig mens timeren står på vent
+      setInterval(() => {
+        if (!isRunning) {
+          setTextSafe(endTimePreview, formatEndClock(remainingMs));
+        }
+      }, 15000);
+
+      // Førstegangs-rendering med lagret fargetema
+      applyColorTheme(currentThemeId);
+    })();
+  </script>
+</body>
+</html>
