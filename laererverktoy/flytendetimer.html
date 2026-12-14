@@ -71,21 +71,35 @@
   <!-- Topplinje -->
   <header class="w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-20">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl theme-accent-bg text-white flex items-center justify-center shadow-sm transition-colors">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Tilbakeknapp til oversiktssiden -->
+        <a
+          href="https://hinsverk.github.io/laererverktoy/index.html"
+          title="Tilbake til Lærerverktøy"
+          class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition shrink-0"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+          </svg>
+          <span>Tilbake</span>
+        </a>
+
+        <div class="h-6 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block shrink-0"></div>
+
+        <div class="w-9 h-9 rounded-xl theme-accent-bg text-white flex items-center justify-center shadow-sm transition-colors shrink-0">
           <!-- Klokke-ikon -->
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <circle cx="12" cy="13" r="8"></circle>
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4l2.5 2.5M9 3h6M12 3v2"></path>
           </svg>
         </div>
-        <div>
-          <h1 class="font-bold text-base sm:text-lg tracking-tight leading-tight">Klasseromstimer</h1>
+        <div class="min-w-0">
+          <h1 class="font-bold text-sm sm:text-lg tracking-tight leading-tight truncate">Klasseromstimer</h1>
           <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Alltid øverst over oppgavebeskrivelsen</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <!-- Lyd av/på -->
         <button
           id="soundToggleBtn"
