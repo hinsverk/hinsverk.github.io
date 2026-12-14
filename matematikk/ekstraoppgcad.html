@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ekstraoppdrag: Juleverksted i BlokkCAD 3D</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #2563eb;
+      --blk-shape: #2563eb;
+      --blk-trans: #7c3aed;
+      --blk-csg: #059669;
+      --blk-loop: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Toppbanner */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #7f1d1d 100%);
+      color: #f8fafc;
+      padding: 2rem 1.25rem 2.25rem;
+      border-bottom: 4px solid #ef4444;
+    }
+
+    .hero-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(239, 68, 68, 0.25);
+      border: 1px solid rgba(252, 165, 165, 0.45);
+      color: #fecaca;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.5rem;
+    }
+
+    .hero h1 {
+      margin: 0 0 0.4rem;
+      font-size: clamp(1.5rem, 3vw, 2.15rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: #e2e8f0;
+      max-width: 62ch;
+      font-size: 0.98rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.65rem 1.1rem;
+      border-radius: 0.75rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.12s, background-color 0.15s;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background-color: #10b981;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-primary:hover {
+      background-color: #059669;
+    }
+
+    .btn-secondary {
+      background-color: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-secondary:hover {
+      background-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Hovedcontainer */
+    .container {
+      max-width: 980px;
+      margin: 1.5rem auto 3rem;
+      padding: 0 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Huskelapp uten oppskrift */
+    .rules-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid #f59e0b;
+      border-radius: 0.9rem;
+      padding: 1rem 1.25rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.85rem;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .rule-item {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .rule-item strong {
+      display: block;
+      color: var(--text);
+      font-size: 0.94rem;
+      margin-bottom: 0.15rem;
+    }
+
+    /* Oppdragskort */
+    .mission-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1.1rem;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+      display: grid;
+      grid-template-columns: 270px 1fr;
+    }
+
+    @media (max-width: 760px) {
+      .mission-card {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mission-visual {
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid var(--border);
+      position: relative;
+    }
+
+    @media (max-width: 760px) {
+      .mission-visual {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    .level-pill {
+      position: absolute;
+      top: 0.85rem;
+      left: 0.85rem;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .level-1 {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(110, 231, 183, 0.35);
+    }
+
+    .level-2 {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(252, 211, 77, 0.35);
+    }
+
+    .level-3 {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      border: 1px solid rgba(252, 165, 165, 0.35);
+    }
+
+    .mission-body {
+      padding: 1.4rem 1.6rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .mission-header h2 {
+      margin: 0 0 0.35rem;
+      font-size: 1.35rem;
+      color: var(--text);
+    }
+
+    .mission-header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .criteria-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      margin: 0 0 0.5rem;
+    }
+
+    .checklist {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.65rem;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    .check-item:hover {
+      border-color: #93c5fd;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 0.2rem;
+      accent-color: #10b981;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .check-item.done {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #334155;
+    }
+
+    /* Hint-brikker (kun navn på blokker, ingen oppskrift) */
+    .tools-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+      padding-top: 0.5rem;
+      border-top: 1px dashed var(--border);
+    }
+
+    .tools-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #64748b;
+      margin-right: 0.2rem;
+    }
+
+    .blk {
+      display: inline-block;
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.15rem 0.55rem;
+      border-radius: 0.4rem;
+    }
+
+    .blk-shape { background: var(--blk-shape); }
+    .blk-trans { background: var(--blk-trans); }
+    .blk-csg   { background: var(--blk-csg); }
+    .blk-loop  { background: var(--blk-loop); }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 0.08rem 0.38rem;
+      border-radius: 0.3rem;
+      font-size: 0.88em;
+      font-weight: 600;
+    }
+
+    /* Bunnkort for innlevering / deling */
+    .footer-card {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 1rem;
+      padding: 1.2rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      color: #1e3a8a;
+      font-size: 0.93rem;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      .hero-actions {
+        display: none !important;
+      }
+      .hero {
+        background: #ffffff;
+        color: #0f172a;
+        border-bottom: 2px solid #0f172a;
+        padding: 0.75rem 0;
+      }
+      .hero p {
+        color: #334155;
+      }
+      .badge {
+        border: 1px solid #0f172a;
+        color: #0f172a;
+        background: none;
+      }
+      .mission-card {
+        box-shadow: none;
+        border: 1px solid #94a3b8;
+        break-inside: avoid;
+      }
+      .mission-visual, .blk {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOPPBANNER -->
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <span class="badge">Ekstraoppdrag • Kreativ 3D-modellering</span>
+        <h1>Juleverksted i BlokkCAD 3D</h1>
+        <p>Ferdig med juletreet? Her får du tre nye designoppdrag <strong>uten oppskrift</strong>! Du bestemmer selv mål, proporsjoner og hvordan du kombinerer 3D-formene.</p>
+      </div>
+      <div class="hero-actions">
+        <a href="https://hinsverk.github.io/matematikk/cad.html" target="_blank" rel="noopener" class="btn btn-primary">
+          Åpne BlokkCAD 3D ↗
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary">
+          Skriv ut / PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- TRE GYLDNE REGLER UTEN OPPSKRIFT -->
+    <section class="rules-bar" aria-label="Tips når du bygger uten oppskrift">
+      <div class="rule-item">
+        <strong>1. Start på byggeplata (Z = 0)</strong>
+        La bunnen av figuren stå støtt på bakken, og bygg deg oppover langs den blå <code>Z</code>-aksen.
+      </div>
+      <div class="rule-item">
+        <strong>2. Husk 1–2 mm overlapp</strong>
+        Når to deler skal henge sammen (f.eks. hode på kropp), må de gå litt inni hverandre slik at ingenting svever.
+      </div>
+      <div class="rule-item">
+        <strong>3. Bruk hodet og regn ut høyden</strong>
+        Vet du radius og høyde på nederste del, kan du regne ut nøyaktig hvor neste del skal plasseres!
+      </div>
+    </section>
+
+    <!-- OPPDRAG 1: SNØMANN -->
+    <article class="mission-card">
+      <div class="mission-visual">
+        <span class="level-pill level-1">Oppdrag 1 • Middels</span>
+        <!-- Geometrisk illustrasjon av snømann -->
+        <svg viewBox="0 0 220 220" width="190" height="190" role="img" aria-label="Illustrasjon av 3D-snømann">
+          <ellipse cx="110" cy="196" rx="58" ry="10" fill="#334155" />
+          <!-- Kuler (kropp) -->
+          <circle cx="110" cy="162" r="34" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+          <circle cx="110" cy="113" r="25" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+          <circle cx="110" cy="74" r="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+          <!-- Knapper -->
+          <circle cx="110" cy="105" r="2.6" fill="#0f172a" />
+          <circle cx="110" cy="116" r="2.6" fill="#0f172a" />
+          <circle cx="110" cy="127" r="2.6" fill="#0f172a" />
+          <!-- Armer (kvister) -->
+          <line x1="86" y1="110" x2="52" y2="92" stroke="#92400e" stroke-width="4" stroke-linecap="round" />
+          <line x1="134" y1="110" x2="168" y2="92" stroke="#92400e" stroke-width="4" stroke-linecap="round" />
+          <!-- Øyne og gulrotnese -->
+          <circle cx="103" cy="69" r="2.3" fill="#0f172a" />
+          <circle cx="117" cy="69" r="2.3" fill="#0f172a" />
+          <polygon points="110,73 110,79 135,77" fill="#f97316" />
+          <!-- Flosshatt -->
+          <rect x="86" y="54" width="48" height="5" rx="2" fill="#1e293b" stroke="#475569" stroke-width="1" />
+          <rect x="95" y="30" width="30" height="24" rx="2" fill="#0f172a" stroke="#475569" stroke-width="1" />
+          <rect x="95" y="49" width="30" height="4" fill="#ef4444" />
+        </svg>
+      </div>
+
+      <div class="mission-body">
+        <div class="mission-header">
+          <h2>Snømannen</h2>
+          <p>Bygg en klassisk snømann av kuler, sylindere og kjegler. Utfordringen er å beregne riktige høyder langs <code>Z</code>-aksen og rotere gulrotnesen og armene i riktig vinkel.</p>
+        </div>
+
+        <div>
+          <p class="criteria-title">Sjekkliste for modellen din:</p>
+          <div class="checklist">
+            <label class="check-item">
+              <input type="checkbox" data-task="snow-1" />
+              <span>Kropp laget av minst <strong>tre kuler</strong> som blir mindre oppover og overlapper hverandre.</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-task="snow-2" />
+              <span><strong>Gulrotnese</strong> (kjegle) som er rotert slik at den peker rett frem fra ansiktet.</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-task="snow-3" />
+              <span><strong>Øyne og knapper</strong> på magen, pluss en stilig <strong>flosshatt</strong> på toppen av hodet.</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-task="snow-4" />
+              <span><strong>Armer</strong> på hver side som peker skrått utover (bruk <code>Roter</code>).</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="tools-row">
+          <span class="tools-label">Nyttige blokker:</span>
+          <span class="blk blk-shape">Kule</span>
+          <span class="blk blk-shape">Sylinder</span>
+          <span class="blk blk-trans">Flytt</span>
+          <span class="blk blk-trans">Roter</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- OPPDRAG 2: JULENISSEN -->
+    <article class="mission-card">
+      <div class="mission-visual">
+        <span class="level-pill level-2">Oppdrag 2 • Krevende</span>
+        <!-- Geometrisk illustrasjon av julenissen -->
+        <svg viewBox="0 0 220 220" width="190" height="190" role="img" aria-label="Illustrasjon av 3D-julenisse">
+          <ellipse cx="110" cy="196" rx="58" ry="10" fill="#334155" />
+          <!-- Støvler -->
+          <rect x="92" y="182" width="14" height="12" rx="3" fill="#0f172a" />
+          <rect x="114" y="182" width="14" height="12" rx="3" fill="#0f172a" />
+          <!-- Rød frakk (kjegle/sylinder) -->
+          <polygon points="76,184 144,184 130,104 90,104" fill="#dc2626" />
+          <!-- Hvitt pelskant nederst -->
+          <rect x="74" y="178" width="72" height="8" rx="4" fill="#f8fafc" />
+          <!-- Svart belte og gullspenne -->
+          <rect x="82" y="142" width="56" height="9" fill="#0f172a" />
+          <rect x="103" y="140" width="14" height="13" rx="2" fill="none" stroke="#f59e0b" stroke-width="3" />
+          <!-- Armer -->
+          <line x1="88" y1="115" x2="64" y2="142" stroke="#dc2626" stroke-width="11" stroke-linecap="round" />
+          <line x1="132" y1="115" x2="156" y2="142" stroke="#dc2626" stroke-width="11" stroke-linecap="round" />
+          <circle cx="63" cy="144" r="6" fill="#f8fafc" />
+          <circle cx="157" cy="144" r="6" fill="#f8fafc" />
+          <!-- Hode og skjegg -->
+          <circle cx="110" cy="86" r="18" fill="#fed7aa" />
+          <path d="M92,88 Q110,126 128,88 Z" fill="#f8fafc" />
+          <circle cx="104" cy="81" r="2.2" fill="#0f172a" />
+          <circle cx="116" cy="81" r="2.2" fill="#0f172a" />
+          <circle cx="110" cy="86" r="3.5" fill="#fb7185" />
+          <!-- Nisselue -->
+          <polygon points="90,72 130,72 110,26" fill="#dc2626" />
+          <rect x="88" y="68" width="44" height="8" rx="4" fill="#f8fafc" />
+          <circle cx="110" cy="24" r="6" fill="#f8fafc" />
+        </svg>
+      </div>
+
+      <div class="mission-body">
+        <div class="mission-header">
+          <h2>Julenissen</h2>
+          <p>Design en geometrisk julenisse med rød frakk, belte med gullspenne, skjegg og topplue. Her gjelder det å kombinere mange små detaljer slik at alt sitter godt sammen.</p>
+        </div>
+
+        <div>
+          <p class="criteria-title">Sjekkliste for modellen din:</p>
+          <div class="checklist">
+            <label class="check-item">
+              <input type="checkbox" data-task="santa-1" />
+              <span><strong>Rød frakk</strong> (sylinder eller avkortet kjegle) med <strong>svart belte</strong> og <strong>gullspenne</strong> rundt midjen.</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-task="santa-2" />
+              <span><strong>Hode</strong> med tydelig <strong>hvitt skjegg</strong>, nese og øyne.</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-task="santa-3" />
+              <span><strong>Nisselue</strong> (rød kjegle) med hvit luekant og dusk på toppen.</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-task="santa-4" />
+              <span><strong>Armer eller støvler</strong> som gjør modellen stødig og klar for 3D-print.</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="tools-row">
+          <span class="tools-label">Nyttige blokker:</span>
+          <span class="blk blk-shape">Sylinder</span>
+          <span class="blk blk-shape">Kule</span>
+          <span class="blk blk-shape">Torus</span>
+          <span class="blk blk-shape">Kube / Boks</span>
+          <span class="blk blk-trans">Farge</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- OPPDRAG 3: PEPPERKAKEHUS -->
+    <article class="mission-card">
+      <div class="mission-visual">
+        <span class="level-pill level-3">Oppdrag 3 • Utfordrende</span>
+        <!-- Geometrisk illustrasjon av pepperkakehus -->
+        <svg viewBox="0 0 220 220" width="190" height="190" role="img" aria-label="Illustrasjon av 3D-pepperkakehus">
+          <ellipse cx="110" cy="196" rx="68" ry="10" fill="#334155" />
+          <!-- Husvegger -->
+          <rect x="64" y="112" width="92" height="80" fill="#b45309" stroke="#78350f" stroke-width="2" />
+          <!-- Gavl (trekant under taket) -->
+          <polygon points="64,112 156,112 110,68" fill="#b45309" />
+          <!-- Pipe -->
+          <rect x="132" y="64" width="14" height="32" fill="#92400e" stroke="#78350f" stroke-width="1.5" />
+          <rect x="130" y="62" width="18" height="5" rx="2" fill="#f8fafc" />
+          <!-- Skrått saltak -->
+          <line x1="54" y1="118" x2="110" y2="64" stroke="#92400e" stroke-width="10" stroke-linecap="round" />
+          <line x1="166" y1="118" x2="110" y2="64" stroke="#92400e" stroke-width="10" stroke-linecap="round" />
+          <!-- Hvit melis på taket -->
+          <line x1="54" y1="114" x2="110" y2="60" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" />
+          <line x1="166" y1="114" x2="110" y2="60" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" />
+          <!-- Utskåret dør -->
+          <rect x="97" y="148" width="26" height="44" rx="13" fill="#1e293b" stroke="#f8fafc" stroke-width="2.5" />
+          <!-- Utskåret rundt vindu i mønet -->
+          <circle cx="110" cy="96" r="10" fill="#1e293b" stroke="#f8fafc" stroke-width="2.5" />
+          <!-- Non-stop / godteri -->
+          <circle cx="78" cy="134" r="4" fill="#ef4444" />
+          <circle cx="142" cy="134" r="4" fill="#10b981" />
+          <circle cx="78" cy="154" r="4" fill="#3b82f6" />
+          <circle cx="142" cy="154" r="4" fill="#f59e0b" />
+        </svg>
+      </div>
+
+      <div class="mission-body">
+        <div class="mission-header">
+          <h2>Pepperkakehuset</h2>
+          <p>Bygg et pepperkakehus med skråtak, pipe og melispynt! Her får du virkelig testet mengdeoperasjonen <strong>Differanse</strong> ved å skjære ut dør og vinduer gjennom veggen.</p>
+        </div>
+
+        <div>
+          <p class="criteria-title">Sjekkliste for modellen din:</p>
+          <div class="checklist">
+            <label class="check-item">
+              <input type="checkbox" data-task="house-1" />
+              <span><strong>Hovedhus med skrått saltak</strong> (bruk flate <code>Kube / Boks</code>-plater som du roterer til tak).</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-task="house-2" />
+              <span><strong>Dør og minst ett vindu</strong> som er skåret ut som ekte åpninger med <code>Differanse</code>.</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-task="house-3" />
+              <span><strong>Pipe</strong> på taket (tips: bruk <code>Differanse</code> hvis du vil gjøre pipa hul inni!).</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-task="house-4" />
+              <span><strong>Melis og godteripynt</strong> i hvite og spreke farger på tak og vegger.</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="tools-row">
+          <span class="tools-label">Nyttige blokker:</span>
+          <span class="blk blk-shape">Kube / Boks</span>
+          <span class="blk blk-csg">Differanse</span>
+          <span class="blk blk-csg">Forening</span>
+          <span class="blk blk-trans">Roter</span>
+          <span class="blk blk-loop">Løkker</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- BUNNKORT -->
+    <section class="footer-card">
+      <div>
+        <strong>Ferdig med ett eller flere oppdrag?</strong><br />
+        Husk å gi modellen et tydelig navn (f.eks. <code>snomann-ola</code>), trykk <strong>Lagre</strong> for å ta vare på blokkene (<code>.xml</code>), og <strong>Last ned STL</strong> hvis modellen skal 3D-printes!
+      </div>
+      <button onclick="resetAllTasks()" class="btn" style="background:#dbeafe; color:#1e3a8a;">
+        Nullstill sjekklister
+      </button>
+    </section>
+
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'blokkcad-ekstraoppgaver-v1';
+    const checkboxes = Array.from(document.querySelectorAll('input[type="checkbox"][data-task]'));
+
+    function syncVisualState() {
+      checkboxes.forEach(cb => {
+        const row = cb.closest('.check-item');
+        if (row) row.classList.toggle('done', cb.checked);
+      });
+    }
+
+    function saveState() {
+      const state = {};
+      checkboxes.forEach(cb => {
+        state[cb.dataset.task] = cb.checked;
+      });
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const state = JSON.parse(raw);
+        checkboxes.forEach(cb => {
+          if (state[cb.dataset.task]) cb.checked = true;
+        });
+      } catch (_) {}
+      syncVisualState();
+    }
+
+    function resetAllTasks() {
+      checkboxes.forEach(cb => { cb.checked = false; });
+      saveState();
+      syncVisualState();
+    }
+
+    checkboxes.forEach(cb => {
+      cb.addEventListener('change', () => {
+        saveState();
+        syncVisualState();
+      });
+    });
+
+    loadState();
+  </script>
+</body>
+</html>
