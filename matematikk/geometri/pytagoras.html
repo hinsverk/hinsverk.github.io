@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pytagoras' læresetning – Interaktiv utforsking (9. trinn)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Egendefinerte stiler for ekstra god responsivitet og glidebrytere */
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -7px;
+      height: 24px;
+      width: 24px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"].slider-blue::-webkit-slider-thumb { background: #2563eb; }
+    input[type="range"].slider-green::-webkit-slider-thumb { background: #059669; }
+    input[type="range"].slider-amber::-webkit-slider-thumb { background: #d97706; }
+
+    .tab-active {
+      background-color: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+    }
+
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toppmeny / Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 sm:py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-lg shadow-sm">
+            a²+b²
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+              Pytagoras' læresetning
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500">Interaktiv utforsking &amp; trening • 9. trinn</p>
+          </div>
+        </div>
+        <!-- Poengteller på mobil -->
+        <div class="flex md:hidden items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full">
+          <span class="text-amber-600 font-bold text-sm" id="mobile-score">0 poeng</span>
+        </div>
+      </div>
+
+      <!-- Navigasjon mellom faner -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar" aria-label="Hovedmeny">
+        <button onclick="switchTab('utforsk')" id="tab-btn-utforsk" class="tab-btn tab-active px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          1. Utforsk rutenett
+        </button>
+        <button onclick="switchTab('bevis')" id="tab-btn-bevis" class="tab-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          2. Visuelt puslespill
+        </button>
+        <button onclick="switchTab('forklaring')" id="tab-btn-forklaring" class="tab-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          3. Forklaring &amp; regler
+        </button>
+        <button onclick="switchTab('oppgaver')" id="tab-btn-oppgaver" class="tab-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-1.5">
+          4. Oppgaver
+          <span id="nav-badge" class="bg-emerald-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hovedinnhold -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+
+    <!-- ===================================================================== -->
+    <!-- FANE 1: UTFORSK RUTENETT (Visuell konkretisering av areal)            -->
+    <!-- ===================================================================== -->
+    <section id="section-utforsk" class="tab-section fade-in space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="max-w-3xl">
+          <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-wider mb-2">
+            Visuell konkretisering
+          </span>
+          <h2 class="text-2xl font-extrabold text-slate-900 mb-2">
+            Hva betyr egentlig <span class="font-mono text-blue-600">a²</span> + <span class="font-mono text-emerald-600">b²</span> = <span class="font-mono text-amber-600">c²</span>?
+          </h2>
+          <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+            I matematikk betyr <strong>«opphøyd i andre» (a²)</strong> arealet av et <strong>kvadrat</strong> med sidelengde <em>a</em>. 
+            Dra i glidebryterne under for å endre lengden på de to korte sidene (katetene), og tell rutene i kvadratene!
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6 items-center">
+          <!-- Interaktiv SVG-figur -->
+          <div class="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-2xl p-3 sm:p-4 flex flex-col items-center justify-center min-h-[340px] sm:min-h-[430px]">
+            <svg id="grid-svg" class="w-full h-auto max-h-[420px] select-none" viewBox="-5 -10 16 16" aria-label="Interaktiv rettvinklet trekant med kvadrater på sidene"></svg>
+            <div class="flex flex-wrap items-center justify-center gap-4 mt-3 text-xs text-slate-500">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-blue-500 inline-block"></span> Katet a (blå)</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-500 inline-block"></span> Katet b (grønn)</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-500 inline-block"></span> Hypotenus c (oransje)</span>
+            </div>
+          </div>
+
+          <!-- Kontroller og utregning -->
+          <div class="lg:col-span-5 space-y-5">
+            <!-- Hurtigvalg / Kjente trekanter -->
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Prøv kjente heltallstrekanter:</p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="setGridValues(3, 4)" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:border-slate-900 text-xs font-mono font-bold transition">
+                  3 – 4 – 5
+                </button>
+                <button onclick="setGridValues(6, 8)" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:border-slate-900 text-xs font-mono font-bold transition">
+                  6 – 8 – 10
+                </button>
+                <button onclick="setGridValues(5, 12)" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:border-slate-900 text-xs font-mono font-bold transition">
+                  5 – 12 – 13
+                </button>
+                <button onclick="setGridValues(4, 4)" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:border-slate-900 text-xs font-mono font-bold transition">
+                  4 – 4 – 5,66
+                </button>
+              </div>
+            </div>
+
+            <!-- Glidebrytere -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4 shadow-sm">
+              <div>
+                <div class="flex justify-between items-center mb-1.5">
+                  <label for="slider-a" class="text-sm font-bold text-blue-700">Katet a (loddrett)</label>
+                  <span id="val-a" class="font-mono font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-lg text-sm">3 cm</span>
+                </div>
+                <input type="range" id="slider-a" min="1" max="12" step="1" value="3" class="w-full slider-blue" oninput="updateGridDiagram()" />
+              </div>
+
+              <div>
+                <div class="flex justify-between items-center mb-1.5">
+                  <label for="slider-b" class="text-sm font-bold text-emerald-700">Katet b (vannrett)</label>
+                  <span id="val-b" class="font-mono font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg text-sm">4 cm</span>
+                </div>
+                <input type="range" id="slider-b" min="1" max="12" step="1" value="4" class="w-full slider-green" oninput="updateGridDiagram()" />
+              </div>
+
+              <div class="pt-1 flex items-center justify-between">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-slate-600 select-none">
+                  <input type="checkbox" id="toggle-grid-lines" checked onchange="updateGridDiagram()" class="w-4 h-4 rounded text-slate-900 focus:ring-slate-900" />
+                  Vis 1×1 ruter inni kvadratene
+                </label>
+              </div>
+            </div>
+
+            <!-- Live Areal-regnestykke -->
+            <div class="bg-slate-900 text-white rounded-2xl p-5 space-y-3 shadow-md">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Arealene på sidene:</p>
+              
+              <div class="grid grid-cols-3 gap-2 text-center font-mono">
+                <div class="bg-blue-950/80 border border-blue-700/50 rounded-xl p-2.5">
+                  <div class="text-xs text-blue-300">Blått (a²)</div>
+                  <div id="area-a" class="text-lg sm:text-xl font-bold text-blue-400">9</div>
+                </div>
+                <div class="bg-emerald-950/80 border border-emerald-700/50 rounded-xl p-2.5">
+                  <div class="text-xs text-emerald-300">Grønt (b²)</div>
+                  <div id="area-b" class="text-lg sm:text-xl font-bold text-emerald-400">16</div>
+                </div>
+                <div class="bg-amber-950/80 border border-amber-700/50 rounded-xl p-2.5">
+                  <div class="text-xs text-amber-300">Oransje (c²)</div>
+                  <div id="area-c" class="text-lg sm:text-xl font-bold text-amber-400">25</div>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-slate-800 space-y-1.5 text-sm">
+                <div class="flex justify-between font-mono">
+                  <span class="text-slate-400">Sum av katet-kvadratene:</span>
+                  <span id="sum-ab" class="font-bold text-white">9 + 16 = 25</span>
+                </div>
+                <div class="flex justify-between font-mono">
+                  <span class="text-slate-400">Lengde på hypotenus (c):</span>
+                  <span id="len-c" class="font-bold text-amber-400">√25 = 5,0 cm</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- FANE 2: VISUELT PUSLESPILL (Perigals geometriske bevis)               -->
+    <!-- ===================================================================== -->
+    <section id="section-bevis" class="tab-section hidden fade-in space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="max-w-3xl">
+          <span class="inline-block px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold uppercase tracking-wider mb-2">
+            Geometrisk bevis uten ord
+          </span>
+          <h2 class="text-2xl font-extrabold text-slate-900 mb-2">
+            Puslespill-beviset: Passer bitene alltid?
+          </h2>
+          <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+            Hva om sidene <em>ikke</em> er hele tall? Her deler vi det største katet-kvadratet i 4 like brikker gjennom sentrum. 
+            Dra i den store glidebryteren under for å flytte det blå kvadratet og de 4 grønne brikkene rett inn i det oransje hypotenus-kvadratet!
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6 items-center">
+          <!-- SVG for Perigals puslespill -->
+          <div class="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-2xl p-3 sm:p-4 flex flex-col items-center justify-center min-h-[360px] sm:min-h-[440px]">
+            <svg id="proof-svg" class="w-full h-auto max-h-[430px] select-none" viewBox="-6 -11 18 18" aria-label="Interaktivt geometrisk bevis for Pytagoras"></svg>
+          </div>
+
+          <!-- Kontroller for puslespillet -->
+          <div class="lg:col-span-5 space-y-5">
+            <!-- Hovedglidebryter for animasjon -->
+            <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-5 space-y-4 shadow-sm">
+              <div class="flex items-center justify-between">
+                <label for="proof-progress" class="text-base font-extrabold text-amber-950">
+                  Flytt brikkene inn i c²:
+                </label>
+                <span id="proof-percent" class="font-mono font-bold text-amber-800 bg-amber-200/70 px-2.5 py-0.5 rounded-lg text-sm">0 %</span>
+              </div>
+              
+              <input type="range" id="proof-progress" min="0" max="100" value="0" class="w-full slider-amber" oninput="updateProofDiagram()" />
+
+              <div class="flex gap-2">
+                <button onclick="animateProof(100)" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-sm transition">
+                  ▶ Kjør automatisk
+                </button>
+                <button onclick="animateProof(0)" class="py-2.5 px-4 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold text-sm transition">
+                  ↺ Tilbakestill
+                </button>
+              </div>
+            </div>
+
+            <!-- Endre formen på trekanten -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Test med forskjellige trekanter:</p>
+              <div>
+                <div class="flex justify-between text-sm font-semibold mb-1">
+                  <span class="text-blue-700">Kort katet (a)</span>
+                  <span id="proof-val-a" class="font-mono text-blue-700">3,0</span>
+                </div>
+                <input type="range" id="proof-a" min="1.5" max="5.5" step="0.1" value="3.0" class="w-full slider-blue" oninput="updateProofDiagram()" />
+              </div>
+              <div>
+                <div class="flex justify-between text-sm font-semibold mb-1">
+                  <span class="text-emerald-700">Lang katet (b)</span>
+                  <span id="proof-val-b" class="font-mono text-emerald-700">4,5</span>
+                </div>
+                <input type="range" id="proof-b" min="2.5" max="6.5" step="0.1" value="4.5" class="w-full slider-green" oninput="updateProofDiagram()" />
+              </div>
+            </div>
+
+            <div class="bg-slate-100 rounded-2xl p-4 text-sm text-slate-700 leading-relaxed">
+              <strong>Hva ser vi?</strong> Uansett hvilken rettvinklet trekant du lager, fyller brikkene fra <span class="font-mono font-bold text-blue-700">a²</span> og <span class="font-mono font-bold text-emerald-700">b²</span> det oransje kvadratet <span class="font-mono font-bold text-amber-700">c²</span> 100 % uten overlapp og uten mellomrom!
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- FANE 3: FORKLARING & REGLER (Teori + mini-sjekk)                      -->
+    <!-- ===================================================================== -->
+    <section id="section-forklaring" class="tab-section hidden fade-in space-y-6">
+      <!-- Steg 1: Begreper + interaktiv "Klikk på hypotenusen" -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <span class="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">
+          Grunnleggende begreper
+        </span>
+        <h2 class="text-2xl font-extrabold text-slate-900 mb-3">
+          1. Katet og hypotenus – hvordan ser du forskjell?
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base mb-5 max-w-3xl">
+          Pytagoras' læresetning gjelder <strong>kun for rettvinklede trekanter</strong> (trekanter som har én vinkel på <span class="font-mono font-bold">90°</span>).
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+          <div class="space-y-3">
+            <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200">
+              <h3 class="font-bold text-blue-900 text-base">Katetene (de to korte sidene)</h3>
+              <p class="text-sm text-blue-800 mt-1">
+                De to sidene som møtes i den rette vinkelen (<span class="font-mono">90°</span>). Vi kaller dem ofte <strong>a</strong> og <strong>b</strong>.
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200">
+              <h3 class="font-bold text-amber-900 text-base">Hypotenusen (den lengste siden)</h3>
+              <p class="text-sm text-amber-800 mt-1">
+                Siden som ligger <strong>rett overfor</strong> den rette vinkelen. Den er <em>alltid</em> den lengste siden i trekanten, og vi kaller den <strong>c</strong>.
+              </p>
+            </div>
+          </div>
+
+          <!-- Mini-øvelse: Klikk på hypotenusen på roterte trekanter -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 text-center">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Mini-test: Ikke la deg lure av rotasjonen!</p>
+            <p class="text-sm font-bold text-slate-900 mb-3">Klikk på linjen som er <span class="text-amber-600 underline">hypotenusen</span>:</p>
+            
+            <div class="flex justify-center">
+              <svg id="hyp-quiz-svg" class="w-64 h-48 cursor-pointer select-none" viewBox="0 0 240 180"></svg>
+            </div>
+
+            <div id="hyp-quiz-feedback" class="min-h-[28px] mt-2 text-sm font-semibold text-slate-600">
+              Tips: Finn først den rette vinkelen (90°), og se på siden rett overfor!
+            </div>
+
+            <button onclick="generateHypQuiz()" class="mt-3 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+              ↻ Roter trekanten på nytt
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Steg 2: De to regnemåtene side om side -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Tilfelle A: Finne hypotenus -->
+        <div class="bg-white rounded-2xl border-2 border-amber-200 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase">Tilfelle 1: Pluss (+)</span>
+              <span class="font-mono text-xs text-slate-400">c = √(a² + b²)</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900 mb-2">Når du skal finne HYPOTENUSEN</h3>
+            <p class="text-sm text-slate-600 mb-4">
+              Hypotenusen er den <strong>lengste</strong> siden. Derfor må vi <strong>legge sammen</strong> kvadratene av de to katetene.
+            </p>
+            
+            <div class="bg-slate-900 text-white rounded-xl p-4 font-mono text-sm space-y-1.5">
+              <div class="text-slate-400 text-xs">// Eksempel: Katetene er 6 cm og 8 cm</div>
+              <div>c² = a² + b²</div>
+              <div>c² = 6² + 8²</div>
+              <div>c² = 36 + 64</div>
+              <div>c² = 100</div>
+              <div class="text-amber-400 font-bold pt-1">c = √100 = 10 cm</div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+            <strong>Husk:</strong> Til slutt tar vi <em>kvadratroten</em> (√) for å gå fra areal (c²) tilbake til sidelengde (c).
+          </div>
+        </div>
+
+        <!-- Tilfelle B: Finne katet -->
+        <div class="bg-white rounded-2xl border-2 border-blue-200 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-extrabold uppercase">Tilfelle 2: Minus (−)</span>
+              <span class="font-mono text-xs text-slate-400">a = √(c² − b²)</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900 mb-2">Når du skal finne en KATET</h3>
+            <p class="text-sm text-slate-600 mb-4">
+              Kateten er en av de <strong>kortere</strong> sidene. Da tar vi det største kvadratet (hypotenusen) og <strong>trekker fra</strong> den kjente kateten.
+            </p>
+            
+            <div class="bg-slate-900 text-white rounded-xl p-4 font-mono text-sm space-y-1.5">
+              <div class="text-slate-400 text-xs">// Eksempel: Hypotenus er 13 cm, én katet er 5 cm</div>
+              <div>a² = c² − b²</div>
+              <div>a² = 13² − 5²</div>
+              <div>a² = 169 − 25</div>
+              <div>a² = 144</div>
+              <div class="text-blue-400 font-bold pt-1">a = √144 = 12 cm</div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+            <strong>Vanlig felle:</strong> Sjekk alltid at svaret ditt på en katet er <em>mindre</em> enn hypotenusen!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- FANE 4: INTERAKTIVE OPPGAVER (Trening med figur, hint og fasit)        -->
+    <!-- ===================================================================== -->
+    <section id="section-oppgaver" class="tab-section hidden fade-in space-y-6">
+      <!-- Filter og poengoversikt -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setTaskCategory('all')" id="cat-all" class="cat-btn bg-slate-900 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">
+            Alle oppgaver
+          </button>
+          <button onclick="setTaskCategory('hyp')" id="cat-hyp" class="cat-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+            Finn hypotenus (+)
+          </button>
+          <button onclick="setTaskCategory('kat')" id="cat-kat" class="cat-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+            Finn katet (−)
+          </button>
+          <button onclick="setTaskCategory('word')" id="cat-word" class="cat-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+            Tekstoppgaver
+          </button>
+          <button onclick="setTaskCategory('check')" id="cat-check" class="cat-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+            Rettvinklet?
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3 self-end md:self-auto">
+          <div class="bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700">
+            På rad: <span id="streak-count" class="text-orange-600 font-mono text-sm">0 🔥</span>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-800">
+            Løst: <span id="solved-count" class="font-mono text-sm">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Oppgavekort -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 shadow-sm">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <!-- Illustrasjon for oppgaven -->
+          <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center justify-center min-h-[260px]">
+            <svg id="task-svg" class="w-full max-w-[300px] h-auto" viewBox="0 0 300 240" aria-label="Oppgavefigur"></svg>
+          </div>
+
+          <!-- Oppgavetekst, svarfelt og tilbakemelding -->
+          <div class="lg:col-span-7 space-y-5">
+            <div>
+              <span id="task-tag" class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider mb-2">
+                Finn hypotenus
+              </span>
+              <h3 id="task-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+                Laster oppgave...
+              </h3>
+              <p id="task-subtitle" class="text-sm text-slate-500 mt-1">
+                Avrund svaret til én desimal hvis det ikke blir et helt tall.
+              </p>
+            </div>
+
+            <!-- Svarområde for talloppgaver -->
+            <div id="numeric-input-area" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div class="relative flex-1 max-w-xs">
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  id="task-answer-input"
+                  placeholder="Skriv svaret ditt..."
+                  onkeydown="if(event.key === 'Enter') checkTaskAnswer()"
+                  class="w-full px-4 py-3.5 pr-14 rounded-xl border-2 border-slate-300 focus:border-slate-900 focus:outline-none font-mono text-lg font-bold text-slate-900"
+                />
+                <span id="task-unit" class="absolute right-4 top-1/2 -translate-y-1/2 font-mono font-bold text-slate-400 text-sm">
+                  cm
+                </span>
+              </div>
+              <button onclick="checkTaskAnswer()" class="px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-base shadow-sm transition">
+                Sjekk svar
+              </button>
+            </div>
+
+            <!-- Svarområde for Ja/Nei-oppgaver ("Er trekanten rettvinklet?") -->
+            <div id="boolean-input-area" class="hidden flex flex-wrap gap-3">
+              <button onclick="checkBooleanAnswer(true)" class="px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow-sm transition">
+                ✓ Ja, den er rettvinklet
+              </button>
+              <button onclick="checkBooleanAnswer(false)" class="px-6 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-base shadow-sm transition">
+                ✕ Nei, ikke rettvinklet
+              </button>
+            </div>
+
+            <!-- Tilbakemeldingsboks (erstatter alert()) -->
+            <div id="task-feedback" class="hidden rounded-2xl p-4 border text-sm leading-relaxed"></div>
+
+            <!-- Hint- og neste-knapper -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <button onclick="showNextHint()" id="hint-btn" class="px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-sm transition">
+                💡 Gi meg et hint
+              </button>
+              <button onclick="loadNewTask()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-sm transition">
+                Neste oppgave →
+              </button>
+            </div>
+
+            <!-- Steg-for-steg hint-boks -->
+            <div id="task-hints-box" class="hidden bg-slate-900 text-white rounded-2xl p-4 font-mono text-xs sm:text-sm space-y-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bunntekst -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
+    Laget for matematikk på 9. trinn • Utforsk sammenhengen <span class="font-mono font-semibold text-slate-700">a² + b² = c²</span>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT: Logikk for interaktivitet, SVG-tegning og oppgaver        -->
+  <!-- ===================================================================== -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. NAVIGASJON MELLOM FANER
+    // -------------------------------------------------------------------------
+    function switchTab(tabName) {
+      // Skjul alle seksjoner
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      // Tilbakestill knappestiler
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('tab-active');
+        btn.classList.add('bg-slate-100', 'text-slate-700');
+      });
+
+      // Vis valgt seksjon og marker aktiv knapp
+      document.getElementById(`section-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      activeBtn.classList.add('tab-active');
+      activeBtn.classList.remove('bg-slate-100', 'text-slate-700');
+
+      // Oppdater tegninger ved fane-bytte for å sikre skarp visning
+      if (tabName === 'utforsk') updateGridDiagram();
+      if (tabName === 'bevis') updateProofDiagram();
+      if (tabName === 'forklaring') generateHypQuiz();
+      if (tabName === 'oppgaver' && !currentTask) loadNewTask();
+    }
+
+    // Hjelpefunksjon for norsk tallformatering (komma i stedet for punktum)
+    function formatNo(num, decimals = 1) {
+      if (Number.isInteger(num)) return num.toString();
+      return num.toFixed(decimals).replace('.', ',');
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. FANE 1: UTFORSK RUTENETT (a² + b² = c²)
+    // -------------------------------------------------------------------------
+    function setGridValues(a, b) {
+      document.getElementById('slider-a').value = a;
+      document.getElementById('slider-b').value = b;
+      updateGridDiagram();
+    }
+
+    function updateGridDiagram() {
+      const a = parseInt(document.getElementById('slider-a').value, 10);
+      const b = parseInt(document.getElementById('slider-b').value, 10);
+      const showGrid = document.getElementById('toggle-grid-lines').checked;
+
+      const a2 = a * a;
+      const b2 = b * b;
+      const c2 = a2 + b2;
+      const c = Math.sqrt(c2);
+
+      // Oppdater tekstverdier
+      document.getElementById('val-a').textContent = `${a} cm`;
+      document.getElementById('val-b').textContent = `${b} cm`;
+      document.getElementById('area-a').textContent = a2;
+      document.getElementById('area-b').textContent = b2;
+      document.getElementById('area-c').textContent = c2;
+      document.getElementById('sum-ab').textContent = `${a2} + ${b2} = ${c2}`;
+      document.getElementById('len-c').textContent = Number.isInteger(c)
+        ? `√${c2} = ${c} cm`
+        : `√${c2} ≈ ${formatNo(c, 2)} cm`;
+
+      // Tegn SVG
+      const svg = document.getElementById('grid-svg');
+      const pad = 1.6;
+      const minX = -a - pad;
+      const minY = -(a + b) - pad;
+      const width = 2 * a + b + 2 * pad;
+      const height = a + 2 * b + 2 * pad;
+      svg.setAttribute('viewBox', `${minX} ${minY} ${width} ${height}`);
+
+      // Vinkel på hypotenus i grader (fra A=(0,-a) til B=(b,0))
+      const angleDeg = (Math.atan2(a, b) * 180) / Math.PI;
+      const strokeW = Math.max(width, height) * 0.0055;
+      const gridStrokeW = strokeW * 0.55;
+
+      // Bygg rutenettlinjer for a²
+      let gridA = '';
+      if (showGrid) {
+        for (let i = 1; i < a; i++) {
+          gridA += `<line x1="${-i}" y1="${-a}" x2="${-i}" y2="0" stroke="#93c5fd" stroke-width="${gridStrokeW}" />`;
+          gridA += `<line x1="${-a}" y1="${-i}" x2="0" y2="${-i}" stroke="#93c5fd" stroke-width="${gridStrokeW}" />`;
+        }
+      }
+
+      // Bygg rutenettlinjer for b²
+      let gridB = '';
+      if (showGrid) {
+        for (let i = 1; i < b; i++) {
+          gridB += `<line x1="${i}" y1="0" x2="${i}" y2="${b}" stroke="#6ee7b7" stroke-width="${gridStrokeW}" />`;
+          gridB += `<line x1="0" y1="${i}" x2="${b}" y2="${i}" stroke="#6ee7b7" stroke-width="${gridStrokeW}" />`;
+        }
+      }
+
+      // Bygg rutenettlinjer for c² (rotert lokalt koordinatsystem med origo i (0, -a))
+      let gridC = '';
+      if (showGrid) {
+        const limit = Math.ceil(c);
+        for (let i = 1; i < limit; i++) {
+          if (i < c) {
+            gridC += `<line x1="${i}" y1="${-c}" x2="${i}" y2="0" stroke="#fcd34d" stroke-width="${gridStrokeW}" />`;
+            gridC += `<line x1="0" y1="${-i}" x2="${c}" y2="${-i}" stroke="#fcd34d" stroke-width="${gridStrokeW}" />`;
+          }
+        }
+      }
+
+      const fontSize = Math.max(width, height) * 0.042;
+      const rightAngleSize = Math.min(a, b) * 0.22;
+
+      svg.innerHTML = `
+        <!-- Kvadrat på katet a (blå) -->
+        <rect x="${-a}" y="${-a}" width="${a}" height="${a}" fill="#dbeafe" stroke="#2563eb" stroke-width="${strokeW}" />
+        ${gridA}
+        <text x="${-a / 2}" y="${-a / 2}" font-size="${fontSize}" font-family="JetBrains Mono" font-weight="700" fill="#1e40af" text-anchor="middle" dominant-baseline="central">
+          a²=${a2}
+        </text>
+
+        <!-- Kvadrat på katet b (grønn) -->
+        <rect x="0" y="0" width="${b}" height="${b}" fill="#d1fae5" stroke="#059669" stroke-width="${strokeW}" />
+        ${gridB}
+        <text x="${b / 2}" y="${b / 2}" font-size="${fontSize}" font-family="JetBrains Mono" font-weight="700" fill="#065f46" text-anchor="middle" dominant-baseline="central">
+          b²=${b2}
+        </text>
+
+        <!-- Kvadrat på hypotenus c (oransje) -->
+        <g transform="translate(0, ${-a}) rotate(${angleDeg})">
+          <rect x="0" y="${-c}" width="${c}" height="${c}" fill="#fef3c7" stroke="#d97706" stroke-width="${strokeW}" />
+          ${gridC}
+          <text x="${c / 2}" y="${-c / 2}" font-size="${fontSize}" font-family="JetBrains Mono" font-weight="700" fill="#92400e" text-anchor="middle" dominant-baseline="central" transform="rotate(${-angleDeg}, ${c / 2}, ${-c / 2})">
+            c²=${c2}
+          </text>
+        </g>
+
+        <!-- Selve den rettvinklede trekanten -->
+        <polygon points="0,0 0,${-a} ${b},0" fill="#ffffff" stroke="#0f172a" stroke-width="${strokeW * 1.4}" stroke-linejoin="round" />
+
+        <!-- 90-graders vinkelmarkør -->
+        <polyline points="0,${-rightAngleSize} ${rightAngleSize},${-rightAngleSize} ${rightAngleSize},0" fill="none" stroke="#0f172a" stroke-width="${strokeW}" />
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. FANE 2: VISUELT PUSLESPILL (Perigals disseksjon)
+    // -------------------------------------------------------------------------
+    let proofAnimFrame = null;
+
+    function animateProof(targetPercent) {
+      if (proofAnimFrame) cancelAnimationFrame(proofAnimFrame);
+      const slider = document.getElementById('proof-progress');
+      const start = parseFloat(slider.value);
+      const duration = 900; // ms
+      const startTime = performance.now();
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const rawT = Math.min(1, elapsed / duration);
+        // Smooth easeInOutCubic
+        const easeT = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+        const current = start + (targetPercent - start) * easeT;
+        slider.value = current;
+        updateProofDiagram();
+        if (rawT < 1) {
+          proofAnimFrame = requestAnimationFrame(step);
+        }
+      }
+      proofAnimFrame = requestAnimationFrame(step);
+    }
+
+    function updateProofDiagram() {
+      let rawA = parseFloat(document.getElementById('proof-a').value);
+      let rawB = parseFloat(document.getElementById('proof-b').value);
+      const progress = parseFloat(document.getElementById('proof-progress').value);
+      const t = progress / 100;
+
+      document.getElementById('proof-val-a').textContent = formatNo(rawA, 1);
+      document.getElementById('proof-val-b').textContent = formatNo(rawB, 1);
+      document.getElementById('proof-percent').textContent = `${Math.round(progress)} %`;
+
+      // Sikre at a <= b for Perigals disseksjon (bytt visuelt hvis rawA > rawB)
+      const swapped = rawA > rawB;
+      const a = swapped ? rawB : rawA;
+      const b = swapped ? rawA : rawB;
+
+      const svg = document.getElementById('proof-svg');
+      const pad = 1.2;
+      const minX = -a - pad;
+      const minY = -(a + b) - pad;
+      const width = 2 * a + b + 2 * pad;
+      const height = a + 2 * b + 2 * pad;
+      svg.setAttribute('viewBox', `${minX} ${minY} ${width} ${height}`);
+
+      const strokeW = Math.max(width, height) * 0.005;
+
+      // Sentrum i b²-kvadratet [0, b] x [0, b]
+      const obX = b / 2;
+      const obY = b / 2;
+
+      // Skjæringspunkter på kantene av b²
+      const pTop = `${b / 2 + a / 2},0`;
+      const pBot = `${b / 2 - a / 2},${b}`;
+      const pLeft = `0,${b / 2 - a / 2}`;
+      const pRight = `${b},${b / 2 + a / 2}`;
+      const pCenter = `${obX},${obY}`;
+
+      // De 4 brikkene i b² og deres eksakte translasjonsvektorer til c²
+      // 1. Topp-venstre -> Hjørne B=(b,0)
+      const dxTL = b / 2, dyTL = -b / 2;
+      // 2. Topp-høyre -> Hjørne A=(0,-a)
+      const dxTR = -b / 2, dyTR = -a - b / 2;
+      // 3. Bunn-høyre -> Hjørne D=(a, -a-b)
+      const dxBR = a - b / 2, dyBR = -a - 1.5 * b;
+      // 4. Bunn-venstre -> Hjørne C=(a+b, -b)
+      const dxBL = a + b / 2, dyBL = -1.5 * b;
+      // 5. Hele a²-kvadratet -> Midten av c²
+      const dxA = a + b / 2, dyA = -b / 2;
+
+      const colorSmall = swapped ? '#10b981' : '#3b82f6';
+      const colorSmallFill = swapped ? '#a7f3d0' : '#bfdbfe';
+      const colorLarge = swapped ? '#3b82f6' : '#10b981';
+      const colorLargeFill = swapped ? '#93c5fd' : '#6ee7b7';
+
+      const rightAngleSize = Math.min(a, b) * 0.2;
+
+      svg.innerHTML = `
+        <!-- Tomme omriss der brikkene starter -->
+        <rect x="${-a}" y="${-a}" width="${a}" height="${a}" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="${strokeW}" stroke-dasharray="${strokeW * 2}" />
+        <rect x="0" y="0" width="${b}" height="${b}" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="${strokeW}" stroke-dasharray="${strokeW * 2}" />
+
+        <!-- Mål-kvadratet c² (oransje ramme) -->
+        <polygon points="0,${-a} ${b},0 ${a + b},${-b} ${a},${-a - b}" fill="#fef3c7" stroke="#d97706" stroke-width="${strokeW * 1.4}" />
+
+        <!-- Brikke 1: Topp-venstre -->
+        <g transform="translate(${t * dxTL}, ${t * dyTL})">
+          <polygon points="${pCenter} ${pTop} 0,0 ${pLeft}" fill="${colorLargeFill}" stroke="${colorLarge}" stroke-width="${strokeW}" stroke-linejoin="round" />
+        </g>
+
+        <!-- Brikke 2: Topp-høyre -->
+        <g transform="translate(${t * dxTR}, ${t * dyTR})">
+          <polygon points="${pCenter} ${pRight} ${b},0 ${pTop}" fill="${colorLargeFill}" stroke="${colorLarge}" stroke-width="${strokeW}" stroke-linejoin="round" />
+        </g>
+
+        <!-- Brikke 3: Bunn-høyre -->
+        <g transform="translate(${t * dxBR}, ${t * dyBR})">
+          <polygon points="${pCenter} ${pBot} ${b},${b} ${pRight}" fill="${colorLargeFill}" stroke="${colorLarge}" stroke-width="${strokeW}" stroke-linejoin="round" />
+        </g>
+
+        <!-- Brikke 4: Bunn-venstre -->
+        <g transform="translate(${t * dxBL}, ${t * dyBL})">
+          <polygon points="${pCenter} ${pLeft} 0,${b} ${pBot}" fill="${colorLargeFill}" stroke="${colorLarge}" stroke-width="${strokeW}" stroke-linejoin="round" />
+        </g>
+
+        <!-- Brikke 5: Hele det minste katet-kvadratet -->
+        <g transform="translate(${t * dxA}, ${t * dyA})">
+          <rect x="${-a}" y="${-a}" width="${a}" height="${a}" fill="${colorSmallFill}" stroke="${colorSmall}" stroke-width="${strokeW}" />
+        </g>
+
+        <!-- Selve trekanten i midten -->
+        <polygon points="0,0 0,${-a} ${b},0" fill="#ffffff" stroke="#0f172a" stroke-width="${strokeW * 1.5}" stroke-linejoin="round" />
+        <polyline points="0,${-rightAngleSize} ${rightAngleSize},${-rightAngleSize} ${rightAngleSize},0" fill="none" stroke="#0f172a" stroke-width="${strokeW}" />
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. FANE 3: MINI-QUIZ FOR Å FINNE HYPOTENUS PÅ ROTERTE TREKANTER
+    // -------------------------------------------------------------------------
+    function generateHypQuiz() {
+      const svg = document.getElementById('hyp-quiz-svg');
+      const feedback = document.getElementById('hyp-quiz-feedback');
+      feedback.textContent = 'Tips: Finn først den rette vinkelen (90°), og se på siden rett overfor!';
+      feedback.className = 'min-h-[28px] mt-2 text-sm font-semibold text-slate-600';
+
+      // Tilfeldig rotasjon mellom 25 og 335 grader
+      const angle = Math.floor(Math.random() * 310) + 25;
+      // Trekant i lokalt koordinatsystem rundt (0,0)
+      const ax = -45, ay = -35; // Topp-venstre
+      const cx = -45, cy = 35;  // Rett vinkel i bunn-venstre
+      const bx = 55,  by = 35;  // Bunn-høyre
+
+      svg.innerHTML = `
+        <g transform="translate(120, 90) rotate(${angle})">
+          <!-- Trekantens flate -->
+          <polygon points="${ax},${ay} ${cx},${cy} ${bx},${by}" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" />
+
+          <!-- 90-graders markør -->
+          <polyline points="${cx},${cy - 14} ${cx + 14},${cy - 14} ${cx + 14},${cy}" fill="none" stroke="#0f172a" stroke-width="2.5" />
+
+          <!-- Katet 1 (klikkbar med bred usynlig treffflate) -->
+          <g class="cursor-pointer group" onclick="handleHypChoice(false, 'Dette er en katet – den ligger inntil 90°-vinkelen.')">
+            <line x1="${ax}" y1="${ay}" x2="${cx}" y2="${cy}" stroke="transparent" stroke-width="20" />
+            <line x1="${ax}" y1="${ay}" x2="${cx}" y2="${cy}" stroke="#334155" stroke-width="4.5" stroke-linecap="round" class="group-hover:stroke-blue-600 transition" />
+          </g>
+
+          <!-- Katet 2 -->
+          <g class="cursor-pointer group" onclick="handleHypChoice(false, 'Dette er også en katet – den møter den rette vinkelen.')">
+            <line x1="${cx}" y1="${cy}" x2="${bx}" y2="${by}" stroke="transparent" stroke-width="20" />
+            <line x1="${cx}" y1="${cy}" x2="${bx}" y2="${by}" stroke="#334155" stroke-width="4.5" stroke-linecap="round" class="group-hover:stroke-blue-600 transition" />
+          </g>
+
+          <!-- Hypotenus -->
+          <g class="cursor-pointer group" onclick="handleHypChoice(true, 'Helt riktig! Den ligger rett overfor 90°-vinkelen og er alltid lengst.')">
+            <line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="transparent" stroke-width="22" />
+            <line id="hyp-quiz-correct-line" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#334155" stroke-width="4.5" stroke-linecap="round" class="group-hover:stroke-amber-500 transition" />
+          </g>
+        </g>
+      `;
+    }
+
+    function handleHypChoice(isCorrect, message) {
+      const feedback = document.getElementById('hyp-quiz-feedback');
+      const correctLine = document.getElementById('hyp-quiz-correct-line');
+      if (isCorrect) {
+        feedback.textContent = `✓ ${message}`;
+        feedback.className = 'min-h-[28px] mt-2 text-sm font-bold text-emerald-700';
+        if (correctLine) {
+          correctLine.setAttribute('stroke', '#d97706');
+          correctLine.setAttribute('stroke-width', '6.5');
+        }
+      } else {
+        feedback.textContent = `✕ ${message}`;
+        feedback.className = 'min-h-[28px] mt-2 text-sm font-bold text-rose-600';
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. FANE 4: OPPGAVEGENERATOR & TILBAKEMELDING
+    // -------------------------------------------------------------------------
+    let currentCategory = 'all';
+    let currentTask = null;
+    let hintIndex = 0;
+    let solvedCount = 0;
+    let streakCount = 0;
+    let taskAlreadySolved = false;
+
+    function setTaskCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.classList.remove('bg-slate-900', 'text-white');
+        btn.classList.add('bg-slate-100', 'text-slate-700');
+      });
+      const active = document.getElementById(`cat-${cat}`);
+      active.classList.add('bg-slate-900', 'text-white');
+      active.classList.remove('bg-slate-100', 'text-slate-700');
+      loadNewTask();
+    }
+
+    function buildGeometryTask(type) {
+      // Heltallstripler + varierte desimaltall
+      const triples = [
+        [3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [7, 24, 25]
+      ];
+      const useTriple = Math.random() < 0.45;
+      let a, b, c;
+
+      if (useTriple) {
+        const pick = triples[Math.floor(Math.random() * triples.length)];
+        [a, b, c] = pick;
+      } else {
+        a = Math.floor(Math.random() * 9) + 3;  // 3..11
+        b = Math.floor(Math.random() * 10) + 4; // 4..13
+        c = Math.sqrt(a * a + b * b);
+      }
+
+      const unit = Math.random() < 0.5 ? 'cm' : 'm';
+      const rot = [0, 90, 180, 270][Math.floor(Math.random() * 4)];
+
+      if (type === 'hyp') {
+        const ans = Number(c.toFixed(1));
+        return {
+          type: 'numeric',
+          tag: 'Finn hypotenus (+)',
+          tagColor: 'bg-amber-100 text-amber-800',
+          title: `Finn lengden på den ukjente siden x i den rettvinklede trekanten.`,
+          subtitle: Number.isInteger(c)
+            ? 'Svaret blir et helt tall.'
+            : 'Avrund svaret til én desimal.',
+          answer: ans,
+          unit: unit,
+          hints: [
+            `Steg 1: Vi skal finne hypotenusen (den lengste siden rett overfor 90°). Da bruker vi pluss: x² = a² + b².`,
+            `Steg 2: Sett inn tallene: x² = ${a}² + ${b}² = ${a * a} + ${b * b} = ${a * a + b * b}.`,
+            `Steg 3: Ta kvadratroten: x = √${a * a + b * b} ≈ ${formatNo(ans, 1)} ${unit}.`
+          ],
+          svg: renderTriangleSVG({
+            labelA: `${a} ${unit}`,
+            labelB: `${b} ${unit}`,
+            labelC: `x`,
+            highlight: 'c',
+            rotation: rot
+          })
+        };
+      } else {
+        // Finn katet (ukjent side er a)
+        const cDisplay = Number.isInteger(c) ? c : Number(c.toFixed(1));
+        const realA = Number.isInteger(c) ? a : Math.sqrt(Math.max(1, cDisplay * cDisplay - b * b));
+        const ans = Number(realA.toFixed(1));
+        const cSq = Number((cDisplay * cDisplay).toFixed(2));
+        const diff = Number((cSq - b * b).toFixed(2));
+
+        return {
+          type: 'numeric',
+          tag: 'Finn katet (−)',
+          tagColor: 'bg-blue-100 text-blue-800',
+          title: `Hypotenusen er ${formatNo(cDisplay, 1)} ${unit} og én katet er ${b} ${unit}. Finn kateten x.`,
+          subtitle: Number.isInteger(ans)
+            ? 'Svaret blir et helt tall.'
+            : 'Avrund svaret til én desimal.',
+          answer: ans,
+          unit: unit,
+          hints: [
+            `Steg 1: Vi skal finne en katet (en kort side). Da tar vi hypotenusen i andre MINUS den kjente kateten i andre: x² = c² − b².`,
+            `Steg 2: Sett inn tallene: x² = ${formatNo(cDisplay, 1)}² − ${b}² = ${formatNo(cSq, 2)} − ${b * b} = ${formatNo(diff, 2)}.`,
+            `Steg 3: Ta kvadratroten: x = √${formatNo(diff, 2)} ≈ ${formatNo(ans, 1)} ${unit}.`
+          ],
+          svg: renderTriangleSVG({
+            labelA: `x`,
+            labelB: `${b} ${unit}`,
+            labelC: `${formatNo(cDisplay, 1)} ${unit}`,
+            highlight: 'a',
+            rotation: rot
+          })
+        };
+      }
+    }
+
+    function buildWordTask() {
+      const scenarios = [
+        () => {
+          // Stige mot vegg
+          const ladder = 5.0;
+          const base = 1.4;
+          const height = 4.8;
+          return {
+            type: 'numeric',
+            tag: 'Praktisk oppgave • Stige',
+            tagColor: 'bg-purple-100 text-purple-800',
+            title: `En stige på ${formatNo(ladder, 1)} m står lent mot en loddrett husvegg. Foten av stigen står ${formatNo(base, 1)} m ut fra veggen. Hvor høyt opp på veggen når stigen?`,
+            subtitle: 'Tenk over hvilken side som er hypotenusen (stigen!).',
+            answer: height,
+            unit: 'm',
+            hints: [
+              `Steg 1: Stigen (${formatNo(ladder, 1)} m) er hypotenusen. Høyden på veggen er en katet, så vi må bruke minus: h² = 5,0² − 1,4².`,
+              `Steg 2: Regn ut kvadratene: h² = 25 − 1,96 = 23,04.`,
+              `Steg 3: Ta kvadratroten: h = √23,04 = 4,8 m.`
+            ],
+            svg: `
+              <!-- Husvegg og bakke -->
+              <rect x="45" y="25" width="22" height="175" fill="#cbd5e1" stroke="#64748b" stroke-width="2" />
+              <line x1="25" y1="200" x2="270" y2="200" stroke="#475569" stroke-width="3" />
+              <polyline points="67,184 83,184 83,200" fill="none" stroke="#0f172a" stroke-width="2" />
+              <!-- Stige -->
+              <line x1="67" y1="45" x2="185" y2="200" stroke="#d97706" stroke-width="6" stroke-linecap="round" />
+              <text x="148" y="115" font-family="JetBrains Mono" font-weight="700" font-size="14" fill="#b45309">5,0 m</text>
+              <text x="125" y="222" font-family="JetBrains Mono" font-weight="700" font-size="14" fill="#059669" text-anchor="middle">1,4 m</text>
+              <text x="32" y="120" font-family="JetBrains Mono" font-weight="700" font-size="15" fill="#2563eb" text-anchor="end">h = ?</text>
+            `
+          };
+        },
+        () => {
+          // Snarvei over fotballbane
+          const len = 100;
+          const wid = 64;
+          const diag = Number(Math.sqrt(len * len + wid * wid).toFixed(1)); // 118.7
+          return {
+            type: 'numeric',
+            tag: 'Praktisk oppgave • Fotballbane',
+            tagColor: 'bg-purple-100 text-purple-800',
+            title: `En fotballbane er ${len} m lang og ${wid} m bred. Hvor langt løper treneren hvis hun løper diagonalt fra det ene hjørnet til det motsatte hjørnet?`,
+            subtitle: 'Avrund svaret til én desimal.',
+            answer: diag,
+            unit: 'm',
+            hints: [
+              `Steg 1: Diagonalen deler banen i to rettvinklede trekanter og er hypotenusen. Vi bruker pluss: d² = 100² + 64².`,
+              `Steg 2: Regn ut: d² = 10 000 + 4096 = 14 096.`,
+              `Steg 3: Ta kvadratroten: d = √14 096 ≈ 118,7 m.`
+            ],
+            svg: `
+              <rect x="40" y="45" width="220" height="140" rx="4" fill="#d1fae5" stroke="#059669" stroke-width="3" />
+              <line x1="150" y1="45" x2="150" y2="185" stroke="#6ee7b7" stroke-width="2" />
+              <circle cx="150" cy="115" r="22" fill="none" stroke="#6ee7b7" stroke-width="2" />
+              <polyline points="40,170 55,170 55,185" fill="none" stroke="#0f172a" stroke-width="2" />
+              <line x1="40" y1="185" x2="260" y2="45" stroke="#d97706" stroke-width="4" stroke-dasharray="7 5" />
+              <text x="150" y="207" font-family="JetBrains Mono" font-weight="700" font-size="14" fill="#065f46" text-anchor="middle">100 m</text>
+              <text x="268" y="120" font-family="JetBrains Mono" font-weight="700" font-size="14" fill="#065f46">64 m</text>
+              <text x="145" y="105" font-family="JetBrains Mono" font-weight="700" font-size="15" fill="#b45309" text-anchor="middle" transform="rotate(-32, 145, 105)">d = ?</text>
+            `
+          };
+        },
+        () => {
+          // TV-skjerm diagonal
+          const w = 120;
+          const h = 68;
+          const d = Math.round(Math.sqrt(w * w + h * h)); // 138
+          return {
+            type: 'numeric',
+            tag: 'Praktisk oppgave • TV-skjerm',
+            tagColor: 'bg-purple-100 text-purple-800',
+            title: `En TV-skjerm er ${w} cm bred og ${h} cm høy. Hvor lang er diagonalen på skjermen?`,
+            subtitle: 'Avrund svaret til nærmeste hele centimeter.',
+            answer: d,
+            unit: 'cm',
+            hints: [
+              `Steg 1: Diagonalen er hypotenusen i trekanten. Vi bruker pluss: d² = 120² + 68².`,
+              `Steg 2: Regn ut: d² = 14 400 + 4624 = 19 024.`,
+              `Steg 3: Ta kvadratroten: d = √19 024 ≈ 137,9 cm, som rundes av til 138 cm.`
+            ],
+            svg: `
+              <rect x="45" y="45" width="210" height="125" rx="8" fill="#1e293b" stroke="#0f172a" stroke-width="4" />
+              <rect x="130" y="170" width="40" height="16" fill="#64748b" />
+              <rect x="105" y="186" width="90" height="8" rx="4" fill="#475569" />
+              <line x1="52" y1="163" x2="248" y2="52" stroke="#f59e0b" stroke-width="3.5" stroke-dasharray="6 4" />
+              <text x="150" y="34" font-family="JetBrains Mono" font-weight="700" font-size="14" fill="#2563eb" text-anchor="middle">120 cm</text>
+              <text x="263" y="112" font-family="JetBrains Mono" font-weight="700" font-size="14" fill="#059669">68 cm</text>
+              <text x="150" y="102" font-family="JetBrains Mono" font-weight="700" font-size="15" fill="#fbbf24" text-anchor="middle" transform="rotate(-29, 150, 102)">d = ?</text>
+            `
+          };
+        },
+        () => {
+          // Teltsnor / Bardun
+          const pole = 1.8;
+          const dist = 2.4;
+          const rope = 3.0;
+          return {
+            type: 'numeric',
+            tag: 'Praktisk oppgave • Teltsnor',
+            tagColor: 'bg-purple-100 text-purple-800',
+            title: `En loddrett teltstang er ${formatNo(pole, 1)} m høy. En bardun festes i toppen av stanga og plugges i bakken ${formatNo(dist, 1)} m bort fra foten av stanga. Hvor lang er bardunen?`,
+            subtitle: 'Skriv svaret med én desimal.',
+            answer: rope,
+            unit: 'm',
+            hints: [
+              `Steg 1: Bardunen danner skråsiden (hypotenusen). Vi bruker pluss: b² = 1,8² + 2,4².`,
+              `Steg 2: Regn ut: b² = 3,24 + 5,76 = 9,00.`,
+              `Steg 3: Ta kvadratroten: b = √9 = 3,0 m.`
+            ],
+            svg: `
+              <line x1="25" y1="190" x2="275" y2="190" stroke="#475569" stroke-width="3" />
+              <line x1="90" y1="65" x2="90" y2="190" stroke="#2563eb" stroke-width="5" stroke-linecap="round" />
+              <polyline points="90,174 106,174 106,190" fill="none" stroke="#0f172a" stroke-width="2" />
+              <line x1="90" y1="65" x2="235" y2="190" stroke="#d97706" stroke-width="4" />
+              <circle cx="235" cy="190" r="5" fill="#0f172a" />
+              <text x="80" y="132" font-family="JetBrains Mono" font-weight="700" font-size="14" fill="#2563eb" text-anchor="end">1,8 m</text>
+              <text x="162" y="212" font-family="JetBrains Mono" font-weight="700" font-size="14" fill="#059669" text-anchor="middle">2,4 m</text>
+              <text x="175" y="118" font-family="JetBrains Mono" font-weight="700" font-size="15" fill="#b45309">b = ?</text>
+            `
+          };
+        }
+      ];
+
+      const chosen = scenarios[Math.floor(Math.random() * scenarios.length)];
+      return chosen();
+    }
+
+    function buildCheckTask() {
+      const candidates = [
+        { a: 6, b: 8, c: 10, isRight: true },
+        { a: 5, b: 7, c: 9, isRight: false },
+        { a: 9, b: 12, c: 15, isRight: true },
+        { a: 7, b: 10, c: 12, isRight: false },
+        { a: 8, b: 15, c: 17, isRight: true },
+        { a: 4, b: 6, c: 8, isRight: false },
+        { a: 5, b: 12, c: 13, isRight: true },
+        { a: 6, b: 9, c: 11, isRight: false }
+      ];
+      const item = candidates[Math.floor(Math.random() * candidates.length)];
+      const sumSq = item.a * item.a + item.b * item.b;
+      const cSq = item.c * item.c;
+
+      return {
+        type: 'boolean',
+        tag: 'Sjekk om trekanten er rettvinklet',
+        tagColor: 'bg-emerald-100 text-emerald-800',
+        title: `En trekant har sidene ${item.a} cm, ${item.b} cm og ${item.c} cm. Er denne trekanten rettvinklet?`,
+        subtitle: `Test om a² + b² blir lik den lengste siden i andre (c²).`,
+        isRight: item.isRight,
+        explanation: item.isRight
+          ? `Ja! Fordi ${item.a}² + ${item.b}² = ${item.a * item.a} + ${item.b * item.b} = ${sumSq}, og ${item.c}² = ${cSq}. Sidene stemmer med Pytagoras!`
+          : `Nei! Fordi ${item.a}² + ${item.b}² = ${item.a * item.a} + ${item.b * item.b} = ${sumSq}, mens ${item.c}² = ${cSq}. Siden ${sumSq} ≠ ${cSq}, er vinkelen ikke 90°.`,
+        hints: [
+          `Steg 1: Den lengste siden (${item.c} cm) må være hypotenus hvis trekanten er rettvinklet.`,
+          `Steg 2: Regn ut ${item.a}² + ${item.b}² = ${item.a * item.a} + ${item.b * item.b} = ${sumSq}.`,
+          `Steg 3: Sammenlign med ${item.c}² = ${cSq}. Er de like?`
+        ],
+        svg: renderTriangleSVG({
+          labelA: `${item.a} cm`,
+          labelB: `${item.b} cm`,
+          labelC: `${item.c} cm`,
+          hideRightAngle: true,
+          rotation: 0
+        })
+      };
+    }
+
+    function renderTriangleSVG({ labelA, labelB, labelC, highlight = '', hideRightAngle = false, rotation = 0 }) {
+      const colA = highlight === 'a' ? '#2563eb' : '#334155';
+      const colB = highlight === 'b' ? '#059669' : '#334155';
+      const colC = highlight === 'c' ? '#d97706' : '#334155';
+
+      // Tegn i et sentrert koordinatsystem rundt (150, 120)
+      const cx = -50, cy = 40;
+      const ax = -50, ay = -40;
+      const bx = 55,  by = 40;
+
+      // Beregn roterte hjørnepunkter slik at tekst alltid plasseres på utsiden av trekanten
+      const rad = (rotation * Math.PI) / 180;
+      const rotPt = (x, y) => ({
+        x: x * Math.cos(rad) - y * Math.sin(rad),
+        y: x * Math.sin(rad) + y * Math.cos(rad)
+      });
+
+      const pA = rotPt(ax, ay);
+      const pB = rotPt(bx, by);
+      const pC = rotPt(cx, cy);
+      const centX = (pA.x + pB.x + pC.x) / 3;
+      const centY = (pA.y + pB.y + pC.y) / 3;
+
+      // Hjelpefunksjon som plasserer en side-etikett langs utover-normalen til kanten
+      const placeEdgeLabel = (p1, p2, text, color) => {
+        const mx = (p1.x + p2.x) / 2;
+        const my = (p1.y + p2.y) / 2;
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy) || 1;
+
+        // Enhetsnormal vinkelrett på kanten, vendt bort fra trekantens sentrum
+        let nx = -dy / len;
+        let ny = dx / len;
+        if (nx * (mx - centX) + ny * (my - centY) < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+
+        // Velg tekstjustering basert på hvilken vei normalen peker, slik at teksten vokser bort fra trekanten
+        let anchor = 'middle';
+        let offset = 18;
+        if (nx > 0.35) {
+          anchor = 'start';
+          offset = 14;
+        } else if (nx < -0.35) {
+          anchor = 'end';
+          offset = 14;
+        }
+
+        const lx = (mx + nx * offset).toFixed(1);
+        const ly = (my + ny * offset).toFixed(1);
+
+        return `
+          <text x="${lx}" y="${ly}" font-family="JetBrains Mono" font-weight="700" font-size="14" fill="${color}" text-anchor="${anchor}" dominant-baseline="central">
+            ${text}
+          </text>
+        `;
+      };
+
+      return `
+        <g transform="translate(150, 120)">
+          <g transform="rotate(${rotation})">
+            <polygon points="${ax},${ay} ${cx},${cy} ${bx},${by}" fill="#ffffff" stroke="#0f172a" stroke-width="3" stroke-linejoin="round" />
+            ${hideRightAngle ? '' : `<polyline points="${cx},${cy - 16} ${cx + 16},${cy - 16} ${cx + 16},${cy}" fill="none" stroke="#0f172a" stroke-width="2.5" />`}
+          </g>
+          ${placeEdgeLabel(pA, pC, labelA, colA)}
+          ${placeEdgeLabel(pC, pB, labelB, colB)}
+          ${placeEdgeLabel(pA, pB, labelC, colC)}
+        </g>
+      `;
+    }
+
+    function loadNewTask() {
+      hintIndex = 0;
+      taskAlreadySolved = false;
+
+      // Tilbakestill UI
+      const feedback = document.getElementById('task-feedback');
+      feedback.classList.add('hidden');
+      const hintsBox = document.getElementById('task-hints-box');
+      hintsBox.classList.add('hidden');
+      hintsBox.innerHTML = '';
+      document.getElementById('hint-btn').disabled = false;
+      document.getElementById('hint-btn').classList.remove('opacity-50');
+
+      const inputEl = document.getElementById('task-answer-input');
+      inputEl.value = '';
+
+      // Velg oppgavetype basert på kategori
+      let chosenType = currentCategory;
+      if (chosenType === 'all') {
+        const pool = ['hyp', 'kat', 'word', 'check'];
+        chosenType = pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      if (chosenType === 'hyp') currentTask = buildGeometryTask('hyp');
+      else if (chosenType === 'kat') currentTask = buildGeometryTask('kat');
+      else if (chosenType === 'word') currentTask = buildWordTask();
+      else currentTask = buildCheckTask();
+
+      // Fyll inn i DOM
+      const tagEl = document.getElementById('task-tag');
+      tagEl.textContent = currentTask.tag;
+      tagEl.className = `inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 ${currentTask.tagColor}`;
+
+      document.getElementById('task-title').textContent = currentTask.title;
+      document.getElementById('task-subtitle').textContent = currentTask.subtitle;
+      document.getElementById('task-svg').innerHTML = currentTask.svg;
+
+      if (currentTask.type === 'numeric') {
+        document.getElementById('numeric-input-area').classList.remove('hidden');
+        document.getElementById('boolean-input-area').classList.add('hidden');
+        document.getElementById('task-unit').textContent = currentTask.unit;
+        setTimeout(() => inputEl.focus(), 50);
+      } else {
+        document.getElementById('numeric-input-area').classList.add('hidden');
+        document.getElementById('boolean-input-area').classList.remove('hidden');
+      }
+    }
+
+    function showNextHint() {
+      if (!currentTask || hintIndex >= currentTask.hints.length) return;
+      const hintsBox = document.getElementById('task-hints-box');
+      hintsBox.classList.remove('hidden');
+
+      const line = document.createElement('div');
+      line.className = 'fade-in';
+      line.textContent = currentTask.hints[hintIndex];
+      hintsBox.appendChild(line);
+
+      hintIndex++;
+      if (hintIndex >= currentTask.hints.length) {
+        const btn = document.getElementById('hint-btn');
+        btn.disabled = true;
+        btn.classList.add('opacity-50');
+      }
+    }
+
+    function registerSuccess(message) {
+      const feedback = document.getElementById('task-feedback');
+      feedback.classList.remove('hidden');
+      feedback.className = 'rounded-2xl p-4 border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm leading-relaxed fade-in';
+      feedback.innerHTML = `<strong class="text-emerald-700 text-base">🎉 Helt riktig!</strong><p class="mt-1">${message}</p>`;
+
+      if (!taskAlreadySolved) {
+        taskAlreadySolved = true;
+        solvedCount++;
+        streakCount++;
+        updateScoreUI();
+      }
+    }
+
+    function registerFailure(message) {
+      const feedback = document.getElementById('task-feedback');
+      feedback.classList.remove('hidden');
+      feedback.className = 'rounded-2xl p-4 border border-rose-300 bg-rose-50 text-rose-950 text-sm leading-relaxed fade-in';
+      feedback.innerHTML = `<strong class="text-rose-700 text-base">Ikke helt enda – prøv igjen!</strong><p class="mt-1">${message}</p>`;
+      streakCount = 0;
+      updateScoreUI();
+    }
+
+    function updateScoreUI() {
+      document.getElementById('solved-count').textContent = solvedCount;
+      document.getElementById('streak-count').textContent = `${streakCount} 🔥`;
+      document.getElementById('nav-badge').textContent = solvedCount;
+      document.getElementById('mobile-score').textContent = `${solvedCount} poeng`;
+    }
+
+    function checkTaskAnswer() {
+      if (!currentTask || currentTask.type !== 'numeric') return;
+      const rawInput = document.getElementById('task-answer-input').value.trim().replace(',', '.');
+      const userVal = parseFloat(rawInput);
+
+      if (isNaN(userVal)) {
+        registerFailure('Skriv inn et tall (for eksempel 8,5 eller 10) før du sjekker svaret.');
+        return;
+      }
+
+      // Tillat liten avrundingsmargin på ±0.15
+      const diff = Math.abs(userVal - currentTask.answer);
+      if (diff <= 0.15) {
+        registerSuccess(`Svaret er <strong>${formatNo(currentTask.answer, 1)} ${currentTask.unit}</strong>. Bra jobba!`);
+      } else {
+        let tip = 'Sjekk om du brukte pluss (+) for hypotenus eller minus (−) for katet.';
+        if (userVal > currentTask.answer * 2) {
+          tip = 'Husket du å ta <strong>kvadratroten (√)</strong> til slutt? Tallet ditt ser ut som arealet (x²)!';
+        }
+        registerFailure(`Du svarte ${formatNo(userVal, 1)} ${currentTask.unit}. ${tip}`);
+      }
+    }
+
+    function checkBooleanAnswer(userSaysRight) {
+      if (!currentTask || currentTask.type !== 'boolean') return;
+      if (userSaysRight === currentTask.isRight) {
+        registerSuccess(currentTask.explanation);
+      } else {
+        registerFailure(currentTask.explanation);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. OPPSTART VED SIDELASTING
+    // -------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      updateGridDiagram();
+      updateProofDiagram();
+      generateHypQuiz();
+      loadNewTask();
+    });
+  </script>
+</body>
+</html>
