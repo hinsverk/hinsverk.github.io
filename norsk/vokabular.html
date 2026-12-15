@@ -6,101 +6,169 @@
     <title>Vokabulær - Ordjakten</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
         body { font-family: 'Inter', sans-serif; }
         .word-dot { height: 10px; width: 10px; border-radius: 50%; display: inline-block; margin: 0 3px; background-color: #d1d5db; transition: all 0.2s ease; }
         .word-dot.active { background-color: #3b82f6; box-shadow: 0 0 8px #3b82f6; transform: scale(1.2); }
+        .word-dot.hinted { background-color: #f59e0b; box-shadow: 0 0 8px #f59e0b; transform: scale(1.15); }
         .shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; border-color: #ef4444 !important; }
-        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+        .correct-flash { border-color: #10b981 !important; background-color: #ecfdf5; transition: all 0.2s ease; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-22px) scale(1.08); }
+        }
+        .float-feedback { animation: floatUp 0.85s ease-out forwards; pointer-events: none; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
 
-    <div id="app" class="max-w-3xl mx-auto px-4 py-8">
+    <!-- Svevende tilbake-knapp øverst til venstre -->
+    <a href="index.html" class="fixed top-4 left-4 z-50 inline-flex items-center gap-2 px-4 py-2 bg-slate-900/80 hover:bg-slate-800 text-white rounded-xl backdrop-blur-md border border-white/20 shadow-xl transition-all text-xs font-semibold cursor-pointer">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        <span>Tilbake</span>
+    </a>
+
+    <div id="app" class="max-w-3xl mx-auto px-4 py-12 sm:py-10">
         <header id="main-header" class="text-center mb-10">
-            <h1 class="text-5xl font-extrabold tracking-tight text-slate-900 mb-2">Vokabulær</h1>
+            <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mb-2">Vokabulær</h1>
             <p class="text-slate-600">Bli en mester i norsk rettskriving gjennom Ordjakten</p>
         </header>
 
-        <!-- Mode Selection (Nå kun Ordjakten) -->
+        <!-- Mode Selection -->
         <div id="mode-selection" class="max-w-md mx-auto mb-8">
-            <button onclick="showDifficultySelection()" class="w-full group p-8 bg-white border-2 border-slate-200 rounded-2xl hover:border-blue-500 hover:shadow-xl transition-all text-center">
+            <button onclick="showDifficultySelection()" class="w-full group p-8 bg-white border-2 border-slate-200 rounded-2xl hover:border-blue-500 hover:shadow-xl transition-all text-center cursor-pointer">
                 <div class="bg-blue-100 text-blue-600 w-16 h-16 rounded-full flex items-center justify-center mb-4 mx-auto group-hover:scale-110 transition-transform">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                 </div>
                 <h2 class="text-2xl font-bold mb-2">Start Ordjakten</h2>
                 <p class="text-slate-500">Gjett ordet basert på definisjonen. Du får +5 sekunder per riktig svar!</p>
             </button>
+            <p id="wordlist-status" class="text-center text-xs text-slate-400 mt-3" aria-live="polite"></p>
         </div>
 
         <!-- Difficulty Selection -->
-        <div id="difficulty-ui" class="hidden bg-white rounded-3xl shadow-lg p-8">
-            <button onclick="backToMenu()" class="mb-6 flex items-center text-slate-500 hover:text-blue-500 transition-colors">
+        <div id="difficulty-ui" class="hidden bg-white rounded-3xl shadow-lg p-6 sm:p-8">
+            <button onclick="backToMenu()" class="mb-6 flex items-center text-slate-500 hover:text-blue-500 transition-colors cursor-pointer">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg> Tilbake
             </button>
             <h2 class="text-2xl font-bold mb-6 text-center">Velg vanskelighetsgrad</h2>
             <div class="grid grid-cols-1 gap-4">
-                <button onclick="startOrdjakt('lett')" class="p-4 rounded-xl border-2 border-green-100 hover:bg-green-50 transition-colors flex justify-between items-center">
-                    <div class="text-left"><div class="font-bold text-green-700">Lett</div><div class="text-xs text-green-600">Hverdagsord og enkle begreper</div></div>
+                <button onclick="startOrdjakt('lett')" class="p-4 rounded-xl border-2 border-green-100 hover:bg-green-50 transition-colors flex justify-between items-center cursor-pointer">
+                    <div class="text-left">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-green-700">Lett</span>
+                            <span id="record-lett" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-green-100 text-green-800">Rekord: 0 p</span>
+                        </div>
+                        <div class="text-xs text-green-600 mt-0.5">Hverdagsord og enkle begreper</div>
+                    </div>
                     <span class="text-2xl">🌱</span>
                 </button>
-                <button onclick="startOrdjakt('middels')" class="p-4 rounded-xl border-2 border-blue-100 hover:bg-blue-50 transition-colors flex justify-between items-center">
-                    <div class="text-left"><div class="font-bold text-blue-700">Middels</div><div class="text-xs text-blue-600">Vanlige bruksord og abstrakte termer</div></div>
+                <button onclick="startOrdjakt('middels')" class="p-4 rounded-xl border-2 border-blue-100 hover:bg-blue-50 transition-colors flex justify-between items-center cursor-pointer">
+                    <div class="text-left">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-blue-700">Middels</span>
+                            <span id="record-middels" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">Rekord: 0 p</span>
+                        </div>
+                        <div class="text-xs text-blue-600 mt-0.5">Vanlige bruksord og abstrakte termer</div>
+                    </div>
                     <span class="text-2xl">🚀</span>
                 </button>
-                <button onclick="startOrdjakt('vanskelig')" class="p-4 rounded-xl border-2 border-purple-100 hover:bg-purple-50 transition-colors flex justify-between items-center">
-                    <div class="text-left"><div class="font-bold text-purple-700">Vanskelig</div><div class="text-xs text-purple-600">Akademiske og sjeldne ord</div></div>
+                <button onclick="startOrdjakt('vanskelig')" class="p-4 rounded-xl border-2 border-purple-100 hover:bg-purple-50 transition-colors flex justify-between items-center cursor-pointer">
+                    <div class="text-left">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-purple-700">Vanskelig</span>
+                            <span id="record-vanskelig" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">Rekord: 0 p</span>
+                        </div>
+                        <div class="text-xs text-purple-600 mt-0.5">Akademiske ord (–1 sek ved feiltasting)</div>
+                    </div>
                     <span class="text-2xl">🧠</span>
                 </button>
             </div>
         </div>
 
         <!-- Ordjakt Interface -->
-        <div id="ordjakt-ui" class="hidden bg-white rounded-3xl shadow-lg p-8">
-            <div class="flex justify-between items-center mb-8">
-                <div class="text-2xl font-mono font-bold text-blue-600" id="timer">01:00</div>
-                <div class="text-2xl font-mono font-bold text-slate-800" id="score">0</div>
+        <div id="ordjakt-ui" class="hidden bg-white rounded-3xl shadow-lg p-6 sm:p-8">
+            <div class="flex justify-between items-center mb-6">
+                <div class="relative flex items-center">
+                    <div class="text-2xl font-mono font-bold text-blue-600 transition-colors" id="timer">01:00</div>
+                    <div id="time-delta-container" class="ml-2 relative h-6 w-14"></div>
+                </div>
+                <div id="streak-badge" class="hidden px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold tracking-wide">
+                    🔥 2 på rad
+                </div>
+                <div class="relative flex items-center">
+                    <div id="score-delta-container" class="mr-2 relative h-6 w-14 text-right"></div>
+                    <div class="text-2xl font-mono font-bold text-slate-800" id="score">0</div>
+                </div>
             </div>
-            <div class="text-center py-10" id="game-content-area">
+            <div class="text-center py-6 sm:py-8" id="game-content-area">
                 <div id="word-category" class="text-xs font-bold uppercase mb-4 tracking-widest text-slate-400">KATEGORI</div>
-                <h3 id="word-definition" class="text-2xl font-medium text-slate-800 leading-relaxed mb-8 italic min-h-[4rem]">Laster...</h3>
+                <h3 id="word-definition" class="text-xl sm:text-2xl font-medium text-slate-800 leading-relaxed mb-6 italic min-h-[4rem]">Laster...</h3>
+
+                <!-- Fasit-visning ved "Hopp over" -->
+                <div id="skip-reveal-banner" class="hidden mb-6 mx-auto max-w-md bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-amber-900">
+                    <div class="text-xs font-bold uppercase tracking-wider text-amber-600">Riktig ord var</div>
+                    <div id="skip-reveal-word" class="text-xl font-extrabold tracking-wider mt-0.5"></div>
+                </div>
+
                 <div class="flex flex-col items-center">
-                    <div id="dots-container" class="mb-6 flex justify-center flex-wrap gap-2"></div>
-                    <div class="mb-4 text-sm font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 border border-blue-100 shadow-sm">
-                        <span>Hint (første bokstav):</span>
-                        <span id="first-letter-hint" class="font-bold text-base uppercase text-blue-700">?</span>
+                    <div id="dots-container" class="mb-5 flex justify-center flex-wrap gap-2"></div>
+                    <div class="mb-5 flex flex-wrap items-center justify-center gap-2">
+                        <div id="hint-status-pill" class="text-sm font-semibold text-blue-600 bg-blue-50 px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 border border-blue-100 shadow-sm">
+                            <span id="hint-label-text">Hint (første bokstav):</span>
+                            <span id="first-letter-hint" class="font-bold text-base uppercase text-blue-700 tracking-wider">?</span>
+                        </div>
+                        <button type="button" id="hint-btn" onclick="useHint()" class="text-sm font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 active:scale-95 px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 border border-amber-200 shadow-sm transition-all cursor-pointer">
+                            <span>💡 Hint (–2 sek)</span>
+                        </button>
                     </div>
                     <div class="relative w-full max-w-sm">
-                        <input type="text" id="word-input" autocomplete="off" class="w-full text-3xl font-bold text-center tracking-widest border-b-4 border-slate-200 py-4 focus:outline-none focus:border-blue-500 transition-all uppercase px-4">
+                        <input type="text" id="word-input" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Skriv ordet..." class="w-full text-2xl sm:text-3xl font-bold text-center tracking-widest border-b-4 border-slate-200 rounded-t-xl py-4 focus:outline-none focus:border-blue-500 transition-all uppercase px-4">
                     </div>
                 </div>
             </div>
-            <div class="flex justify-between mt-8">
-                <button onclick="backToMenu()" class="text-slate-400 font-medium hover:text-slate-600">Avslutt</button>
-                <button onclick="nextWord(currentDiff)" class="bg-slate-100 px-6 py-2 rounded-xl font-bold hover:bg-slate-200 transition-colors">Hopp over</button>
+            <div class="flex justify-between items-center mt-6">
+                <button onclick="backToMenu()" class="text-slate-400 font-medium hover:text-slate-600 transition-colors cursor-pointer">Avslutt</button>
+                <button id="skip-btn" onclick="skipWord()" class="bg-slate-100 px-5 py-2.5 rounded-xl font-bold text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer">Hopp over <span class="text-xs font-normal text-slate-400">(Enter)</span></button>
             </div>
         </div>
     </div>
 
     <!-- Game Over Modal -->
     <div id="game-over-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8 text-center">
-            <h2 class="text-3xl font-extrabold mb-2">Tiden er ute!</h2>
-            <p id="final-stats-summary" class="text-slate-500 mb-6"></p>
-            <div class="bg-slate-50 rounded-2xl p-4 mb-6 text-left border border-slate-100">
-                <div class="text-xs font-bold text-slate-400 uppercase">Riktig ord var:</div>
-                <div id="last-word-reveal" class="text-xl font-bold text-blue-600"></div>
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 text-center max-h-[90vh] flex flex-col">
+            <div id="new-record-badge" class="hidden mx-auto mb-2 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wider">
+                🏆 Ny personlig rekord!
+            </div>
+            <h2 class="text-3xl font-extrabold mb-1">Tiden er ute!</h2>
+            <p id="final-stats-summary" class="text-slate-500 mb-4"></p>
+            <div class="bg-blue-50/70 rounded-2xl p-4 mb-4 text-left border border-blue-100">
+                <div class="text-xs font-bold text-blue-500 uppercase">Ordet du stod på var:</div>
+                <div id="last-word-reveal" class="text-xl font-bold text-blue-700"></div>
                 <div id="last-def-reveal" class="text-sm text-slate-600 italic"></div>
             </div>
-            <div class="grid grid-cols-2 gap-3">
-                <button onclick="closeGameOver()" class="bg-slate-100 py-3 rounded-xl font-bold">Meny</button>
-                <button onclick="restartGame()" class="bg-blue-600 text-white py-3 rounded-xl font-bold">Prøv igjen</button>
+            <div id="round-history-wrapper" class="hidden text-left mb-5 flex-1 min-h-0 flex flex-col">
+                <div class="text-xs font-bold text-slate-400 uppercase mb-2">Ord fra runden</div>
+                <div id="round-history-list" class="overflow-y-auto max-h-44 space-y-2 pr-1"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-1">
+                <button onclick="closeGameOver()" class="bg-slate-100 hover:bg-slate-200 py-3 rounded-xl font-bold transition-colors cursor-pointer">Meny</button>
+                <button onclick="restartGame()" class="bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold transition-colors cursor-pointer">Prøv igjen</button>
             </div>
         </div>
     </div>
 
     <script>
-        const ordlister = {
+        // Innebygde ordlister (reserve dersom gisten ikke kan leses)
+        const innebygdeOrdlister = {
             lett: [
                 { ord: "SYKKEL", def: "To hjul drevet av pedaler.", kat: "SUBSTANTIV" },
                 { ord: "EPLE", def: "Rund frukt fra tre.", kat: "SUBSTANTIV" },
@@ -114,7 +182,7 @@
                 { ord: "KATT", def: "Liten tiger som bor i huset.", kat: "SUBSTANTIV" },
                 { ord: "SPISE", def: "Å putte mat i munnen.", kat: "VERB" },
                 { ord: "DRIKKE", def: "Å svelge væske.", kat: "VERB" },
-                { ord: "HOPE", def: "Bevege seg opp fra bakken med kraft.", kat: "VERB" },
+                { ord: "HOPPE", def: "Bevege seg opp fra bakken med kraft.", kat: "VERB" },
                 { ord: "SØT", def: "Smaker som sukker.", kat: "ADJEKTIV" },
                 { ord: "BLÅ", def: "Fargen på himmelen.", kat: "ADJEKTIV" },
                 { ord: "RØD", def: "Fargen på en tomat.", kat: "ADJEKTIV" },
@@ -157,13 +225,13 @@
                 { ord: "DAG", def: "Når sola er oppe.", kat: "SUBSTANTIV" },
                 { ord: "NATT", def: "Når vi sover og det er mørkt.", kat: "SUBSTANTIV" },
                 { ord: "KLOKKE", def: "Viser hva tiden er.", kat: "SUBSTANTIV" },
-                { ord: "PENGENE", def: "Det man betaler med i butikken.", kat: "SUBSTANTIV" },
+                { ord: "PENGER", def: "Det man betaler med i butikken.", kat: "SUBSTANTIV" },
                 { ord: "KJØKKEN", def: "Rommet der man lager mat.", kat: "SUBSTANTIV" },
                 { ord: "BAD", def: "Rommet der man vasker seg.", kat: "SUBSTANTIV" },
                 { ord: "BORD", def: "Møbel man spiser ved.", kat: "SUBSTANTIV" },
                 { ord: "SOFA", def: "Møbel man slapper av i.", kat: "SUBSTANTIV" },
                 { ord: "HATT", def: "Noe man har på hodet.", kat: "SUBSTANTIV" },
-                { ord: "VANT", def: "Varmer hendene om vinteren.", kat: "SUBSTANTIV" },
+                { ord: "VOTT", def: "Varmer hendene om vinteren.", kat: "SUBSTANTIV" },
                 { ord: "JAKKE", def: "Ytterplagg når det er kaldt.", kat: "SUBSTANTIV" },
                 { ord: "LEKE", def: "Det barn gjør med lekene sine.", kat: "VERB" },
                 { ord: "SYNGE", def: "Bruke stemmen til musikk.", kat: "VERB" },
@@ -194,7 +262,7 @@
                 { ord: "RADIO", def: "Noe man hører musikk fra.", kat: "SUBSTANTIV" },
                 { ord: "BILDE", def: "Et fotografi eller maleri.", kat: "SUBSTANTIV" },
                 { ord: "AVIS", def: "Papir med nyheter.", kat: "SUBSTANTIV" },
-                { ord: "SYKKEL", def: "Kjøretøy uten motor.", kat: "SUBSTANTIV" },
+                { ord: "BÅL", def: "Ild man tenner ute i naturen.", kat: "SUBSTANTIV" },
                 { ord: "BUSS", def: "Stor bil for mange mennesker.", kat: "SUBSTANTIV" },
                 { ord: "TOG", def: "Kjører på skinner.", kat: "SUBSTANTIV" },
                 { ord: "BÅT", def: "Kjører på vannet.", kat: "SUBSTANTIV" },
@@ -220,7 +288,7 @@
                 { ord: "STRATEGI", def: "En plan for å nå et mål.", kat: "SUBSTANTIV" },
                 { ord: "TEORI", def: "En antakelse eller forklaring på noe.", kat: "SUBSTANTIV" },
                 { ord: "KREATIV", def: "Evne til å skape noe nytt.", kat: "ADJEKTIV" },
-                { ord: "KOMMUNIKASJON", def: "Uveksling av informasjon.", kat: "SUBSTANTIV" },
+                { ord: "KOMMUNIKASJON", def: "Utveksling av informasjon.", kat: "SUBSTANTIV" },
                 { ord: "KONFLIKT", def: "Uenighet mellom to eller flere.", kat: "SUBSTANTIV" },
                 { ord: "TOLERANSE", def: "Evne til å tåle andres meninger.", kat: "SUBSTANTIV" },
                 { ord: "REAKSJON", def: "Svaret på en påvirkning.", kat: "SUBSTANTIV" },
@@ -258,7 +326,7 @@
                 { ord: "PROSJEKT", def: "Oppgave med tidsfrist og mål.", kat: "SUBSTANTIV" },
                 { ord: "LEDELSE", def: "De som styrer en gruppe.", kat: "SUBSTANTIV" },
                 { ord: "SAMARBEID", def: "Jobbe sammen mot et mål.", kat: "SUBSTANTIV" },
-                { ord: "KONTAKT", def: "Forbindelse eller berøring.", kat: "SUBSTANTIV" },
+                { ord: "TILLIT", def: "Tro på at noen er ærlig og pålitelig.", kat: "SUBSTANTIV" },
                 { ord: "AVTALE", def: "Enighet mellom to parter.", kat: "SUBSTANTIV" },
                 { ord: "REGLER", def: "Bestemmelser som må følges.", kat: "SUBSTANTIV" },
                 { ord: "LOV", def: "Vedtak som gjelder for alle.", kat: "SUBSTANTIV" },
@@ -269,7 +337,7 @@
                 { ord: "MORAL", def: "Læren om rett og galt.", kat: "SUBSTANTIV" },
                 { ord: "ETIKK", def: "Refleksjon over moralen.", kat: "SUBSTANTIV" },
                 { ord: "VERDIER", def: "Det som er viktig for oss.", kat: "SUBSTANTIV" },
-                { ord: "HOLYWOOD", def: "Filmbyen i USA.", kat: "EGENNAVN" },
+                { ord: "TEATER", def: "Scene der skuespillere opptrer.", kat: "SUBSTANTIV" },
                 { ord: "INTERNETT", def: "Globalt datanettverk.", kat: "SUBSTANTIV" },
                 { ord: "DATA", def: "Informasjon i digital form.", kat: "SUBSTANTIV" },
                 { ord: "PROGRAM", def: "Instruksjoner for en datamaskin.", kat: "SUBSTANTIV" },
@@ -294,7 +362,7 @@
                 { ord: "ALVOR", def: "Motsatt av lek.", kat: "SUBSTANTIV" },
                 { ord: "TRAGEDIE", def: "Trist eller ulykkelig hendelse.", kat: "SUBSTANTIV" },
                 { ord: "KOMEDIE", def: "Morsomt teaterstykke.", kat: "SUBSTANTIV" },
-                { ord: "ROMAN", def: "Lang oppdiktede fortelling.", kat: "SUBSTANTIV" },
+                { ord: "ROMAN", def: "Lang oppdiktet fortelling.", kat: "SUBSTANTIV" },
                 { ord: "POESI", def: "Diktning på vers.", kat: "SUBSTANTIV" },
                 { ord: "DRAMA", def: "Spennende handling.", kat: "SUBSTANTIV" },
                 { ord: "OPERA", def: "Musikkteater med sang.", kat: "SUBSTANTIV" },
@@ -330,8 +398,8 @@
                 { ord: "VERIFISERE", def: "Å bekrefte at noe er sant.", kat: "VERB" },
                 { ord: "AUTONOM", def: "Selvstendig eller selvstyrt.", kat: "ADJEKTIV" },
                 { ord: "DETERMINISME", def: "Tro på at alt er forutbestemt.", kat: "SUBSTANTIV" },
-                { ord: "EMPRISK", def: "Basert på erfaring og observasjon.", kat: "ADJEKTIV" },
-                { ord: "FRAGMENTERING", def: "Oppsplatting i mindre deler.", kat: "SUBSTANTIV" },
+                { ord: "EMPIRISK", def: "Basert på erfaring og observasjon.", kat: "ADJEKTIV" },
+                { ord: "FRAGMENTERING", def: "Oppsplitting i mindre deler.", kat: "SUBSTANTIV" },
                 { ord: "INNOVASJON", def: "Nyskaping eller fornyelse.", kat: "SUBSTANTIV" },
                 { ord: "JUSTIFISERE", def: "Å rettferdiggjøre noe.", kat: "VERB" },
                 { ord: "KONTEKSTUELL", def: "Avhengig av sammenhengen.", kat: "ADJEKTIV" },
@@ -341,7 +409,7 @@
                 { ord: "PARADOKS", def: "Noe som virker selvmotsigende.", kat: "SUBSTANTIV" },
                 { ord: "REPRODUKSJON", def: "Gjenskaping av noe eksisterende.", kat: "SUBSTANTIV" },
                 { ord: "SUBJEKTIVITET", def: "Personlig oppfatning.", kat: "SUBSTANTIV" },
-                { ord: "TRANSSENDENS", def: "Overskridelse av gitte grenser.", kat: "SUBSTANTIV" },
+                { ord: "TRANSCENDENS", def: "Overskridelse av gitte grenser.", kat: "SUBSTANTIV" },
                 { ord: "UTOPISK", def: "Urealistisk perfekt samfunn.", kat: "ADJEKTIV" },
                 { ord: "VALIDITET", def: "Gyldighet eller holdbarhet.", kat: "SUBSTANTIV" },
                 { ord: "ANALOGI", def: "Samsvar eller likhet.", kat: "SUBSTANTIV" },
@@ -369,7 +437,7 @@
                 { ord: "XENOFOBI", def: "Frykt for fremmede.", kat: "SUBSTANTIV" },
                 { ord: "YTRESTYRT", def: "Kontrollert av ytre krefter.", kat: "ADJEKTIV" },
                 { ord: "ZEITGEIST", def: "Tidens ånd.", kat: "SUBSTANTIV" },
-                { ord: "ABSORBSJON", def: "Opptaking av noe.", kat: "SUBSTANTIV" },
+                { ord: "ABSORPSJON", def: "Opptaking av noe.", kat: "SUBSTANTIV" },
                 { ord: "BIODIVERSITET", def: "Mangfold av arter.", kat: "SUBSTANTIV" },
                 { ord: "CORIOLISEFFEKTEN", def: "Avbøyning grunnet rotasjon.", kat: "SUBSTANTIV" },
                 { ord: "DIVERGENS", def: "Forskjell eller sprik.", kat: "SUBSTANTIV" },
@@ -380,7 +448,7 @@
                 { ord: "INFERENS", def: "Slutning basert på fakta.", kat: "SUBSTANTIV" },
                 { ord: "JUKSTAPOSISJON", def: "Sideordning av kontraster.", kat: "SUBSTANTIV" },
                 { ord: "KINEMATIKK", def: "Læren om bevegelse.", kat: "SUBSTANTIV" },
-                { ord: "LIQUIDITET", def: "Tilgang på kontanter.", kat: "SUBSTANTIV" },
+                { ord: "LIKVIDITET", def: "Tilgang på kontanter.", kat: "SUBSTANTIV" },
                 { ord: "MAKROKOSMOS", def: "Universet sett i stort.", kat: "SUBSTANTIV" },
                 { ord: "NARRATIV", def: "En fortelling eller fremstilling.", kat: "SUBSTANTIV" },
                 { ord: "OSMOSE", def: "Væsketransport gjennom hinne.", kat: "SUBSTANTIV" },
@@ -409,103 +477,558 @@
             ]
         };
 
-        let currentWord, score = 0, solvedCount = 0, timeLeft = 60, timerInterval, currentDiff = 'lett';
+        // ============================================================
+        // ORDLISTER: gist først, innebygde ord som reserve
+        // ============================================================
+        // Lim inn rå-URL til gisten din her (uten revisjonsnummer), f.eks.:
+        // 'https://gist.githubusercontent.com/BRUKERNAVN/GIST_ID/raw/vokabular_ord.json'
+        // La den stå tom ('') for å bare bruke de innebygde ordene.
+        const GIST_URL = 'https://gist.githubusercontent.com/hinsverk/0230006e13eb92780bc8603eb1807aa3/raw/vokabular.json';
 
-        function showDifficultySelection() { 
-            document.getElementById('mode-selection').classList.add('hidden'); 
-            document.getElementById('difficulty-ui').classList.remove('hidden'); 
+        const WORDS_CACHE_KEY = 'vokabular_ordlister_v1';
+        const FETCH_TIMEOUT_MS = 4000;
+        const MIN_WORDS_PER_LEVEL = 5;
+        const LEVELS = ['lett', 'middels', 'vanskelig'];
+
+        let ordlister = innebygdeOrdlister;
+
+        /**
+         * Rydder og validerer ordlister fra en ekstern kilde.
+         * Hvert nivå som er ugyldig eller for lite erstattes av de innebygde ordene.
+         * Returnerer null hvis ingenting i dataene er brukbart.
+         */
+        function normaliserOrdlister(data) {
+            if (!data || typeof data !== 'object') return null;
+            const result = {};
+            let validLevels = 0;
+
+            LEVELS.forEach((level) => {
+                const raw = Array.isArray(data[level]) ? data[level] : [];
+                const seen = new Set();
+                const clean = [];
+
+                raw.forEach((item) => {
+                    if (!item || typeof item.ord !== 'string' || typeof item.def !== 'string') return;
+                    const ord = item.ord.trim().toUpperCase();
+                    const def = item.def.trim();
+                    if (!/^[A-ZÆØÅ]+$/.test(ord) || ord.length > 30) return;
+                    if (!def || def.length > 200 || seen.has(ord)) return;
+                    seen.add(ord);
+                    const kat = (typeof item.kat === 'string' && item.kat.trim())
+                        ? item.kat.trim().toUpperCase().slice(0, 20)
+                        : 'SUBSTANTIV';
+                    clean.push({ ord, def, kat });
+                });
+
+                if (clean.length >= MIN_WORDS_PER_LEVEL) {
+                    result[level] = clean;
+                    validLevels++;
+                } else {
+                    result[level] = innebygdeOrdlister[level];
+                }
+            });
+
+            return validLevels > 0 ? result : null;
         }
 
-        function backToMenu() { 
+        function countWords(lists) {
+            return LEVELS.reduce((sum, level) => sum + (lists[level] ? lists[level].length : 0), 0);
+        }
+
+        function setWordlistStatus(text) {
+            const el = document.getElementById('wordlist-status');
+            if (el) el.innerText = text;
+        }
+
+        function readWordsCache() {
+            try {
+                const raw = localStorage.getItem(WORDS_CACHE_KEY);
+                return raw ? normaliserOrdlister(JSON.parse(raw)) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function writeWordsCache(lists) {
+            try {
+                localStorage.setItem(WORDS_CACHE_KEY, JSON.stringify(lists));
+            } catch (e) {
+                // Ignorer lagringsfeil (privat modus, full lagring)
+            }
+        }
+
+        /**
+         * Prøver å hente ordlistene fra gisten. Faller tilbake på sist lagrede
+         * kopi, og til slutt på de innebygde ordene.
+         */
+        async function loadWordLists() {
+            if (!GIST_URL) {
+                ordlister = innebygdeOrdlister;
+                setWordlistStatus(`Innebygde ordlister (${countWords(ordlister)} ord)`);
+                return;
+            }
+
+            setWordlistStatus('Henter ordlister …');
+            let timer;
+            try {
+                const controller = new AbortController();
+                timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+                const response = await fetch(GIST_URL, { signal: controller.signal });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const parsed = normaliserOrdlister(await response.json());
+                if (!parsed) throw new Error('Ugyldig ordlisteformat');
+
+                ordlister = parsed;
+                writeWordsCache(parsed);
+                setWordlistStatus(`Ordlister fra nettet (${countWords(parsed)} ord)`);
+                return;
+            } catch (e) {
+                console.warn('Kunne ikke hente ordlister fra gist:', e);
+            } finally {
+                clearTimeout(timer);
+            }
+
+            const cached = readWordsCache();
+            if (cached) {
+                ordlister = cached;
+                setWordlistStatus(`Sist lagrede ordlister (${countWords(cached)} ord)`);
+            } else {
+                ordlister = innebygdeOrdlister;
+                setWordlistStatus(`Innebygde ordlister (${countWords(innebygdeOrdlister)} ord)`);
+            }
+        }
+
+        const STORAGE_KEY = 'vokabular_highscores_v1';
+        let currentWord, score = 0, solvedCount = 0, timeLeft = 60, timerInterval, skipTimeout, currentDiff = 'lett';
+        let usedWordsInRound = new Set();
+        let roundHistory = [];
+        let streak = 0;
+        let cleanWordAttempt = true;
+        let revealedCount = 1;
+        let isTransitioning = false;
+
+        /**
+         * Henter lagrede rekorder fra localStorage.
+         */
+        function getHighScores() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : { lett: 0, middels: 0, vanskelig: 0 };
+            } catch (e) {
+                return { lett: 0, middels: 0, vanskelig: 0 };
+            }
+        }
+
+        /**
+         * Lagrer ny rekord dersom poengsummen slår tidligere bestenotering.
+         */
+        function saveHighScore(diff, newScore) {
+            const scores = getHighScores();
+            const isNewRecord = newScore > (scores[diff] || 0);
+            if (isNewRecord) {
+                scores[diff] = newScore;
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(scores));
+                } catch (e) {
+                    // Ignorer lagringsfeil i privat nettlesermodus
+                }
+            }
+            return { isNewRecord, best: scores[diff] || 0 };
+        }
+
+        /**
+         * Oppdaterer rekord-merkene på skjermen for valg av vanskelighetsgrad.
+         */
+        function updateHighScoreBadges() {
+            const scores = getHighScores();
+            ['lett', 'middels', 'vanskelig'].forEach((diff) => {
+                const el = document.getElementById(`record-${diff}`);
+                if (el) el.innerText = `Rekord: ${scores[diff] || 0} p`;
+            });
+        }
+
+        /**
+         * Viser en kort, flytende poeng- eller tidsendring over tidtaker/poengsum.
+         */
+        function showFloatingDelta(containerId, text, colorClass) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const badge = document.createElement('span');
+            badge.className = `float-feedback absolute left-0 top-0 font-mono text-sm font-extrabold whitespace-nowrap ${colorClass}`;
+            badge.innerText = text;
+            container.appendChild(badge);
+            setTimeout(() => badge.remove(), 850);
+        }
+
+        /**
+         * Oppdaterer nedtellingen og gjør den rød og pulserende de siste 10 sekundene.
+         */
+        function updateTimerDisplay() {
+            const safeTime = Math.max(0, timeLeft);
+            const mins = Math.floor(safeTime / 60);
+            const secs = safeTime % 60;
+            const timerEl = document.getElementById('timer');
+            timerEl.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+
+            if (safeTime <= 10) {
+                timerEl.classList.remove('text-blue-600');
+                timerEl.classList.add('text-red-600', 'animate-pulse');
+            } else {
+                timerEl.classList.remove('text-red-600', 'animate-pulse');
+                timerEl.classList.add('text-blue-600');
+            }
+        }
+
+        /**
+         * Viser eller skjuler merket for antall riktige ord på rad.
+         */
+        function updateStreakDisplay() {
+            const badge = document.getElementById('streak-badge');
+            if (streak >= 2) {
+                badge.innerText = `🔥 ${streak} på rad`;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Oppdaterer fremdriftsprikkene og hint-pillen (første bokstav + eventuelle ekstra hint).
+         */
+        function updateDotsAndHintDisplay(currentLength) {
+            const dots = document.querySelectorAll('.word-dot');
+            dots.forEach((dot, i) => {
+                dot.classList.toggle('active', i < currentLength);
+                dot.classList.toggle('hinted', revealedCount > 1 && i < revealedCount);
+            });
+
+            const hintLabelEl = document.getElementById('hint-label-text');
+            const hintLettersEl = document.getElementById('first-letter-hint');
+            if (revealedCount <= 1) {
+                hintLabelEl.innerText = 'Hint (første bokstav):';
+                hintLettersEl.innerText = currentWord.ord[0];
+            } else {
+                hintLabelEl.innerText = `Hint (${revealedCount} bokstaver):`;
+                hintLettersEl.innerText = currentWord.ord.slice(0, revealedCount);
+            }
+
+            const hintBtn = document.getElementById('hint-btn');
+            const canHint = !isTransitioning && timeLeft > 2 && revealedCount < currentWord.ord.length - 1;
+            hintBtn.disabled = !canHint;
+            hintBtn.classList.toggle('opacity-40', !canHint);
+            hintBtn.classList.toggle('cursor-not-allowed', !canHint);
+        }
+
+        /**
+         * Viser menyen for valg av vanskelighetsgrad.
+         */
+        function showDifficultySelection() {
+            updateHighScoreBadges();
+            document.getElementById('mode-selection').classList.add('hidden');
+            document.getElementById('difficulty-ui').classList.remove('hidden');
+        }
+
+        /**
+         * Går tilbake til hovedmenyen og stopper pågående tidtakere.
+         */
+        function backToMenu() {
             clearInterval(timerInterval);
+            clearTimeout(skipTimeout);
+            isTransitioning = false;
+            updateHighScoreBadges();
             document.getElementById('difficulty-ui').classList.add('hidden');
             document.getElementById('ordjakt-ui').classList.add('hidden');
             document.getElementById('main-header').classList.remove('hidden');
             document.getElementById('mode-selection').classList.remove('hidden');
         }
 
+        /**
+         * Starter en ny runde i Ordjakten på valgt vanskelighetsgrad.
+         */
         function startOrdjakt(diff) {
             currentDiff = diff;
+            clearInterval(timerInterval);
+            clearTimeout(skipTimeout);
+
+            score = 0;
+            solvedCount = 0;
+            timeLeft = 60;
+            streak = 0;
+            usedWordsInRound.clear();
+            roundHistory = [];
+            isTransitioning = false;
+
             document.getElementById('difficulty-ui').classList.add('hidden');
             document.getElementById('main-header').classList.add('hidden');
             document.getElementById('ordjakt-ui').classList.remove('hidden');
-            score = 0; solvedCount = 0; timeLeft = 60;
             document.getElementById('score').innerText = score;
+            updateTimerDisplay();
+            updateStreakDisplay();
+
             nextWord(diff);
+
             timerInterval = setInterval(() => {
                 timeLeft--;
-                const mins = Math.floor(timeLeft / 60), secs = timeLeft % 60;
-                document.getElementById('timer').innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-                if (timeLeft <= 0) endGame();
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    endGame();
+                }
             }, 1000);
+
             document.getElementById('word-input').focus();
         }
 
+        /**
+         * Laster neste tilfeldige ord som ikke allerede er brukt i denne runden.
+         */
         function nextWord(diff) {
+            clearTimeout(skipTimeout);
             const list = ordlister[diff] || ordlister.lett;
-            // Unngå samme ord to ganger på rad hvis mulig
+
+            // Hvis alle ord i listen har vært brukt i runden, nullstill settet
+            if (usedWordsInRound.size >= list.length) {
+                usedWordsInRound.clear();
+            }
+
             let newWord;
             do {
                 newWord = list[Math.floor(Math.random() * list.length)];
-            } while (newWord === currentWord && list.length > 1);
-            
+            } while ((usedWordsInRound.has(newWord.ord) || newWord === currentWord) && list.length > 1);
+
             currentWord = newWord;
+            usedWordsInRound.add(currentWord.ord);
+            revealedCount = 1;
+            cleanWordAttempt = true;
+            isTransitioning = false;
+
+            document.getElementById('skip-reveal-banner').classList.add('hidden');
             document.getElementById('word-definition').innerText = currentWord.def;
             document.getElementById('word-category').innerText = currentWord.kat;
-            document.getElementById('first-letter-hint').innerText = currentWord.ord[0];
-            document.getElementById('word-input').value = "";
-            
+
+            const inputEl = document.getElementById('word-input');
+            inputEl.value = "";
+            inputEl.disabled = false;
+            inputEl.classList.remove('correct-flash', 'shake');
+
             const dc = document.getElementById('dots-container');
             dc.innerHTML = "";
             for (let i = 0; i < currentWord.ord.length; i++) {
                 const dot = document.createElement('span');
-                dot.className = "word-dot" + (i === 0 ? " active" : "");
+                dot.className = "word-dot";
                 dc.appendChild(dot);
             }
+
+            updateDotsAndHintDisplay(0);
+            inputEl.focus();
         }
 
-        document.getElementById('word-input').addEventListener('input', (e) => {
-            const currentGuess = e.target.value.toUpperCase();
-            
-            const dots = document.querySelectorAll('.word-dot');
-            dots.forEach((d, i) => d.classList.toggle('active', i < currentGuess.length));
-            
-            if (!currentWord.ord.startsWith(currentGuess)) {
-                e.target.classList.add('shake'); 
-                setTimeout(() => e.target.classList.remove('shake'), 400);
-                e.target.value = currentGuess.slice(0, -1);
-            } else if (currentGuess === currentWord.ord) {
-                score += 10; solvedCount++; timeLeft += 5;
-                document.getElementById('score').innerText = score;
+        /**
+         * Avslører neste bokstav i ordet mot et trekk på 2 sekunder.
+         */
+        function useHint() {
+            if (isTransitioning || !currentWord) return;
+            if (timeLeft <= 2 || revealedCount >= currentWord.ord.length - 1) return;
+
+            revealedCount++;
+            cleanWordAttempt = false;
+            timeLeft = Math.max(1, timeLeft - 2);
+            updateTimerDisplay();
+            showFloatingDelta('time-delta-container', '–2 sek', 'text-red-500');
+
+            const inputEl = document.getElementById('word-input');
+            const currentVal = inputEl.value.toUpperCase();
+            if (currentVal.length < revealedCount) {
+                inputEl.value = currentWord.ord.slice(0, revealedCount);
+            }
+
+            updateDotsAndHintDisplay(inputEl.value.length);
+            inputEl.focus();
+        }
+
+        /**
+         * Håndterer når brukeren har skrevet hele ordet riktig.
+         */
+        function handleWordSolved() {
+            if (isTransitioning) return;
+            isTransitioning = true;
+
+            const inputEl = document.getElementById('word-input');
+            inputEl.classList.add('correct-flash');
+
+            solvedCount++;
+            streak = cleanWordAttempt ? streak + 1 : 1;
+
+            const hasStreakBonus = streak > 0 && streak % 5 === 0;
+            const pointsEarned = hasStreakBonus ? 15 : 10;
+            const timeEarned = hasStreakBonus ? 7 : 5;
+
+            score += pointsEarned;
+            timeLeft += timeEarned;
+
+            document.getElementById('score').innerText = score;
+            updateTimerDisplay();
+            updateStreakDisplay();
+
+            showFloatingDelta('score-delta-container', `+${pointsEarned}`, 'text-emerald-600');
+            showFloatingDelta('time-delta-container', `+${timeEarned} sek`, 'text-emerald-600');
+
+            roundHistory.push({
+                ord: currentWord.ord,
+                def: currentWord.def,
+                kat: currentWord.kat,
+                status: 'solved'
+            });
+
+            setTimeout(() => {
                 nextWord(currentDiff);
+            }, 300);
+        }
+
+        /**
+         * Hopper over gjeldende ord og viser fasiten i 1,4 sekunder før neste ord lastes.
+         */
+        function skipWord() {
+            if (isTransitioning || !currentWord) return;
+            isTransitioning = true;
+
+            streak = 0;
+            updateStreakDisplay();
+
+            roundHistory.push({
+                ord: currentWord.ord,
+                def: currentWord.def,
+                kat: currentWord.kat,
+                status: 'skipped'
+            });
+
+            document.getElementById('skip-reveal-word').innerText = currentWord.ord;
+            document.getElementById('skip-reveal-banner').classList.remove('hidden');
+
+            const inputEl = document.getElementById('word-input');
+            inputEl.disabled = true;
+            updateDotsAndHintDisplay(inputEl.value.length);
+
+            skipTimeout = setTimeout(() => {
+                nextWord(currentDiff);
+            }, 1400);
+        }
+
+        // Lytter etter bokstavinntasting og validerer fortløpende
+        document.getElementById('word-input').addEventListener('input', (e) => {
+            if (isTransitioning || !currentWord) return;
+
+            const currentGuess = e.target.value.toUpperCase();
+
+            if (!currentWord.ord.startsWith(currentGuess)) {
+                e.target.classList.add('shake');
+                setTimeout(() => e.target.classList.remove('shake'), 400);
+
+                cleanWordAttempt = false;
+                streak = 0;
+                updateStreakDisplay();
+
+                const validText = currentGuess.slice(0, -1);
+                e.target.value = validText;
+                updateDotsAndHintDisplay(validText.length);
+
+                // På vanskelig nivå trekkes 1 sekund ved feiltasting
+                if (currentDiff === 'vanskelig') {
+                    timeLeft = Math.max(0, timeLeft - 1);
+                    updateTimerDisplay();
+                    showFloatingDelta('time-delta-container', '–1 sek', 'text-red-500');
+                    if (timeLeft <= 0) {
+                        endGame();
+                    }
+                }
+            } else {
+                updateDotsAndHintDisplay(currentGuess.length);
+                if (currentGuess === currentWord.ord) {
+                    handleWordSolved();
+                }
             }
         });
 
+        // Tastatursnarvei: Enter hopper over ordet
+        document.getElementById('word-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                skipWord();
+            }
+        });
+
+        /**
+         * Avslutter runden når tiden løper ut og viser oppsummeringsvinduet.
+         */
         function endGame() {
             clearInterval(timerInterval);
-            document.getElementById('last-word-reveal').innerText = currentWord.ord;
-            document.getElementById('last-def-reveal').innerText = currentWord.def;
+            clearTimeout(skipTimeout);
+            isTransitioning = true;
+
+            const { isNewRecord } = saveHighScore(currentDiff, score);
+            updateHighScoreBadges();
+
+            const recordBadge = document.getElementById('new-record-badge');
+            recordBadge.classList.toggle('hidden', !isNewRecord || score === 0);
+
+            document.getElementById('last-word-reveal').innerText = currentWord ? currentWord.ord : '';
+            document.getElementById('last-def-reveal').innerText = currentWord ? currentWord.def : '';
             document.getElementById('final-stats-summary').innerText = `Poeng: ${score} | Løste ord: ${solvedCount}`;
+
+            const historyWrapper = document.getElementById('round-history-wrapper');
+            const historyList = document.getElementById('round-history-list');
+            historyList.innerHTML = '';
+
+            if (roundHistory.length > 0) {
+                historyWrapper.classList.remove('hidden');
+                roundHistory.forEach((item) => {
+                    const row = document.createElement('div');
+                    const isSolved = item.status === 'solved';
+                    row.className = `p-2.5 rounded-xl border text-xs ${
+                        isSolved
+                            ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
+                            : 'bg-amber-50/70 border-amber-200 text-amber-950'
+                    }`;
+                    const topLine = document.createElement('div');
+                    topLine.className = 'flex justify-between items-center font-bold';
+                    const wordSpan = document.createElement('span');
+                    wordSpan.textContent = `${isSolved ? '✓' : '↷'} ${item.ord}`;
+                    const statusSpan = document.createElement('span');
+                    statusSpan.className = 'text-[10px] uppercase tracking-wider opacity-70';
+                    statusSpan.textContent = isSolved ? 'Løst' : 'Hoppet over';
+                    topLine.append(wordSpan, statusSpan);
+                    const defLine = document.createElement('div');
+                    defLine.className = 'text-slate-600 mt-0.5 italic';
+                    defLine.textContent = item.def;
+                    row.append(topLine, defLine);
+                    historyList.appendChild(row);
+                });
+            } else {
+                historyWrapper.classList.add('hidden');
+            }
+
             document.getElementById('game-over-modal').classList.remove('hidden');
         }
 
-        function restartGame() { 
-            document.getElementById('game-over-modal').classList.add('hidden'); 
-            startOrdjakt(currentDiff); 
+        /**
+         * Starter en ny runde umiddelbart på samme vanskelighetsgrad.
+         */
+        function restartGame() {
+            document.getElementById('game-over-modal').classList.add('hidden');
+            startOrdjakt(currentDiff);
         }
-        
-        function closeGameOver() { 
-            document.getElementById('game-over-modal').classList.add('hidden'); 
-            backToMenu(); 
-        }
-    </script>
-    <!-- TILBAKE-KNAPP (Svever øverst til venstre) -->
-<a href="index.html" style="position: fixed !important; top: 16px !important; left: 16px !important; z-index: 99999 !important;" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-900/80 hover:bg-slate-800 text-white rounded-xl backdrop-blur-md border border-white/20 shadow-2xl transition-all font-sans text-xs font-semibold cursor-pointer">
-    <i class="fa-solid fa-arrow-left"></i>
-    <span>Tilbake</span>
-</a>
 
-</body>
-</html>
+        /**
+         * Lukker slutt-modalen og returnerer til hovedmenyen.
+         */
+        function closeGameOver() {
+            document.getElementById('game-over-modal').classList.add('hidden');
+            backToMenu();
+        }
+
+        window.onload = function () {
+            updateHighScoreBadges();
+            loadWordLists();
+        };
+    </script>
 </body>
 </html>
