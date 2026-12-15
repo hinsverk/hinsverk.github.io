@@ -480,13 +480,11 @@
         // ============================================================
         // ORDLISTER: gist først, innebygde ord som reserve
         // ============================================================
-        // Lim inn rå-URL til gisten din her (uten revisjonsnummer), f.eks.:
-        // 'https://gist.githubusercontent.com/BRUKERNAVN/GIST_ID/raw/vokabular_ord.json'
-        // La den stå tom ('') for å bare bruke de innebygde ordene.
         const GIST_URL = 'https://gist.githubusercontent.com/hinsverk/0230006e13eb92780bc8603eb1807aa3/raw/vokabular.json';
+        const GIST_FALLBACK_URL = 'https://gist.githubusercontent.com/hinsverk/0230006e13eb92780bc8603eb1807aa3/raw/';
 
         const WORDS_CACHE_KEY = 'vokabular_ordlister_v1';
-        const FETCH_TIMEOUT_MS = 4000;
+        const FETCH_TIMEOUT_MS = 8000;
         const MIN_WORDS_PER_LEVEL = 5;
         const LEVELS = ['lett', 'middels', 'vanskelig'];
 
@@ -558,6 +556,38 @@
         }
 
         /**
+         * Henter JSON fra én konkret URL med tidsavbrudd og uten nettleser-cache.
+         * Renser også bort eventuell UTF-8 BOM og overflødige komma før ] eller }.
+         */
+        async function fetchWordlistFromUrl(url) {
+            let timer;
+            try {
+                const controller = new AbortController();
+                timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+                const response = await fetch(url, {
+                    signal: controller.signal,
+                    cache: 'no-store'
+                });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const rawText = await response.text();
+                const cleanedText = rawText
+                    .replace(/^\uFEFF/, '')
+                    .replace(/,\s*([}\]])/g, '$1');
+                let jsonData;
+                try {
+                    jsonData = JSON.parse(cleanedText);
+                } catch (parseErr) {
+                    throw new Error('JSON-syntaksfeil i filen');
+                }
+                const parsed = normaliserOrdlister(jsonData);
+                if (!parsed) throw new Error('Ugyldig ordlisteformat');
+                return parsed;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        /**
          * Prøver å hente ordlistene fra gisten. Faller tilbake på sist lagrede
          * kopi, og til slutt på de innebygde ordene.
          */
@@ -569,32 +599,36 @@
             }
 
             setWordlistStatus('Henter ordlister …');
-            let timer;
-            try {
-                const controller = new AbortController();
-                timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-                const response = await fetch(GIST_URL, { signal: controller.signal });
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                const parsed = normaliserOrdlister(await response.json());
-                if (!parsed) throw new Error('Ugyldig ordlisteformat');
-
-                ordlister = parsed;
-                writeWordsCache(parsed);
-                setWordlistStatus(`Ordlister fra nettet (${countWords(parsed)} ord)`);
-                return;
-            } catch (e) {
-                console.warn('Kunne ikke hente ordlister fra gist:', e);
-            } finally {
-                clearTimeout(timer);
+            const urlsToTry = [GIST_URL];
+            if (GIST_FALLBACK_URL && GIST_FALLBACK_URL !== GIST_URL) {
+                urlsToTry.push(GIST_FALLBACK_URL);
             }
+
+            let lastError = null;
+            for (const url of urlsToTry) {
+                try {
+                    const parsed = await fetchWordlistFromUrl(url);
+                    ordlister = parsed;
+                    writeWordsCache(parsed);
+                    setWordlistStatus(`Ordlister fra nettet (${countWords(parsed)} ord)`);
+                    return;
+                } catch (e) {
+                    lastError = e;
+                    console.warn(`Kunne ikke hente ordlister fra ${url}:`, e);
+                }
+            }
+
+            const reason = lastError
+                ? (lastError.name === 'AbortError' ? 'Tidsavbrudd' : lastError.message)
+                : 'Ukjent feil';
 
             const cached = readWordsCache();
             if (cached) {
                 ordlister = cached;
-                setWordlistStatus(`Sist lagrede ordlister (${countWords(cached)} ord)`);
+                setWordlistStatus(`Sist lagrede ordlister (${countWords(cached)} ord) – offline`);
             } else {
                 ordlister = innebygdeOrdlister;
-                setWordlistStatus(`Innebygde ordlister (${countWords(innebygdeOrdlister)} ord)`);
+                setWordlistStatus(`Innebygde ordlister (${countWords(innebygdeOrdlister)} ord) – ${reason}`);
             }
         }
 
@@ -713,7 +747,8 @@
             }
 
             const hintBtn = document.getElementById('hint-btn');
-            const canHint = !isTransitioning && timeLeft > 2 && revealedCount < currentWord.ord.length - 1;
+            const effectiveKnown = Math.max(revealedCount, currentLength);
+            const canHint = !isTransitioning && timeLeft > 2 && effectiveKnown < currentWord.ord.length - 1;
             hintBtn.disabled = !canHint;
             hintBtn.classList.toggle('opacity-40', !canHint);
             hintBtn.classList.toggle('cursor-not-allowed', !canHint);
@@ -770,6 +805,10 @@
             timerInterval = setInterval(() => {
                 timeLeft--;
                 updateTimerDisplay();
+                if (timeLeft <= 2 && currentWord) {
+                    const inputEl = document.getElementById('word-input');
+                    updateDotsAndHintDisplay(inputEl ? inputEl.value.length : 0);
+                }
                 if (timeLeft <= 0) {
                     endGame();
                 }
@@ -823,20 +862,26 @@
         }
 
         /**
-         * Avslører neste bokstav i ordet mot et trekk på 2 sekunder.
+         * Avslører neste bokstav etter det brukeren allerede har skrevet eller fått i hint, mot 2 sekunder trekk.
          */
         function useHint() {
             if (isTransitioning || !currentWord) return;
-            if (timeLeft <= 2 || revealedCount >= currentWord.ord.length - 1) return;
 
-            revealedCount++;
+            const inputEl = document.getElementById('word-input');
+            const currentVal = inputEl.value.toUpperCase();
+            const alreadyKnown = Math.max(
+                revealedCount,
+                currentWord.ord.startsWith(currentVal) ? currentVal.length : 0
+            );
+
+            if (timeLeft <= 2 || alreadyKnown >= currentWord.ord.length - 1) return;
+
+            revealedCount = alreadyKnown + 1;
             cleanWordAttempt = false;
             timeLeft = Math.max(1, timeLeft - 2);
             updateTimerDisplay();
             showFloatingDelta('time-delta-container', '–2 sek', 'text-red-500');
 
-            const inputEl = document.getElementById('word-input');
-            const currentVal = inputEl.value.toUpperCase();
             if (currentVal.length < revealedCount) {
                 inputEl.value = currentWord.ord.slice(0, revealedCount);
             }
@@ -1025,10 +1070,9 @@
             backToMenu();
         }
 
-        window.onload = function () {
-            updateHighScoreBadges();
-            loadWordLists();
-        };
+        // Initialiser rekorder og last ordlister umiddelbart
+        updateHighScoreBadges();
+        loadWordLists();
     </script>
 </body>
 </html>
