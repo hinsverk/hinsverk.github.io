@@ -85,20 +85,26 @@
   <!-- Toppmeny / Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 py-3 sm:py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-lg shadow-sm">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <a href="index.html" title="Tilbake til oversikten" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 font-semibold text-xs sm:text-sm transition shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span>Tilbake</span>
+          </a>
+          <div class="w-10 h-10 rounded-xl bg-slate-900 text-white hidden sm:flex items-center justify-center font-mono font-bold text-lg shadow-sm shrink-0">
             a²+b²
           </div>
           <div>
-            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+            <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900">
               Pytagoras' læresetning
             </h1>
             <p class="text-xs sm:text-sm text-slate-500">Interaktiv utforsking &amp; trening • 9. trinn</p>
           </div>
         </div>
         <!-- Poengteller på mobil -->
-        <div class="flex md:hidden items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full">
+        <div class="flex md:hidden items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full shrink-0">
           <span class="text-amber-600 font-bold text-sm" id="mobile-score">0 poeng</span>
         </div>
       </div>
