@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="nn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NynorskMeister – Bøyingsdrill i adjektiv, substantiv og verb</title>
+    <!-- Tailwind CSS for responsiv og moderne utforming -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans for god lesbarheit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        fjord: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            200: '#bae0fd',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Tilpassa animasjonar og mjuke overgangar */
+        @keyframes popIn {
+            0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+            50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+        }
+        .correct-glow {
+            animation: pulseGlow 1.2s ease-out;
+        }
+        /* Fjern standard outline og gi tydeleg fokusring */
+        input:focus {
+            outline: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-fjord-200 selection:text-fjord-900">
+
+    <!-- Toppfelt / Navigasjon -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Venstre side: Tilbakeknapp til index-sida + Logo og tittel -->
+            <div class="flex items-center gap-2.5 sm:gap-3.5">
+                <a href="index.html" onclick="goBackToIndex(event)" title="Tilbake til index-sida" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900 border border-slate-200/90 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                    </svg>
+                    <span>Tilbake</span>
+                </a>
+
+                <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
+
+                <!-- Logo og tittel (tek deg til hovudoversikta i appen) -->
+                <button onclick="goHome()" class="flex items-center gap-3 text-left group focus:outline-none">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-fjord-700 to-fjord-900 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 block leading-none">Nynorskmeister</span>
+                        <span class="text-xs font-medium text-slate-500 mt-0.5 block">Adjektiv, substantiv og verb</span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hovudinnhald -->
+    <main id="app-container" class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <!-- Innhaldet blir rendra dynamisk med JavaScript -->
+    </main>
+
+    <!-- Botntekst -->
+    <footer class="border-t border-slate-200 bg-white py-4 mt-auto">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>Øving gjer meister! Følg gjeldande nynorsknormal (Språkrådet).</p>
+            <button onclick="openResetConfirm()" class="text-slate-400 hover:text-rose-600 underline transition-colors">
+                Nullstill framgang
+            </button>
+        </div>
+    </footer>
+
+    <!-- Modal: Komplett regelbok -->
+    <div id="rule-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 animate-pop">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-fjord-50/60 rounded-t-2xl">
+                <div class="flex items-center gap-2.5">
+                    <span class="p-2 bg-fjord-700 text-white rounded-xl">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-900">Miniregelbok i nynorsk</h2>
+                        <p class="text-xs text-slate-500">Hovudreglar og viktige unntak</p>
+                    </div>
+                </div>
+                <button onclick="toggleRuleModal(false)" class="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-6 text-sm text-slate-700 leading-relaxed">
+                <!-- Del 1: Adjektiv -->
+                <section class="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                    <h3 class="font-bold text-base text-fjord-900 mb-2 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-fjord-600"></span>
+                        1. Adjektiv – Hovudreglar (samsvarsbøying og gradbøying)
+                    </h3>
+                    <p class="mb-3">Adjektivet rettar seg etter kjønn og tal på substantivet (samsvarsbøying):</p>
+                    <div class="overflow-x-auto mb-3">
+                        <table class="w-full text-left border-collapse bg-white rounded-lg overflow-hidden border border-slate-200 text-xs sm:text-sm">
+                            <thead class="bg-slate-100 text-slate-700 font-bold">
+                                <tr>
+                                    <th class="p-2.5 border-b">Hankjønn / Hokjønn</th>
+                                    <th class="p-2.5 border-b">Inkjekjønn (+ t)</th>
+                                    <th class="p-2.5 border-b">Fleirtal (+ e)</th>
+                                    <th class="p-2.5 border-b">Gradbøying (-are / -ast)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr>
+                                    <td class="p-2.5 font-medium">ein <span class="text-fjord-700 font-bold">fin</span> bil / ei <span class="text-fjord-700 font-bold">fin</span> bok</td>
+                                    <td class="p-2.5">eit <span class="text-emerald-700 font-bold">fint</span> hus</td>
+                                    <td class="p-2.5"><span class="text-indigo-700 font-bold">fine</span> bilar / hus</td>
+                                    <td class="p-2.5">fin – <span class="font-bold">finare</span> – <span class="font-bold">finast</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="p-2.5 font-medium">ein <span class="text-fjord-700 font-bold">varm</span> dag</td>
+                                    <td class="p-2.5">eit <span class="text-emerald-700 font-bold">varmt</span> vêr</td>
+                                    <td class="p-2.5"><span class="text-indigo-700 font-bold">varme</span> dagar</td>
+                                    <td class="p-2.5">varm – <span class="font-bold">varmare</span> – <span class="font-bold">varmast</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-xs text-slate-600"><strong>Merk!</strong> I nynorsk endar gradbøyinga på <strong>-are</strong> og <strong>-ast</strong> (ikkje <em>-ere/-est</em> som på bokmål).</p>
+                </section>
+
+                <!-- Del 2: Spesielle adjektiv og unntak -->
+                <section class="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                    <h3 class="font-bold text-base text-fjord-900 mb-2 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        2. Adjektiv – Spesielle endinger og unntak
+                    </h3>
+                    <ul class="space-y-2 list-disc pl-5">
+                        <li><strong>Adjektiv på trykklett -en</strong> (t.d. <em>open, sliten, vaken</em>): Mister <em>n</em> i inkjekjønn (<em>ope, slite</em>) og trekkjer seg saman i fleirtal (<em>opne, slitne</em>).</li>
+                        <li><strong>Adjektiv på -ig, -leg og -sk</strong> (t.d. <em>viktig, koseleg, norsk</em>): Får <strong>ikkje -t</strong> i inkjekjønn! Det heiter <em>eit viktig møte</em> og <em>eit koseleg rom</em>.</li>
+                        <li><strong>Adjektiv på trykksterk vokal</strong> (t.d. <em>ny, blå, fri</em>): Får dobbel <strong>-tt</strong> i inkjekjønn: <em>nytt, blått, fritt</em>.</li>
+                        <li><strong>Liten</strong> har eigne former: <em>ein liten gut – ei lita jente – eit lite hus – små born</em>. Gradbøying: <em>liten – mindre – minst</em>.</li>
+                        <li><strong>Omlyd i gradbøying</strong>: <em>stor – større – størst</em>, <em>lang – lengre – lengst</em>, <em>ung – yngre – yngst</em>, <em>tung – tyngre – tyngst</em>, <em>gammal – eldre – eldst</em>, <em>god – betre – best</em>.</li>
+                    </ul>
+                </section>
+
+                <!-- Del 3: Substantiv og verb -->
+                <section class="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                    <h3 class="font-bold text-base text-fjord-900 mb-2 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                        3. Repetisjon: Substantiv og verb
+                    </h3>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div class="bg-white p-3 rounded-lg border border-slate-200">
+                            <h4 class="font-bold text-slate-900 mb-1.5">Substantiv (hovudmønster)</h4>
+                            <ul class="text-xs space-y-1.5">
+                                <li><span class="font-bold text-fjord-700">Hankjønn:</span> ein gut – guten – <strong>gutar – gutane</strong></li>
+                                <li><span class="font-bold text-rose-700">Hokjønn:</span> ei jente – <strong>jenta</strong> – jenter – jentene</li>
+                                <li><span class="font-bold text-emerald-700">Inkjekjønn:</span> eit hus – huset – hus – <strong>husa</strong></li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-3 rounded-lg border border-slate-200">
+                            <h4 class="font-bold text-slate-900 mb-1.5">Verb (hovudgrupper)</h4>
+                            <ul class="text-xs space-y-1.5">
+                                <li><span class="font-bold text-amber-700">A-verb:</span> å kaste – <strong>kastar – kasta – har kasta</strong></li>
+                                <li><span class="font-bold text-indigo-700">E-verb:</span> å lyse – <strong>lyser – lyste – har lyst</strong></li>
+                                <li><span class="font-bold text-purple-700">Sterke verb:</span> å skrive – <strong>skriv – skreiv – har skrive</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 rounded-b-2xl flex justify-end">
+                <button onclick="toggleRuleModal(false)" class="bg-fjord-700 hover:bg-fjord-800 text-white font-bold px-5 py-2 rounded-xl text-sm transition-colors">
+                    Skjønar! Tilbake til øvinga
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Stadfesting for nullstilling -->
+    <div id="reset-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-pop">
+            <h3 class="text-lg font-extrabold text-slate-900 mb-2">Nullstille all framgang?</h3>
+            <p class="text-sm text-slate-600 mb-5">Dette vil slette poenga dine og nullstille stjernene på alle nivåa. Er du sikker på at du vil starte på nytt?</p>
+            <div class="flex justify-end gap-2.5">
+                <button onclick="closeResetConfirm()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+                    Avbryt
+                </button>
+                <button onclick="confirmResetProgress()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition-colors">
+                    Ja, nullstill
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. PASSIV ORDLÆRING: NYNORSKORD I FARTA
+           ========================================================================== */
+        const VOCAB_WORDS = [
+            "å gruble = å tenkje grundig",
+            "blinkskot = fulltreffar",
+            "samsvarsbøying = når adjektivet rettar seg etter substantivet",
+            "å meistre = å få til noko godt",
+            "ei nøtt = ei litt vanskeleg oppgåve",
+            "å omsetje = å setje om frå bokmål til nynorsk",
+            "omlyd = vokalskifte i ordet (t.d. stor → større)",
+            "å pugge = å øve inn utanåt",
+            "eit unntak = eit ord som ikkje følgjer hovudregelen",
+            "kjempebra = svært godt jobba!",
+            "å stave = å skrive bokstavane rett",
+            "ei bøyingsrekke = alle formene av eit ord på rad"
+        ];
+        let currentVocabIndex = 0;
+
+        function cycleVocabWord() {
+            currentVocabIndex = (currentVocabIndex + 1) % VOCAB_WORDS.length;
+            const el = document.getElementById('vocab-word-text');
+            if (el) {
+                el.textContent = VOCAB_WORDS[currentVocabIndex];
+            }
+        }
+
+        /* ==========================================================================
+           2. LYDEFFEKTAR MED WEB AUDIO API (Ingen eksterne lydfiler)
+           ========================================================================== */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function playTone(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'correct') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);       // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                    osc.start(now);
+                    osc.stop(now + 0.29);
+                } else if (type === 'wrong') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(240, now);
+                    osc.frequency.linearRampToValueAtTime(190, now + 0.18);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.23);
+                } else if (type === 'fanfare') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.1);
+                    osc.frequency.setValueAtTime(783.99, now + 0.2);
+                    osc.frequency.setValueAtTime(1046.50, now + 0.3);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+                    osc.start(now);
+                    osc.stop(now + 0.56);
+                }
+            } catch (e) {
+                // Ignorer dersom nettlesaren blokkerer lyd
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon-on').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('sound-icon-off').classList.toggle('hidden', soundEnabled);
+        }
+
+        /* ==========================================================================
+           3. NIVÅDEFINISJONAR OG OPPGÅVEBANK (Progressiv oppbygging)
+           ========================================================================== */
+        const LEVELS = [
+            {
+                id: 1,
+                group: "adj_gender",
+                stepLabel: "Nivå 1 • Adjektiv (Kjønn og tal)",
+                title: "Hovudreglar: Kjønn og tal",
+                subtitle: "Bøy adjektivet etter substantivet: hankjønn/hokjønn, inkjekjønn (-t) og fleirtal (-e).",
+                badgeColor: "bg-sky-100 text-sky-800 border-sky-200",
+                accentColor: "from-sky-600 to-fjord-800",
+                ruleTitle: "Hovudregelen for kjønn og tal",
+                ruleHtml: `
+                    <ul class="space-y-1.5 text-xs sm:text-sm">
+                        <li>• <strong>Hankjønn / hokjønn eintal</strong> har grunnforma: <em>ein <strong>gul</strong> bil / ei <strong>gul</strong> bok</em>.</li>
+                        <li>• <strong>Inkjekjønn eintal</strong> får endinga <strong>-t</strong>: <em>eit <strong>gult</strong> hus</em>.</li>
+                        <li>• <strong>Fleirtal</strong> får endinga <strong>-e</strong>: <em><strong>gule</strong> bilar / <strong>gule</strong> hus</em>.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 2,
+                group: "adj_gender",
+                stepLabel: "Nivå 2 • Adjektiv (Kjønn og tal)",
+                title: "Spesielle endingar (-en, -ig/-leg, -sk)",
+                subtitle: "Kjønn og tal for adjektiv med spesielle endingar: Når skal det IKKJE vere -t i inkjekjønn?",
+                badgeColor: "bg-indigo-100 text-indigo-800 border-indigo-200",
+                accentColor: "from-indigo-600 to-indigo-800",
+                ruleTitle: "Spesielle bøyingsmønster i kjønn og tal",
+                ruleHtml: `
+                    <ul class="space-y-1.5 text-xs sm:text-sm">
+                        <li>• <strong>Adjektiv på -en</strong> (<em>open, sliten, vaken</em>): Mister <em>n</em> i inkjekjønn (<em>eit <strong>ope</strong> vindauge</em>) og trekkjer seg saman i fleirtal (<em><strong>opne</strong> dører</em>).</li>
+                        <li>• <strong>Adjektiv på -ig, -leg og -sk</strong> (<em>viktig, koseleg, norsk</em>): Får <strong>aldri -t</strong> i inkjekjønn! (<em>eit <strong>viktig</strong> møte</em>).</li>
+                        <li>• <strong>Trykksterk vokal</strong> (<em>ny, blå, fri</em>): Får <strong>-tt</strong> i inkjekjønn (<em>eit <strong>nytt</strong> hus</em>).</li>
+                    </ul>
+                `
+            },
+            {
+                id: 3,
+                group: "adj_gender",
+                stepLabel: "Nivå 3 • Adjektiv (Kjønn og tal)",
+                title: "Unntaksadjektiv i kjønn og tal",
+                subtitle: "Øv på spesielle adjektiv når dei skal rettast etter kjønn og tal, som «liten», «gammal» og «eigen».",
+                badgeColor: "bg-sky-100 text-sky-900 border-sky-300",
+                accentColor: "from-fjord-700 to-slate-800",
+                ruleTitle: "Unntak i kjønn og tal",
+                ruleHtml: `
+                    <ul class="space-y-1.5 text-xs sm:text-sm">
+                        <li>• <strong>Liten:</strong> <em>ein liten gut – ei <strong>lita</strong> jente – eit <strong>lite</strong> hus – <strong>små</strong> born</em>.</li>
+                        <li>• <strong>Gammal:</strong> <em>ein gammal bil – ei gammal bok – eit <strong>gammalt</strong> hus – <strong>gamle</strong> dagar</em>.</li>
+                        <li>• <strong>Eigen:</strong> <em>ein eigen bil – ei <strong>eiga</strong> bok – eit <strong>eige</strong> rom – <strong>eigne</strong> klede</em>.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 4,
+                group: "adj_compare",
+                stepLabel: "Nivå 4 • Adjektiv (Gradbøying)",
+                title: "Hovudreglar: Gradbøying (-are / -ast)",
+                subtitle: "Her øver du berre på å gradbøye regelrette adjektiv: positiv → komparativ (-are) → superlativ (-ast).",
+                badgeColor: "bg-purple-100 text-purple-800 border-purple-200",
+                accentColor: "from-purple-600 to-indigo-800",
+                ruleTitle: "Hovudregelen for gradbøying på nynorsk",
+                ruleHtml: `
+                    <ul class="space-y-1.5 text-xs sm:text-sm">
+                        <li>• Regelrette adjektiv på nynorsk får <strong>-are</strong> i komparativ og <strong>-ast</strong> i superlativ.</li>
+                        <li>• Døme: <em>fin – <strong>finare</strong> – <strong>finast</strong></em> og <em>varm – <strong>varmare</strong> – <strong>varmast</strong></em>.</li>
+                        <li>• Hugs: Ikkje bruk bokmålsendingane <em>-ere</em> og <em>-est</em>!</li>
+                    </ul>
+                `
+            },
+            {
+                id: 5,
+                group: "adj_compare",
+                stepLabel: "Nivå 5 • Adjektiv (Gradbøying)",
+                title: "Omlyd og uregelmessig gradbøying",
+                subtitle: "Gradbøying av adjektiv som skiftar vokal (omlyd) eller stamme, som «stor», «lang», «god» og «liten».",
+                badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
+                accentColor: "from-amber-500 to-orange-700",
+                ruleTitle: "Omlyd og uregelmessige ord i gradbøying",
+                ruleHtml: `
+                    <ul class="space-y-1.5 text-xs sm:text-sm">
+                        <li>• <strong>Omlyd:</strong> <em>stor – <strong>større – størst</strong></em>, <em>lang – <strong>lengre – lengst</strong></em>, <em>ung – <strong>yngre – yngst</strong></em>, <em>tung – <strong>tyngre – tyngst</strong></em>.</li>
+                        <li>• <strong>Ny stamme:</strong> <em>liten – <strong>mindre – minst</strong></em>, <em>god – <strong>betre – best</strong></em>, <em>gammal – <strong>eldre – eldst</strong></em>.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 6,
+                group: "noun_verb",
+                stepLabel: "Nivå 6 • Repetisjon: Substantiv",
+                title: "Substantiv: Hankjønn, hokjønn og inkjekjønn",
+                subtitle: "Frisk opp bøyingsmønstera for substantiv i eintal og fleirtal (ubunden og bunden form).",
+                badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
+                accentColor: "from-emerald-600 to-emerald-800",
+                ruleTitle: "Hugsereglar for substantiv",
+                ruleHtml: `
+                    <ul class="space-y-1.5 text-xs sm:text-sm">
+                        <li>• <strong>Hankjønn:</strong> <em>ein gut – guten – <strong>gutar – gutane</strong></em> (merk -ar og -ane!).</li>
+                        <li>• <strong>Hokjønn:</strong> <em>ei jente – <strong>jenta</strong> – jenter – jentene</em>.</li>
+                        <li>• <strong>Inkjekjønn:</strong> <em>eit hus – huset – hus – <strong>husa</strong></em> (merk -a i bunden fleirtal!).</li>
+                    </ul>
+                `
+            },
+            {
+                id: 7,
+                group: "noun_verb",
+                stepLabel: "Nivå 7 • Repetisjon: Verb",
+                title: "Verb: A-verb, e-verb og sterke verb",
+                subtitle: "Øv på tidsbøying av regelrette a-verb (-ar/-a), e-verb (-er/-te) og sterke verb utan ending i presens.",
+                badgeColor: "bg-teal-100 text-teal-800 border-teal-200",
+                accentColor: "from-teal-600 to-cyan-800",
+                ruleTitle: "Hugsereglar for verb",
+                ruleHtml: `
+                    <ul class="space-y-1.5 text-xs sm:text-sm">
+                        <li>• <strong>A-verb:</strong> <em>å kaste → <strong>kastar – kasta – har kasta</strong></em>.</li>
+                        <li>• <strong>E-verb:</strong> <em>å lyse → <strong>lyser – lyste – har lyst</strong></em>.</li>
+                        <li>• <strong>Sterke verb:</strong> <em>å skrive → <strong>skriv – skreiv – har skrive</strong></em> (ingen ending i presens!).</li>
+                    </ul>
+                `
+            },
+            {
+                id: 8,
+                group: "mastery",
+                stepLabel: "Nivå 8 • Meistringsprøva",
+                title: "Heile setningar og blanda nøtter",
+                subtitle: "Set saman alt du har lært! Adjektiv, substantiv, verb og unntak i samanheng.",
+                badgeColor: "bg-rose-100 text-rose-800 border-rose-200",
+                accentColor: "from-fjord-800 to-purple-900",
+                ruleTitle: "Sjekkliste før du svarar på heile setningar",
+                ruleHtml: `
+                    <ul class="space-y-1.5 text-xs sm:text-sm">
+                        <li>• Hugs <strong>de → dei</strong>, <strong>en → ein</strong>, <strong>et → eit</strong>, <strong>jeg → eg</strong>, <strong>hun → ho</strong>.</li>
+                        <li>• Sjekk at adjektivet samsvarar med substantivet (t.d. <em><strong>små</strong> jenter</em>, <em>eit <strong>viktig</strong> brev</em>).</li>
+                        <li>• Sjå etter a-verb på <strong>-ar</strong> i presens og inkjekjønn fleirtal på <strong>-a</strong> (<em>husa, vindauga, epla</em>).</li>
+                    </ul>
+                `
+            }
+        ];
+
+        /* Oppgåvebank:
+           mode: 'adj_gender' | 'adj_compare' | 'noun' | 'verb' | 'translate'
+           type: 'pattern' (innfylling i bøyingsmønster) eller 'translate' (omsetjing frå bokmål)
+        */
+        const TASKS = [
+            // ================= NIVÅ 1: ADJEKTIV – KJØNN OG TAL (HOVUDREGLAR) =================
+            {
+                id: "n1_1", level: 1, mode: "adj_gender", type: "pattern",
+                category: "Adjektiv • Kjønn og tal",
+                instruction: "Bøy adjektivet «fin» etter kjønn og tal:",
+                fields: [
+                    { label: "Hankjønn / hokjønn", fixed: "fin" },
+                    { label: "Inkjekjønn (eit ... hus)", placeholder: "skriv inn", accepted: ["fint"] },
+                    { label: "Fleirtal (mange ... bilar)", placeholder: "skriv inn", accepted: ["fine"] }
+                ],
+                explanation: "Hovudregelen i kjønn og tal er -t i inkjekjønn (fint) og -e i fleirtal (fine)."
+            },
+            {
+                id: "n1_2", level: 1, mode: "adj_gender", type: "pattern",
+                category: "Adjektiv • Kjønn og tal",
+                instruction: "Bøy adjektivet «gul» etter kjønn og tal:",
+                fields: [
+                    { label: "Hankjønn (ein ... bil)", fixed: "gul" },
+                    { label: "Inkjekjønn (eit ... eple)", placeholder: "skriv inn", accepted: ["gult"] },
+                    { label: "Fleirtal (to ... blomar)", placeholder: "skriv inn", accepted: ["gule"] }
+                ],
+                explanation: "«Gul» følgjer hovudregelen: gul – gult – gule."
+            },
+            {
+                id: "n1_3", level: 1, mode: "adj_gender", type: "pattern",
+                category: "Adjektiv • Kjønn og tal",
+                instruction: "Bøy adjektivet «kald» etter kjønn og tal:",
+                fields: [
+                    { label: "Hankjønn / hokjønn", fixed: "kald" },
+                    { label: "Inkjekjønn (eit ... bad)", placeholder: "skriv inn", accepted: ["kaldt"] },
+                    { label: "Fleirtal (... dagar)", placeholder: "skriv inn", accepted: ["kalde"] }
+                ],
+                explanation: "Sjølv om «kald» sluttar på -d, legg vi til -t i inkjekjønn: eit kaldt bad."
+            },
+            {
+                id: "n1_4", level: 1, mode: "adj_gender", type: "pattern",
+                category: "Adjektiv • Kjønn og tal",
+                instruction: "Bøy adjektivet «høg» etter kjønn og tal:",
+                fields: [
+                    { label: "Hankjønn (ein ... mur)", fixed: "høg" },
+                    { label: "Inkjekjønn (eit ... fjell)", placeholder: "skriv inn", accepted: ["høgt"] },
+                    { label: "Fleirtal (... tre)", placeholder: "skriv inn", accepted: ["høge"] }
+                ],
+                explanation: "På nynorsk skriv vi «høg» (med g), og i inkjekjønn og fleirtal blir det «høgt» og «høge»."
+            },
+            {
+                id: "n1_5", level: 1, mode: "translate", type: "translate",
+                category: "Omsetjing • Kjønn og tal",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "En gul bil og et gult hus.",
+                accepted: ["ein gul bil og eit gult hus"],
+                displayAnswer: "Ein gul bil og eit gult hus.",
+                explanation: "På nynorsk heiter artiklane «ein» (hankjønn) og «eit» (inkjekjønn). Adjektivet får -t framfor inkjekjønnsordet «hus»."
+            },
+            {
+                id: "n1_6", level: 1, mode: "translate", type: "translate",
+                category: "Omsetjing • Kjønn og tal",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "To kalde dager og et varmt bad.",
+                accepted: ["to kalde dagar og eit varmt bad"],
+                displayAnswer: "To kalde dagar og eit varmt bad.",
+                explanation: "«Kalde dagar» står i fleirtal (-e), medan «eit varmt bad» står i inkjekjønn eintal (-t)."
+            },
+
+            // ================= NIVÅ 2: SPESIELLE ENDINGAR (KJØNN OG TAL) =================
+            {
+                id: "n2_1", level: 2, mode: "adj_gender", type: "pattern",
+                category: "Adjektiv på -en • Kjønn og tal",
+                instruction: "Bøy adjektivet «open» etter kjønn og tal:",
+                fields: [
+                    { label: "Hankjønn / hokjønn", fixed: "open" },
+                    { label: "Inkjekjønn (eit ... vindauge)", placeholder: "skriv inn", accepted: ["ope"] },
+                    { label: "Fleirtal (... dører)", placeholder: "skriv inn", accepted: ["opne"] }
+                ],
+                explanation: "Adjektiv på trykklett -en mister n-en i inkjekjønn (ope) og trekkjer seg saman i fleirtal (opne)."
+            },
+            {
+                id: "n2_2", level: 2, mode: "adj_gender", type: "pattern",
+                category: "Adjektiv på -en • Kjønn og tal",
+                instruction: "Bøy adjektivet «sliten» etter kjønn og tal:",
+                fields: [
+                    { label: "Hankjønn / hokjønn", fixed: "sliten" },
+                    { label: "Inkjekjønn (eit ... barn)", placeholder: "skriv inn", accepted: ["slite"] },
+                    { label: "Fleirtal (vi er ...)", placeholder: "skriv inn", accepted: ["slitne"] }
+                ],
+                explanation: "«Sliten» følgjer same mønster som «open»: sliten – slite – slitne."
+            },
+            {
+                id: "n2_3", level: 2, mode: "adj_gender", type: "pattern",
+                category: "Trykksterk vokal • Kjønn og tal",
+                instruction: "Bøy adjektivet «ny» etter kjønn og tal:",
+                fields: [
+                    { label: "Hankjønn / hokjønn", fixed: "ny" },
+                    { label: "Inkjekjønn (eit ... spel)", placeholder: "skriv inn", accepted: ["nytt"] },
+                    { label: "Fleirtal (... sko)", placeholder: "skriv inn", accepted: ["nye"] }
+                ],
+                explanation: "Adjektiv som endar på trykksterk vokal får dobbel -tt i inkjekjønn: eit nytt spel."
+            },
+            {
+                id: "n2_4", level: 2, mode: "adj_gender", type: "pattern",
+                category: "Adjektiv på -ig/-leg • Kjønn og tal",
+                instruction: "Bøy adjektivet «viktig» etter kjønn og tal (tenk deg godt om i inkjekjønn!):",
+                fields: [
+                    { label: "Hankjønn / hokjønn", fixed: "viktig" },
+                    { label: "Inkjekjønn (eit ... møte)", placeholder: "skriv inn", accepted: ["viktig"] },
+                    { label: "Fleirtal (... saker)", placeholder: "skriv inn", accepted: ["viktige"] }
+                ],
+                explanation: "Viktig regel! Adjektiv som endar på -ig og -leg får IKKJE -t i inkjekjønn. Det heiter «eit viktig møte»."
+            },
+            {
+                id: "n2_5", level: 2, mode: "adj_gender", type: "pattern",
+                category: "Adjektiv på -ig/-leg • Kjønn og tal",
+                instruction: "Bøy adjektivet «koseleg» etter kjønn og tal:",
+                fields: [
+                    { label: "Hankjønn / hokjønn", fixed: "koseleg" },
+                    { label: "Inkjekjønn (eit ... rom)", placeholder: "skriv inn", accepted: ["koseleg"] },
+                    { label: "Fleirtal (... kveldar)", placeholder: "skriv inn", accepted: ["koselege"] }
+                ],
+                explanation: "På nynorsk skriv vi -leg (ikkje -lig), og adjektiv på -leg får aldri -t i inkjekjønn: «eit koseleg rom»."
+            },
+            {
+                id: "n2_6", level: 2, mode: "adj_gender", type: "pattern",
+                category: "Adjektiv på -sk • Kjønn og tal",
+                instruction: "Bøy adjektivet «norsk» etter kjønn og tal:",
+                fields: [
+                    { label: "Hankjønn / hokjønn", fixed: "norsk" },
+                    { label: "Inkjekjønn (eit ... flagg)", placeholder: "skriv inn", accepted: ["norsk"] },
+                    { label: "Fleirtal (... fjell)", placeholder: "skriv inn", accepted: ["norske"] }
+                ],
+                explanation: "Adjektiv på -sk får ikkje -t i inkjekjønn: «eit norsk flagg»."
+            },
+            {
+                id: "n2_7", level: 2, mode: "translate", type: "translate",
+                category: "Omsetjing • Spesielle endingar",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Vi bor i et koselig og nytt hus.",
+                accepted: ["vi bur i eit koseleg og nytt hus", "me bur i eit koseleg og nytt hus"],
+                displayAnswer: "Vi bur i eit koseleg og nytt hus.",
+                explanation: "«Å bo» heiter «å bu» (presens: bur), «koselig» blir «koseleg» (utan -t i inkjekjønn), og «ny» får dobbel -tt: «nytt»."
+            },
+            {
+                id: "n2_8", level: 2, mode: "translate", type: "translate",
+                category: "Omsetjing • Spesielle endingar",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Det er et viktig og praktisk valg.",
+                accepted: ["det er eit viktig og praktisk val"],
+                displayAnswer: "Det er eit viktig og praktisk val.",
+                explanation: "Verken «viktig» (-ig) eller «praktisk» (-sk) får -t i inkjekjønn! Substantivet «valg» heiter «val» på nynorsk."
+            },
+
+            // ================= NIVÅ 3: UNNTAK – KJØNN OG TAL =================
+            {
+                id: "n3_1", level: 3, mode: "adj_gender", type: "pattern",
+                category: "Unntak • Kjønn og tal (liten)",
+                instruction: "Bøy unntaksordet «liten» etter kjønn og tal:",
+                fields: [
+                    { label: "Hankjønn (ein ... gut)", fixed: "liten" },
+                    { label: "Hokjønn (ei ... jente)", placeholder: "skriv inn", accepted: ["lita"] },
+                    { label: "Inkjekjønn (eit ... hus)", placeholder: "skriv inn", accepted: ["lite"] },
+                    { label: "Fleirtal (mange ... born)", placeholder: "skriv inn", accepted: ["små"] }
+                ],
+                explanation: "«Liten» har fire ulike former i kjønn og tal: ein liten – ei lita – eit lite – små!"
+            },
+            {
+                id: "n3_2", level: 3, mode: "adj_gender", type: "pattern",
+                category: "Unntak • Kjønn og tal (gammal)",
+                instruction: "Bøy adjektivet «gammal» etter kjønn og tal:",
+                fields: [
+                    { label: "Hankjønn / hokjønn", fixed: "gammal" },
+                    { label: "Inkjekjønn (eit ... hus)", placeholder: "skriv inn", accepted: ["gammalt", "gamalt"] },
+                    { label: "Fleirtal (... dagar)", placeholder: "skriv inn", accepted: ["gamle"] }
+                ],
+                explanation: "«Gammal» (eller «gamal») får -t i inkjekjønn (gammalt/gamalt) og trekkjer seg saman til «gamle» i fleirtal."
+            },
+            {
+                id: "n3_3", level: 3, mode: "adj_gender", type: "pattern",
+                category: "Unntak • Kjønn og tal (eigen)",
+                instruction: "Bøy adjektivet «eigen» etter kjønn og tal:",
+                fields: [
+                    { label: "Hankjønn (ein ... bil)", fixed: "eigen" },
+                    { label: "Hokjønn (ei ... bok)", placeholder: "skriv inn", accepted: ["eiga"] },
+                    { label: "Inkjekjønn (eit ... rom)", placeholder: "skriv inn", accepted: ["eige"] },
+                    { label: "Fleirtal (... klede)", placeholder: "skriv inn", accepted: ["eigne"] }
+                ],
+                explanation: "«Eigen» har eiga hokjønnsform (eiga), mistar n i inkjekjønn (eige) og trekkjer seg saman i fleirtal (eigne)."
+            },
+            {
+                id: "n3_4", level: 3, mode: "translate", type: "translate",
+                category: "Omsetjing • Unntak i kjønn og tal",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Hun har en liten hund og to små katter.",
+                accepted: ["ho har ein liten hund og to små kattar"],
+                displayAnswer: "Ho har ein liten hund og to små kattar.",
+                explanation: "«Hun» → «Ho», «en liten hund» → «ein liten hund», «små katter» → «små kattar» (hankjønn fleirtal)."
+            },
+            {
+                id: "n3_5", level: 3, mode: "translate", type: "translate",
+                category: "Omsetjing • Unntak i kjønn og tal",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Vi fant en liten bok i det gamle huset.",
+                accepted: ["vi fann ei lita bok i det gamle huset", "me fann ei lita bok i det gamle huset"],
+                displayAnswer: "Vi fann ei lita bok i det gamle huset.",
+                explanation: "«Bok» er hokjønn på nynorsk (ei bok), så adjektivet må stå i hokjønn: «ei lita bok»!"
+            },
+
+            // ================= NIVÅ 4: ADJEKTIV – GRADBØYING (HOVUDREGLAR) =================
+            {
+                id: "n4_1", level: 4, mode: "adj_compare", type: "pattern",
+                category: "Adjektiv • Gradbøying",
+                instruction: "Gradbøy adjektivet «snill» på nynorsk:",
+                fields: [
+                    { label: "1. Positiv (grunnform)", fixed: "snill" },
+                    { label: "2. Komparativ (meire)", placeholder: "t.d. finare", accepted: ["snillare"] },
+                    { label: "3. Superlativ (mest)", placeholder: "t.d. finast", accepted: ["snillast"] }
+                ],
+                explanation: "Regelrette adjektiv på nynorsk endar på -are og -ast (snillare, snillast), ikkje -ere og -est!"
+            },
+            {
+                id: "n4_2", level: 4, mode: "adj_compare", type: "pattern",
+                category: "Adjektiv • Gradbøying",
+                instruction: "Gradbøy adjektivet «varm» på nynorsk:",
+                fields: [
+                    { label: "1. Positiv (grunnform)", fixed: "varm" },
+                    { label: "2. Komparativ (meire)", placeholder: "skriv inn", accepted: ["varmare"] },
+                    { label: "3. Superlativ (mest)", placeholder: "skriv inn", accepted: ["varmast"] }
+                ],
+                explanation: "Regelrett gradbøying på nynorsk: varm – varmare – varmast."
+            },
+            {
+                id: "n4_3", level: 4, mode: "adj_compare", type: "pattern",
+                category: "Adjektiv • Gradbøying",
+                instruction: "Gradbøy adjektivet «fin» på nynorsk:",
+                fields: [
+                    { label: "1. Positiv (grunnform)", fixed: "fin" },
+                    { label: "2. Komparativ (meire)", placeholder: "skriv inn", accepted: ["finare"] },
+                    { label: "3. Superlativ (mest)", placeholder: "skriv inn", accepted: ["finast"] }
+                ],
+                explanation: "Regelrett gradbøying: fin – finare – finast."
+            },
+            {
+                id: "n4_4", level: 4, mode: "adj_compare", type: "pattern",
+                category: "Adjektiv • Gradbøying",
+                instruction: "Gradbøy adjektivet «kald» på nynorsk:",
+                fields: [
+                    { label: "1. Positiv (grunnform)", fixed: "kald" },
+                    { label: "2. Komparativ (meire)", placeholder: "skriv inn", accepted: ["kaldare"] },
+                    { label: "3. Superlativ (mest)", placeholder: "skriv inn", accepted: ["kaldast"] }
+                ],
+                explanation: "Regelrett gradbøying: kald – kaldare – kaldast."
+            },
+            {
+                id: "n4_5", level: 4, mode: "translate", type: "translate",
+                category: "Omsetjing • Gradbøying",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Sommeren er varmere enn våren.",
+                accepted: ["sommaren er varmare enn våren", "sumaren er varmare enn våren"],
+                displayAnswer: "Sommaren er varmare enn våren.",
+                explanation: "Komparativ på nynorsk endar på -are: «varmare». (Både «sommaren» og «sumaren» er lov på nynorsk!)."
+            },
+            {
+                id: "n4_6", level: 4, mode: "translate", type: "translate",
+                category: "Omsetjing • Gradbøying",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Dette er den fineste dagen i året.",
+                accepted: ["dette er den finaste dagen i året"],
+                displayAnswer: "Dette er den finaste dagen i året.",
+                explanation: "Superlativ på nynorsk får -ast (og -e i bunden form): «den finaste»."
+            },
+
+            // ================= NIVÅ 5: UNNTAK – GRADBØYING OG OMLYD =================
+            {
+                id: "n5_1", level: 5, mode: "adj_compare", type: "pattern",
+                category: "Unntak • Gradbøying (liten)",
+                instruction: "Gradbøy unntaksordet «liten»:",
+                fields: [
+                    { label: "1. Positiv (grunnform)", fixed: "liten" },
+                    { label: "2. Komparativ (meire)", placeholder: "skriv inn", accepted: ["mindre"] },
+                    { label: "3. Superlativ (mest)", placeholder: "skriv inn", accepted: ["minst"] }
+                ],
+                explanation: "«Liten» byter stamme i gradbøyinga: liten – mindre – minst."
+            },
+            {
+                id: "n5_2", level: 5, mode: "adj_compare", type: "pattern",
+                category: "Omlyd • Gradbøying (stor)",
+                instruction: "Gradbøy adjektivet «stor» (hugs omlyd!):",
+                fields: [
+                    { label: "1. Positiv (grunnform)", fixed: "stor" },
+                    { label: "2. Komparativ (meire)", placeholder: "skriv inn", accepted: ["større"] },
+                    { label: "3. Superlativ (mest)", placeholder: "skriv inn", accepted: ["størst"] }
+                ],
+                explanation: "«Stor» får omlyd frå o til ø og endingane -re/-st: stor – større – størst."
+            },
+            {
+                id: "n5_3", level: 5, mode: "adj_compare", type: "pattern",
+                category: "Omlyd • Gradbøying (lang)",
+                instruction: "Gradbøy adjektivet «lang»:",
+                fields: [
+                    { label: "1. Positiv (grunnform)", fixed: "lang" },
+                    { label: "2. Komparativ (meire)", placeholder: "skriv inn", accepted: ["lengre"] },
+                    { label: "3. Superlativ (mest)", placeholder: "skriv inn", accepted: ["lengst"] }
+                ],
+                explanation: "«Lang» får omlyd frå a til e: lang – lengre – lengst."
+            },
+            {
+                id: "n5_4", level: 5, mode: "adj_compare", type: "pattern",
+                category: "Omlyd • Gradbøying (ung)",
+                instruction: "Gradbøy adjektivet «ung»:",
+                fields: [
+                    { label: "1. Positiv (grunnform)", fixed: "ung" },
+                    { label: "2. Komparativ (meire)", placeholder: "skriv inn", accepted: ["yngre"] },
+                    { label: "3. Superlativ (mest)", placeholder: "skriv inn", accepted: ["yngst"] }
+                ],
+                explanation: "«Ung» får omlyd frå u til y: ung – yngre – yngst."
+            },
+            {
+                id: "n5_5", level: 5, mode: "adj_compare", type: "pattern",
+                category: "Unntak • Gradbøying (god)",
+                instruction: "Gradbøy adjektivet «god» på nynorsk:",
+                fields: [
+                    { label: "1. Positiv (grunnform)", fixed: "god" },
+                    { label: "2. Komparativ (meire)", placeholder: "skriv inn", accepted: ["betre"] },
+                    { label: "3. Superlativ (mest)", placeholder: "skriv inn", accepted: ["best"] }
+                ],
+                explanation: "Legg merke til skrivemåten: på nynorsk skriv vi «betre» med t (ikkje bedre med d)."
+            },
+            {
+                id: "n5_6", level: 5, mode: "adj_compare", type: "pattern",
+                category: "Unntak • Gradbøying (gammal)",
+                instruction: "Gradbøy adjektivet «gammal»:",
+                fields: [
+                    { label: "1. Positiv (grunnform)", fixed: "gammal" },
+                    { label: "2. Komparativ (meire)", placeholder: "skriv inn", accepted: ["eldre"] },
+                    { label: "3. Superlativ (mest)", placeholder: "skriv inn", accepted: ["eldst"] }
+                ],
+                explanation: "«Gammal» byter stamme i gradbøyinga: gammal – eldre – eldst."
+            },
+            {
+                id: "n5_7", level: 5, mode: "translate", type: "translate",
+                category: "Omsetjing • Gradbøying og unntak",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Det var bedre før, da husene var mindre.",
+                accepted: ["det var betre før då husa var mindre", "det var betre før da husa var mindre"],
+                displayAnswer: "Det var betre før, då husa var mindre.",
+                explanation: "«Bedre» blir «betre» med t, «da» blir helst «då», og «husene» (inkjekjønn fleirtal) blir «husa»."
+            },
+
+            // ================= NIVÅ 6: REPETISJON SUBSTANTIV =================
+            {
+                id: "n6_1", level: 6, mode: "noun", type: "pattern",
+                category: "Substantiv • Hankjønn",
+                instruction: "Bøy hankjønnsordet «ein gut» i alle former:",
+                fields: [
+                    { label: "Eintal ubunden", fixed: "ein gut" },
+                    { label: "Eintal bunden", placeholder: "t.d. bilen", accepted: ["guten"] },
+                    { label: "Fleirtal ubunden", placeholder: "t.d. bilar", accepted: ["gutar"] },
+                    { label: "Fleirtal bunden", placeholder: "t.d. bilane", accepted: ["gutane"] }
+                ],
+                explanation: "Hovudmønsteret for hankjønn på nynorsk er -en, -ar, -ane: ein gut – guten – gutar – gutane."
+            },
+            {
+                id: "n6_2", level: 6, mode: "noun", type: "pattern",
+                category: "Substantiv • Hokjønn",
+                instruction: "Bøy hokjønnsordet «ei jente» i alle former:",
+                fields: [
+                    { label: "Eintal ubunden", fixed: "ei jente" },
+                    { label: "Eintal bunden", placeholder: "skriv inn", accepted: ["jenta"] },
+                    { label: "Fleirtal ubunden", placeholder: "skriv inn", accepted: ["jenter"] },
+                    { label: "Fleirtal bunden", placeholder: "skriv inn", accepted: ["jentene"] }
+                ],
+                explanation: "Svake hokjønnsord (som endar på -e i eintal ubunden) får -a, -er, -ene: ei jente – jenta – jenter – jentene."
+            },
+            {
+                id: "n6_3", level: 6, mode: "noun", type: "pattern",
+                category: "Substantiv • Inkjekjønn",
+                instruction: "Bøy inkjekjønnsordet «eit hus» i alle former:",
+                fields: [
+                    { label: "Eintal ubunden", fixed: "eit hus" },
+                    { label: "Eintal bunden", placeholder: "skriv inn", accepted: ["huset"] },
+                    { label: "Fleirtal ubunden", placeholder: "skriv inn", accepted: ["hus"] },
+                    { label: "Fleirtal bunden", placeholder: "skriv inn", accepted: ["husa"] }
+                ],
+                explanation: "Hugs at inkjekjønnsord på nynorsk endar på -a i bunden form fleirtal: eit hus – huset – hus – husa."
+            },
+            {
+                id: "n6_4", level: 6, mode: "noun", type: "pattern",
+                category: "Substantiv • Inkjekjønn på -e",
+                instruction: "Bøy inkjekjønnsordet «eit eple» i alle former:",
+                fields: [
+                    { label: "Eintal ubunden", fixed: "eit eple" },
+                    { label: "Eintal bunden", placeholder: "skriv inn", accepted: ["eplet"] },
+                    { label: "Fleirtal ubunden", placeholder: "skriv inn", accepted: ["eple"] },
+                    { label: "Fleirtal bunden", placeholder: "skriv inn", accepted: ["epla"] }
+                ],
+                explanation: "Inkjekjønnsord på -e (som eple, bilete, stykke) heiter «eple» i fleirtal ubunden og «epla» i fleirtal bunden!"
+            },
+            {
+                id: "n6_5", level: 6, mode: "translate", type: "translate",
+                category: "Omsetjing • Substantiv",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Guttene har mange bøker og epler i husene.",
+                accepted: ["gutane har mange bøker og eple i husa"],
+                displayAnswer: "Gutane har mange bøker og eple i husa.",
+                explanation: "«Gutane» (hankjønn fleirtal på -ane), «eple» (inkjekjønn fleirtal ubunden) og «husa» (inkjekjønn fleirtal bunden på -a)."
+            },
+            {
+                id: "n6_6", level: 6, mode: "translate", type: "translate",
+                category: "Omsetjing • Substantiv",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Jenta åpner vinduene og dørene i huset.",
+                accepted: ["jenta opnar vindauga og dørene i huset"],
+                displayAnswer: "Jenta opnar vindauga og dørene i huset.",
+                explanation: "«Jenta» (hokjønn), «vindauga» (inkjekjønn bunden fleirtal på -a) og «dørene» (hokjønn bunden fleirtal)."
+            },
+
+            // ================= NIVÅ 7: REPETISJON VERB =================
+            {
+                id: "n7_1", level: 7, mode: "verb", type: "pattern",
+                category: "Verb • A-verb",
+                instruction: "Bøy a-verbet «å kaste»:",
+                fields: [
+                    { label: "Infinitiv", fixed: "å kaste" },
+                    { label: "Presens (no)", placeholder: "skriv inn", accepted: ["kastar"] },
+                    { label: "Preteritum (i går)", placeholder: "skriv inn", accepted: ["kasta"] },
+                    { label: "Presens perfektum (har ...)", placeholder: "skriv inn", accepted: ["kasta"] }
+                ],
+                explanation: "A-verb har endinga -ar i presens og -a i preteritum og perfektum: kastar – kasta – har kasta."
+            },
+            {
+                id: "n7_2", level: 7, mode: "verb", type: "pattern",
+                category: "Verb • E-verb",
+                instruction: "Bøy e-verbet «å lyse»:",
+                fields: [
+                    { label: "Infinitiv", fixed: "å lyse" },
+                    { label: "Presens (no)", placeholder: "skriv inn", accepted: ["lyser"] },
+                    { label: "Preteritum (i går)", placeholder: "skriv inn", accepted: ["lyste"] },
+                    { label: "Presens perfektum (har ...)", placeholder: "skriv inn", accepted: ["lyst"] }
+                ],
+                explanation: "E-verb får -er i presens, -te i preteritum og -t i perfektum: lyser – lyste – har lyst."
+            },
+            {
+                id: "n7_3", level: 7, mode: "verb", type: "pattern",
+                category: "Verb • Sterkt verb",
+                instruction: "Bøy det sterke verbet «å skrive»:",
+                fields: [
+                    { label: "Infinitiv", fixed: "å skrive" },
+                    { label: "Presens (no)", placeholder: "skriv inn", accepted: ["skriv"] },
+                    { label: "Preteritum (i går)", placeholder: "skriv inn", accepted: ["skreiv"] },
+                    { label: "Presens perfektum (har ...)", placeholder: "skriv inn", accepted: ["skrive", "skrivi"] }
+                ],
+                explanation: "Sterke verb har ikkje ending i presens (skriv) og får vokalskifte i preteritum (skreiv – har skrive)."
+            },
+            {
+                id: "n7_4", level: 7, mode: "verb", type: "pattern",
+                category: "Verb • Sterkt verb",
+                instruction: "Bøy det sterke verbet «å lese»:",
+                fields: [
+                    { label: "Infinitiv", fixed: "å lese" },
+                    { label: "Presens (no)", placeholder: "skriv inn", accepted: ["les"] },
+                    { label: "Preteritum (i går)", placeholder: "skriv inn", accepted: ["las"] },
+                    { label: "Presens perfektum (har ...)", placeholder: "skriv inn", accepted: ["lese", "lesi"] }
+                ],
+                explanation: "«Å lese» er eit sterkt verb på nynorsk: å lese – les – las – har lese."
+            },
+            {
+                id: "n7_5", level: 7, mode: "translate", type: "translate",
+                category: "Omsetjing • Verb",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Vi kaster ballen og skriver i boka.",
+                accepted: ["vi kastar ballen og skriv i boka", "me kastar ballen og skriv i boka"],
+                displayAnswer: "Vi kastar ballen og skriv i boka.",
+                explanation: "«Kastar» er eit a-verb (-ar i presens), medan «skriv» er eit sterkt verb (ingen ending i presens)."
+            },
+            {
+                id: "n7_6", level: 7, mode: "translate", type: "translate",
+                category: "Omsetjing • Verb",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Guttene kaster ballen og jentene leser bøkene.",
+                accepted: ["gutane kastar ballen og jentene les bøkene"],
+                displayAnswer: "Gutane kastar ballen og jentene les bøkene.",
+                explanation: "«Gutane» (hankjønn fleirtal), «kastar» (a-verb i presens), «jentene» (hokjønn fleirtal) og «les» (sterkt verb utan -er i presens)."
+            },
+
+            // ================= NIVÅ 8: MEISTRINGSPRØVA =================
+            {
+                id: "n8_1", level: 8, mode: "translate", type: "translate",
+                category: "Meistringsprøva • Heile setningar",
+                instruction: "Omset setninga til nynorsk (pass på alle ordklassane!):",
+                bokmaal: "De små jentene kjøpte to nye, grønne epler.",
+                accepted: ["dei små jentene kjøpte to nye grøne eple"],
+                displayAnswer: "Dei små jentene kjøpte to nye, grøne eple.",
+                explanation: "«De» → «Dei», «grønne» → «grøne» (berre éin n på nynorsk!), og «epler» → «eple» (inkjekjønn fleirtal utan ending)."
+            },
+            {
+                id: "n8_2", level: 8, mode: "translate", type: "translate",
+                category: "Meistringsprøva • Heile setningar",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Han skrev et viktig brev til den eldre broren sin.",
+                accepted: ["han skreiv eit viktig brev til den eldre broren sin"],
+                displayAnswer: "Han skreiv eit viktig brev til den eldre broren sin.",
+                explanation: "«Skrev» → «skreiv» (sterkt verb), «et viktig brev» → «eit viktig brev» (utan -t på -ig-adjektiv)."
+            },
+            {
+                id: "n8_3", level: 8, mode: "translate", type: "translate",
+                category: "Meistringsprøva • Heile setningar",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Alle vinduene i det gamle huset står åpne.",
+                accepted: ["alle vindauga i det gamle huset står opne", "alle glasa i det gamle huset står opne"],
+                displayAnswer: "Alle vindauga i det gamle huset står opne.",
+                explanation: "«Vinduene» heiter «vindauga» (inkjekjønn fleirtal på -a), og «åpne» heiter «opne»."
+            },
+            {
+                id: "n8_4", level: 8, mode: "translate", type: "translate",
+                category: "Meistringsprøva • Heile setningar",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Læreren snakker høyere når elevene er slitne.",
+                accepted: ["læraren snakkar høgare når elevane er slitne"],
+                displayAnswer: "Læraren snakkar høgare når elevane er slitne.",
+                explanation: "«Læraren» og «elevane» (hankjønn), «snakkar» (a-verb på -ar), «høgare» (komparativ på -are) og «slitne»."
+            },
+            {
+                id: "n8_5", level: 8, mode: "translate", type: "translate",
+                category: "Meistringsprøva • Heile setningar",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "De største bilene kjører lengre enn de små.",
+                accepted: ["dei største bilane køyrer lengre enn dei små"],
+                displayAnswer: "Dei største bilane køyrer lengre enn dei små.",
+                explanation: "«De» → «Dei», «bilene» → «bilane» (-ane i hankjønn), «kjører» → «køyrer» (diftong øy) og «lengre» (omlyd)."
+            },
+            {
+                id: "n8_6", level: 8, mode: "translate", type: "translate",
+                category: "Meistringsprøva • Heile setningar",
+                instruction: "Omset setninga til nynorsk:",
+                bokmaal: "Hun ble glad da hun fikk den beste karakteren.",
+                accepted: ["ho vart glad då ho fekk den beste karakteren", "ho blei glad då ho fekk den beste karakteren", "ho vart glad da ho fekk den beste karakteren"],
+                displayAnswer: "Ho vart glad då ho fekk den beste karakteren.",
+                explanation: "«Hun» → «Ho», «ble» → «vart» (eller «blei»), «fikk» → «fekk» og «den beste karakteren»."
+            }
+        ];
+
+        /* ==========================================================================
+           4. TILSTAND (STATE) OG LAGRING I LOCALSTORAGE
+           ========================================================================== */
+        const STORAGE_KEY = 'nynorsk_meister_state_v2';
+
+        const appState = {
+            view: 'home', // 'home' | 'drill' | 'summary'
+            totalPoints: 0,
+            completedLevels: {},
+            activeLevelId: null,
+            sessionTitle: '',
+            sessionTasks: [],
+            currentIndex: 0,
+            sessionHistory: [],
+            streak: 0,
+            showInlineRule: false,
+            answerState: 'unanswered', // 'unanswered' | 'correct' | 'incorrect'
+            fieldResults: [],
+            lastFocusedInputIndex: 0,
+            userInputs: []
+        };
+
+        function updatePointsDisplay() {
+            const el = document.getElementById('total-points-display');
+            if (el) {
+                el.textContent = appState.totalPoints;
+            }
+        }
+
+        function loadProgress() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (typeof parsed.totalPoints === 'number') {
+                        appState.totalPoints = parsed.totalPoints;
+                    }
+                    if (parsed.completedLevels && typeof parsed.completedLevels === 'object') {
+                        appState.completedLevels = parsed.completedLevels;
+                    }
+                }
+            } catch (e) {
+                // Ignorer dersom localStorage ikkje er tilgjengeleg
+            }
+            updatePointsDisplay();
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    totalPoints: appState.totalPoints,
+                    completedLevels: appState.completedLevels
+                }));
+            } catch (e) {
+                // Ignorer dersom lagring feilar
+            }
+            updatePointsDisplay();
+        }
+
+        /* ==========================================================================
+           5. HJELPEFUNKSJONAR FOR SVARKONTROLL OG TILFELDIG REKKJEFØLGJE
+           ========================================================================== */
+        function normalizeAnswer(str) {
+            return String(str || '')
+                .toLowerCase()
+                .replace(/[.,!?;:«»"'()–-]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        /* ==========================================================================
+           6. NAVIGASJON OG ØVINGSSTART
+           ========================================================================== */
+        function goBackToIndex(event) {
+            // Dersom brukaren kom frå ei index-side på same nettstad, gå direkte tilbake i historikken
+            if (document.referrer && window.history.length > 1) {
+                try {
+                    const refUrl = new URL(document.referrer);
+                    if (refUrl.origin === window.location.origin) {
+                        event.preventDefault();
+                        window.history.back();
+                        return;
+                    }
+                } catch (e) {
+                    // Fall tilbake til standard lenkje (index.html)
+                }
+            }
+        }
+
+        function goHome() {
+            appState.view = 'home';
+            render();
+        }
+
+        function startLevel(levelId) {
+            let tasksForSession = [];
+            let title = '';
+
+            if (levelId === 'mixed') {
+                // Vel varierte oppgåver frå alle 8 nivå i ryddig rekkjefølgje
+                const l1 = shuffleArray(TASKS.filter(t => t.level === 1)).slice(0, 2);
+                const l2 = shuffleArray(TASKS.filter(t => t.level === 2)).slice(0, 1);
+                const l3 = shuffleArray(TASKS.filter(t => t.level === 3)).slice(0, 1);
+                const l4 = shuffleArray(TASKS.filter(t => t.level === 4)).slice(0, 2);
+                const l5 = shuffleArray(TASKS.filter(t => t.level === 5)).slice(0, 1);
+                const l6 = shuffleArray(TASKS.filter(t => t.level === 6)).slice(0, 2);
+                const l7 = shuffleArray(TASKS.filter(t => t.level === 7)).slice(0, 2);
+                const l8 = shuffleArray(TASKS.filter(t => t.level === 8)).slice(0, 1);
+                tasksForSession = [...l1, ...l2, ...l3, ...l4, ...l5, ...l6, ...l7, ...l8];
+                title = 'Blanda øving • Adjektiv, substantiv og verb';
+            } else {
+                const levelObj = LEVELS.find(l => l.id === levelId);
+                // Hald rekkjefølgja slik at innfylling kjem først og omsetjing etterpå innan kvart nivå
+                tasksForSession = TASKS.filter(t => t.level === levelId);
+                title = `${levelObj.stepLabel}: ${levelObj.title}`;
+            }
+
+            beginTaskSession(levelId, title, tasksForSession);
+        }
+
+        function beginTaskSession(levelId, title, tasks) {
+            appState.view = 'drill';
+            appState.activeLevelId = levelId;
+            appState.sessionTitle = title;
+            appState.sessionTasks = tasks;
+            appState.currentIndex = 0;
+            appState.sessionHistory = [];
+            appState.streak = 0;
+            appState.showInlineRule = false;
+            prepareCurrentTask();
+            render();
+        }
+
+        function retryMistakes() {
+            const missedTasks = appState.sessionHistory
+                .filter(item => !item.isCorrect)
+                .map(item => item.task);
+
+            if (missedTasks.length === 0) {
+                startLevel(appState.activeLevelId);
+                return;
+            }
+            beginTaskSession(
+                appState.activeLevelId,
+                'Repetisjon av nøttene du bomma på',
+                missedTasks
+            );
+        }
+
+        function prepareCurrentTask() {
+            const task = appState.sessionTasks[appState.currentIndex];
+            appState.answerState = 'unanswered';
+            appState.fieldResults = [];
+            appState.lastFocusedInputIndex = 0;
+
+            if (task.type === 'pattern') {
+                const editableCount = task.fields.filter(f => !f.fixed).length;
+                appState.userInputs = new Array(editableCount).fill('');
+            } else {
+                appState.userInputs = [''];
+            }
+        }
+
+        /* ==========================================================================
+           7. SVARKONTROLL OG PROGRESJON
+           ========================================================================== */
+        function checkAnswer() {
+            if (appState.answerState !== 'unanswered') {
+                nextTask();
+                return;
+            }
+
+            const task = appState.sessionTasks[appState.currentIndex];
+            let allCorrect = true;
+            const results = [];
+
+            if (task.type === 'pattern') {
+                const editableFields = task.fields.filter(f => !f.fixed);
+                editableFields.forEach((field, idx) => {
+                    const userVal = normalizeAnswer(appState.userInputs[idx]);
+                    const isFieldOk = field.accepted.some(acc => normalizeAnswer(acc) === userVal);
+                    results.push(isFieldOk);
+                    if (!isFieldOk) allCorrect = false;
+                });
+            } else {
+                const userVal = normalizeAnswer(appState.userInputs[0]);
+                const isOk = task.accepted.some(acc => normalizeAnswer(acc) === userVal);
+                results.push(isOk);
+                allCorrect = isOk;
+            }
+
+            appState.fieldResults = results;
+            appState.answerState = allCorrect ? 'correct' : 'incorrect';
+            appState.sessionHistory.push({
+                task,
+                userInputs: [...appState.userInputs],
+                isCorrect: allCorrect
+            });
+
+            if (allCorrect) {
+                appState.streak += 1;
+                const bonus = appState.streak >= 3 ? 15 : 10;
+                appState.totalPoints += bonus;
+                saveProgress();
+                playTone('correct');
+            } else {
+                appState.streak = 0;
+                playTone('wrong');
+            }
+
+            render();
+        }
+
+        function nextTask() {
+            if (appState.currentIndex + 1 < appState.sessionTasks.length) {
+                appState.currentIndex += 1;
+                prepareCurrentTask();
+                render();
+            } else {
+                // Økta er ferdig – rekn ut resultat og lagre framgang
+                const correctCount = appState.sessionHistory.filter(h => h.isCorrect).length;
+                const percent = Math.round((correctCount / appState.sessionTasks.length) * 100);
+
+                if (typeof appState.activeLevelId === 'number') {
+                    const prevBest = appState.completedLevels[appState.activeLevelId] || 0;
+                    if (percent > prevBest) {
+                        appState.completedLevels[appState.activeLevelId] = percent;
+                    }
+                }
+                saveProgress();
+                playTone('fanfare');
+                appState.view = 'summary';
+                render();
+            }
+        }
+
+        function handleInputChange(index, value) {
+            appState.userInputs[index] = value;
+        }
+
+        function setFocusedInput(index) {
+            appState.lastFocusedInputIndex = index;
+        }
+
+        function insertSpecialChar(char) {
+            if (appState.answerState !== 'unanswered') return;
+            const idx = appState.lastFocusedInputIndex || 0;
+            const inputEl = document.getElementById(`drill-input-${idx}`);
+            if (!inputEl) return;
+
+            const start = inputEl.selectionStart ?? inputEl.value.length;
+            const end = inputEl.selectionEnd ?? inputEl.value.length;
+            const currentVal = inputEl.value;
+            const newVal = currentVal.slice(0, start) + char + currentVal.slice(end);
+
+            inputEl.value = newVal;
+            appState.userInputs[idx] = newVal;
+            inputEl.focus();
+            inputEl.setSelectionRange(start + 1, start + 1);
+        }
+
+        function toggleInlineRule() {
+            appState.showInlineRule = !appState.showInlineRule;
+            render();
+        }
+
+        /* ==========================================================================
+           8. MODALAR (Regelbok og nullstilling)
+           ========================================================================== */
+        function toggleRuleModal(show) {
+            const modal = document.getElementById('rule-modal');
+            if (show) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function openResetConfirm() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetConfirm() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetProgress() {
+            appState.totalPoints = 0;
+            appState.completedLevels = {};
+            saveProgress();
+            closeResetConfirm();
+            render();
+        }
+
+        /* ==========================================================================
+           9. VISINGAR (RENDERING AV HEIMESIDE, DRILL OG OPPSUMMERING)
+           ========================================================================== */
+        function render() {
+            const container = document.getElementById('app-container');
+            if (!container) return;
+
+            if (appState.view === 'home') {
+                container.innerHTML = renderHomeView();
+            } else if (appState.view === 'drill') {
+                container.innerHTML = renderDrillView();
+                // Set fokus på første skrivefelt automatisk
+                if (appState.answerState === 'unanswered') {
+                    setTimeout(() => {
+                        const firstInput = document.getElementById('drill-input-0');
+                        if (firstInput) firstInput.focus();
+                    }, 30);
+                }
+            } else if (appState.view === 'summary') {
+                container.innerHTML = renderSummaryView();
+            }
+        }
+
+        function renderHomeView() {
+            const completedCount = Object.values(appState.completedLevels).filter(pct => pct >= 70).length;
+
+            const sections = [
+                {
+                    group: "adj_gender",
+                    title: "1. Adjektiv: Kjønn og tal (samsvarsbøying)",
+                    badge: "Kjønn & tal",
+                    badgeStyle: "bg-sky-100 text-sky-900 border-sky-200",
+                    desc: "Øv på å bøye adjektivet etter substantivet (hankjønn, hokjønn, inkjekjønn og fleirtal)."
+                },
+                {
+                    group: "adj_compare",
+                    title: "2. Adjektiv: Gradbøying (samanlikning)",
+                    badge: "Gradbøying",
+                    badgeStyle: "bg-purple-100 text-purple-900 border-purple-200",
+                    desc: "Øv på gradbøying i stigande grad (positiv → komparativ → superlativ)."
+                },
+                {
+                    group: "noun_verb",
+                    title: "3. Repetisjon: Substantiv og verb",
+                    badge: "Substantiv & verb",
+                    badgeStyle: "bg-emerald-100 text-emerald-900 border-emerald-200",
+                    desc: "Halde ved like bøyingsmønstera for substantiv i kjønn/tal og verb i tid."
+                },
+                {
+                    group: "mastery",
+                    title: "4. Heilskapleg trening",
+                    badge: "Alle ordklassar",
+                    badgeStyle: "bg-rose-100 text-rose-900 border-rose-200",
+                    desc: "Kombiner adjektiv, substantiv og verb i heile nynorske setningar."
+                }
+            ];
+
+            const renderLevelCard = (level) => {
+                const bestScore = appState.completedLevels[level.id];
+                const isMastered = bestScore >= 70;
+                const taskCount = TASKS.filter(t => t.level === level.id).length;
+
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md hover:border-fjord-300 transition-all p-5 sm:p-6 flex flex-col justify-between group">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-lg border ${level.badgeColor}">
+                                    ${level.stepLabel}
+                                </span>
+                                ${bestScore !== undefined ? `
+                                    <span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg ${isMastered ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'}">
+                                        ${isMastered ? '★ Meistra' : 'Beste'}: ${bestScore} %
+                                    </span>
+                                ` : `
+                                    <span class="text-xs font-medium text-slate-400">${taskCount} oppgåver</span>
+                                `}
+                            </div>
+                            <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-fjord-800 transition-colors mb-1.5">
+                                ${level.title}
+                            </h3>
+                            <p class="text-sm text-slate-600 leading-relaxed mb-5">
+                                ${level.subtitle}
+                            </p>
+                        </div>
+                        <button onclick="startLevel(${level.id})" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r ${level.accentColor} text-white font-bold text-sm shadow-xs hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2">
+                            <span>${bestScore !== undefined ? 'Øv meir på dette nivået' : 'Start nivå ' + level.id}</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                            </svg>
+                        </button>
+                    </div>
+                `;
+            };
+
+            const sectionsHtml = sections.map(sec => {
+                const groupLevels = LEVELS.filter(l => l.group === sec.group);
+                return `
+                    <section class="space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+                            <div>
+                                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">${sec.title}</h2>
+                                <p class="text-xs sm:text-sm text-slate-500">${sec.desc}</p>
+                            </div>
+                            <span class="self-start sm:self-center text-xs font-bold px-3 py-1 rounded-full border ${sec.badgeStyle}">
+                                ${sec.badge}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            ${groupLevels.map(renderLevelCard).join('')}
+                        </div>
+                    </section>
+                `;
+            }).join('');
+
+            return `
+                <div class="space-y-8 animate-pop">
+                    <!-- Velkomstboks -->
+                    <section class="bg-gradient-to-br from-fjord-800 via-fjord-900 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
+                        <div class="relative z-10 max-w-2xl">
+                            <span class="inline-block bg-white/15 backdrop-blur-xs text-sky-100 text-xs font-bold px-3 py-1 rounded-full mb-3 border border-white/15">
+                                Steg for steg • Adjektiv, substantiv og verb
+                            </span>
+                            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2.5 leading-snug">
+                                Bli stødig i nynorsk bøying!
+                            </h1>
+                            <p class="text-sky-100/90 text-sm sm:text-base leading-relaxed mb-6">
+                                Her driller du <strong>adjektiv</strong> (med tydeleg skilje mellom kjønn/tal og gradbøying), saman med repetisjon av <strong>substantiv</strong> og <strong>verb</strong>.
+                            </p>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button onclick="startLevel('mixed')" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-5 py-3 rounded-xl text-sm shadow-sm transition-all flex items-center gap-2">
+                                    <span>Start blanda øving</span>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+                                    </svg>
+                                </button>
+                                <div class="text-xs sm:text-sm text-sky-200 font-semibold px-3 py-2 rounded-xl bg-white/10">
+                                    ${completedCount} av ${LEVELS.length} nivå meistra
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Oversikt over alle fire hovudområde -->
+                    ${sectionsHtml}
+                </div>
+            `;
+        }
+
+        /* Hjelpefunksjon som lagar eit tydeleg, fargekoda toppbanner for kvar oppgåvetype
+           slik at eleven aldri blandar saman «kjønn og tal» og «gradbøying». */
+        function renderModeBanner(task) {
+            const configs = {
+                adj_gender: {
+                    wrapper: "bg-sky-50 border-sky-200 text-sky-950",
+                    pill: "bg-sky-700 text-white",
+                    label: "ADJEKTIV • KJØNN OG TAL",
+                    hint: "Samsvarsbøying: Rettar seg etter kjønn (eintal) og tal (fleirtal)."
+                },
+                adj_compare: {
+                    wrapper: "bg-purple-50 border-purple-200 text-purple-950",
+                    pill: "bg-purple-700 text-white",
+                    label: "ADJEKTIV • GRADBØYING",
+                    hint: "Samanlikning i stigande grad: 1. Grunnform → 2. Komparativ → 3. Superlativ."
+                },
+                noun: {
+                    wrapper: "bg-emerald-50 border-emerald-200 text-emerald-950",
+                    pill: "bg-emerald-700 text-white",
+                    label: "SUBSTANTIV • BØYING",
+                    hint: "Bøy substantivet i eintal og fleirtal (ubunden og bunden form)."
+                },
+                verb: {
+                    wrapper: "bg-teal-50 border-teal-200 text-teal-950",
+                    pill: "bg-teal-700 text-white",
+                    label: "VERB • TIDSBØYING",
+                    hint: "Bøy verbet i infinitiv, presens, preteritum og presens perfektum."
+                },
+                translate: {
+                    wrapper: "bg-amber-50 border-amber-200 text-amber-950",
+                    pill: "bg-amber-600 text-white",
+                    label: "OMSETJING FRÅ BOKMÅL",
+                    hint: "Set om heile setninga til god nynorsk."
+                }
+            };
+
+            const cfg = configs[task.mode] || configs.adj_gender;
+            return `
+                <div class="mb-5 rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${cfg.wrapper}">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[11px] font-extrabold tracking-wider uppercase px-2.5 py-1 rounded-lg ${cfg.pill}">
+                            ${cfg.label}
+                        </span>
+                        <span class="text-xs sm:text-sm font-semibold opacity-90">${cfg.hint}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderDrillView() {
+            const task = appState.sessionTasks[appState.currentIndex];
+            const total = appState.sessionTasks.length;
+            const progressPercent = Math.round(((appState.currentIndex + (appState.answerState !== 'unanswered' ? 1 : 0)) / total) * 100);
+            const levelObj = LEVELS.find(l => l.id === task.level) || LEVELS[0];
+            const isCompareMode = task.mode === 'adj_compare';
+
+            // Bygg oppgåvefelt (enten bøyingsmønster eller omsetjing)
+            let taskInputHtml = '';
+            if (task.type === 'pattern') {
+                let editableIdx = 0;
+                const cardBoxTheme = isCompareMode
+                    ? "bg-purple-50/50 border-purple-200/80"
+                    : "bg-fjord-50/40 border-fjord-100";
+                const cardLabelTheme = isCompareMode
+                    ? "text-purple-950"
+                    : "text-fjord-900";
+
+                const columnsHtml = task.fields.map(field => {
+                    if (field.fixed) {
+                        return `
+                            <div class="bg-slate-100/90 border border-slate-200 rounded-2xl p-3.5 flex flex-col justify-between">
+                                <span class="text-xs font-semibold text-slate-500 mb-1.5">${field.label}</span>
+                                <div class="text-base sm:text-lg font-extrabold text-slate-800 py-1.5 px-2 bg-white/70 rounded-xl border border-slate-200/60">
+                                    ${field.fixed}
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        const myIdx = editableIdx++;
+                        const val = appState.userInputs[myIdx] || '';
+                        const isChecked = appState.answerState !== 'unanswered';
+                        const isOk = appState.fieldResults[myIdx];
+
+                        let borderClass = isCompareMode
+                            ? 'border-purple-300 focus:border-purple-600 focus:ring-4 focus:ring-purple-500/15 bg-white'
+                            : 'border-slate-300 focus:border-fjord-600 focus:ring-4 focus:ring-fjord-500/15 bg-white';
+                        if (isChecked) {
+                            borderClass = isOk
+                                ? 'border-emerald-500 bg-emerald-50/70 text-emerald-900 font-bold'
+                                : 'border-rose-500 bg-rose-50/70 text-rose-900 font-bold';
+                        }
+
+                        return `
+                            <div class="${cardBoxTheme} border rounded-2xl p-3.5 flex flex-col justify-between">
+                                <label for="drill-input-${myIdx}" class="text-xs font-bold ${cardLabelTheme} mb-1.5">${field.label}</label>
+                                <input
+                                    id="drill-input-${myIdx}"
+                                    type="text"
+                                    autocomplete="off"
+                                    autocapitalize="none"
+                                    spellcheck="false"
+                                    value="${escapeHtml(val)}"
+                                    placeholder="${field.placeholder || ''}"
+                                    ${isChecked ? 'readonly' : ''}
+                                    onfocus="setFocusedInput(${myIdx})"
+                                    oninput="handleInputChange(${myIdx}, this.value)"
+                                    class="w-full text-base sm:text-lg font-semibold text-slate-900 px-3 py-2 rounded-xl border-2 transition-all ${borderClass}"
+                                />
+                                ${isChecked && !isOk ? `
+                                    <div class="mt-1.5 text-xs font-bold text-emerald-700 flex items-center gap-1">
+                                        <span>Rett:</span>
+                                        <span class="underline">${field.accepted[0]}</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `;
+                    }
+                }).join('');
+
+                const gridColsClass = task.fields.length === 4 ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3';
+                taskInputHtml = `
+                    <div class="grid ${gridColsClass} gap-3.5 mt-4">
+                        ${columnsHtml}
+                    </div>
+                `;
+            } else {
+                // Omsetjingsoppgåve frå bokmål
+                const val = appState.userInputs[0] || '';
+                const isChecked = appState.answerState !== 'unanswered';
+                const isOk = appState.fieldResults[0];
+
+                let borderClass = 'border-slate-300 focus:border-fjord-600 focus:ring-4 focus:ring-fjord-500/15 bg-white';
+                if (isChecked) {
+                    borderClass = isOk
+                        ? 'border-emerald-500 bg-emerald-50/70 text-emerald-900'
+                        : 'border-rose-500 bg-rose-50/70 text-rose-900';
+                }
+
+                taskInputHtml = `
+                    <div class="mt-4 space-y-4">
+                        <div class="bg-amber-50/80 border border-amber-200/90 rounded-2xl p-4">
+                            <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-md mb-1.5">
+                                Bokmål
+                            </span>
+                            <p class="text-lg sm:text-xl font-bold text-slate-900">«${task.bokmaal}»</p>
+                        </div>
+
+                        <div>
+                            <label for="drill-input-0" class="block text-xs font-extrabold uppercase tracking-wider text-fjord-800 mb-1.5">
+                                Ditt svar på nynorsk:
+                            </label>
+                            <input
+                                id="drill-input-0"
+                                type="text"
+                                autocomplete="off"
+                                spellcheck="false"
+                                value="${escapeHtml(val)}"
+                                placeholder="Skriv setninga på nynorsk her ..."
+                                ${isChecked ? 'readonly' : ''}
+                                onfocus="setFocusedInput(0)"
+                                oninput="handleInputChange(0, this.value)"
+                                class="w-full text-base sm:text-lg font-semibold text-slate-900 px-4 py-3.5 rounded-2xl border-2 transition-all ${borderClass}"
+                            />
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Tilbakemeldingsboks etter at svaret er sjekka
+            let feedbackHtml = '';
+            if (appState.answerState === 'correct') {
+                const praises = [
+                    "Blinkskot! Det sat som ei kule.",
+                    "Kjempebra! Dette meistrar du godt.",
+                    "Heilt rett! Du har god kontroll på nynorsken.",
+                    "Strålande jobba! Rett svar på første forsøk."
+                ];
+                const praise = praises[appState.currentIndex % praises.length];
+                feedbackHtml = `
+                    <div class="mt-6 bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 sm:p-5 animate-pop correct-glow">
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                                </svg>
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h4 class="font-extrabold text-emerald-900 text-base">${praise}</h4>
+                                    ${appState.streak >= 3 ? `<span class="text-xs font-extrabold bg-amber-400 text-amber-950 px-2.5 py-0.5 rounded-full">🔥 ${appState.streak} på rad! (+15 poeng)</span>` : `<span class="text-xs font-bold text-emerald-700">+10 poeng</span>`}
+                                </div>
+                                <p class="text-sm text-emerald-800 mt-1 leading-relaxed">${task.explanation}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (appState.answerState === 'incorrect') {
+                feedbackHtml = `
+                    <div class="mt-6 bg-rose-50 border-2 border-rose-200 rounded-2xl p-4 sm:p-5 animate-pop">
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-extrabold text-rose-900 text-base">Nesten! Sjå på fasiten og regelen under:</h4>
+                                ${task.type === 'translate' ? `
+                                    <div class="mt-2 bg-white/90 border border-rose-200 rounded-xl px-3.5 py-2 text-sm">
+                                        <span class="font-bold text-slate-500">Rett svar: </span>
+                                        <span class="font-extrabold text-emerald-700">${task.displayAnswer}</span>
+                                    </div>
+                                ` : ''}
+                                <p class="text-sm text-rose-900/90 mt-2 leading-relaxed">${task.explanation}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="max-w-3xl mx-auto animate-pop">
+                    <!-- Topplinje for økta -->
+                    <div class="flex items-center justify-between gap-4 mb-4">
+                        <button onclick="goHome()" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                            </svg>
+                            <span>Avslutt økt</span>
+                        </button>
+                        <div class="text-xs sm:text-sm font-bold text-slate-600">
+                            Oppgåve <span class="text-slate-900">${appState.currentIndex + 1}</span> av <span class="text-slate-900">${total}</span>
+                        </div>
+                    </div>
+
+                    <!-- Framdriftslinje -->
+                    <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden mb-6">
+                        <div class="h-full bg-gradient-to-r from-fjord-600 to-emerald-500 transition-all duration-300 rounded-full" style="width: ${progressPercent}%"></div>
+                    </div>
+
+                    <!-- Hovudkort for oppgåva -->
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-8">
+                        <!-- Tydeleg modusbanner slik at oppgåvetypen aldri blir misforstått -->
+                        ${renderModeBanner(task)}
+
+                        <!-- Kategori og regel-knapp -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <span class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700">
+                                ${task.category}
+                            </span>
+                            <button onclick="toggleInlineRule()" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-fjord-50 hover:bg-fjord-100 text-fjord-800 border border-fjord-200/80 transition-colors">
+                                <svg class="w-4 h-4 text-fjord-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
+                                </svg>
+                                <span>${appState.showInlineRule ? 'Gøym regel' : 'Treng du eit hint? Vis regel'}</span>
+                            </button>
+                        </div>
+
+                        <!-- Nedfellbar regelboks for aktivt nivå -->
+                        ${appState.showInlineRule ? `
+                            <div class="mb-5 bg-fjord-50/80 border border-fjord-200 rounded-2xl p-4 text-slate-800 animate-pop">
+                                <h4 class="font-extrabold text-fjord-900 text-sm mb-1.5">${levelObj.ruleTitle}</h4>
+                                ${levelObj.ruleHtml}
+                            </div>
+                        ` : ''}
+
+                        <!-- Oppgåvetekst -->
+                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">
+                            ${task.instruction}
+                        </h2>
+
+                        <!-- Skrivefelt -->
+                        ${taskInputHtml}
+
+                        <!-- Hurtigknappar for æ, ø, å (nyttig på tastatur utan norske teikn) -->
+                        ${appState.answerState === 'unanswered' ? `
+                            <div class="mt-4 flex items-center justify-between flex-wrap gap-2">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs text-slate-400 mr-1">Spesialteikn:</span>
+                                    <button type="button" onclick="insertSpecialChar('æ')" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-sm text-slate-700 transition-colors">æ</button>
+                                    <button type="button" onclick="insertSpecialChar('ø')" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-sm text-slate-700 transition-colors">ø</button>
+                                    <button type="button" onclick="insertSpecialChar('å')" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-sm text-slate-700 transition-colors">å</button>
+                                </div>
+                                <span class="text-xs text-slate-400 hidden sm:inline">Tips: Trykk <strong>Enter</strong> for å sjekke svaret</span>
+                            </div>
+                        ` : ''}
+
+                        <!-- Tilbakemelding -->
+                        ${feedbackHtml}
+
+                        <!-- Handlingsknapp i botnen -->
+                        <div class="mt-6 pt-5 border-t border-slate-100 flex justify-end">
+                            ${appState.answerState === 'unanswered' ? `
+                                <button onclick="checkAnswer()" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-fjord-700 hover:bg-fjord-800 text-white font-extrabold text-sm sm:text-base shadow-sm transition-all active:scale-[0.99]">
+                                    Sjekk svar
+                                </button>
+                            ` : `
+                                <button onclick="nextTask()" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2">
+                                    <span>${appState.currentIndex + 1 < total ? 'Neste oppgåve' : 'Sjå oppsummering'}</span>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                                    </svg>
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSummaryView() {
+            const total = appState.sessionHistory.length;
+            const correctCount = appState.sessionHistory.filter(h => h.isCorrect).length;
+            const mistakesCount = total - correctCount;
+            const percent = Math.round((correctCount / total) * 100);
+
+            let headline = "Godt jobba!";
+            let subtext = "Kvar økt gjer deg stødigare i nynorsk.";
+            if (percent === 100) {
+                headline = "Full pott! Imponerande!";
+                subtext = "Du fekk alt rett på første forsøk. Du har verkeleg taket på dette!";
+            } else if (percent >= 75) {
+                headline = "Svært bra resultat!";
+                subtext = "Du meistrar mesteparten av reglane her. Ta gjerne ein rask titt på det du bomma på.";
+            } else {
+                headline = "God innsats – øving gjer meister!";
+                subtext = "Bruk knappen under for å øve på nytt på akkurat dei oppgåvene som var litt vriene.";
+            }
+
+            const reviewListHtml = appState.sessionHistory.map((item, idx) => {
+                const t = item.task;
+                const answerSummary = t.type === 'pattern'
+                    ? t.fields.filter(f => !f.fixed).map(f => f.accepted[0]).join(' • ')
+                    : t.displayAnswer;
+
+                return `
+                    <div class="p-3.5 rounded-xl border ${item.isCorrect ? 'bg-emerald-50/40 border-emerald-200/80' : 'bg-rose-50/50 border-rose-200'} flex items-start justify-between gap-3">
+                        <div class="text-sm">
+                            <span class="text-xs font-bold text-slate-400 block mb-0.5">Oppgåve ${idx + 1} • ${t.category}</span>
+                            <p class="font-bold text-slate-800">${t.type === 'translate' ? t.bokmaal : t.instruction}</p>
+                            <p class="text-xs mt-1 text-slate-600">
+                                Fasit: <span class="font-bold text-emerald-700">${answerSummary}</span>
+                            </p>
+                        </div>
+                        <span class="shrink-0 text-xs font-extrabold px-2.5 py-1 rounded-lg ${item.isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                            ${item.isCorrect ? 'Rett' : 'Øv meir'}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="max-w-2xl mx-auto animate-pop">
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center">
+                        <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4">
+                            <svg class="w-9 h-9 fill-amber-500" viewBox="0 0 20 20">
+                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                            </svg>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1.5">${headline}</h2>
+                        <p class="text-sm text-slate-600 mb-6">${subtext}</p>
+
+                        <!-- Talboksar -->
+                        <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-7">
+                            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                                <span class="text-2xl font-extrabold text-fjord-800 block">${percent} %</span>
+                                <span class="text-xs font-semibold text-slate-500">Treffprosent</span>
+                            </div>
+                            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+                                <span class="text-2xl font-extrabold text-emerald-700 block">${correctCount}/${total}</span>
+                                <span class="text-xs font-semibold text-emerald-800">Rette svar</span>
+                            </div>
+                            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+                                <span class="text-2xl font-extrabold text-amber-700 block">${appState.totalPoints}</span>
+                                <span class="text-xs font-semibold text-amber-800">Poeng totalt</span>
+                            </div>
+                        </div>
+
+                        <!-- Handlingsknappar -->
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-8">
+                            ${mistakesCount > 0 ? `
+                                <button onclick="retryMistakes()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-extrabold text-sm shadow-xs transition-colors">
+                                    Øv på dei ${mistakesCount} du bomma på
+                                </button>
+                            ` : ''}
+                            <button onclick="startLevel(appState.activeLevelId)" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-fjord-700 hover:bg-fjord-800 text-white font-bold text-sm transition-colors">
+                                Ta økta på nytt
+                            </button>
+                            <button onclick="goHome()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition-colors">
+                                Tilbake til nivåoversikta
+                            </button>
+                        </div>
+
+                        <!-- Gjennomgang av alle oppgåvene -->
+                        <div class="text-left border-t border-slate-200 pt-6">
+                            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-500 mb-3">Gjennomgang av økta</h3>
+                            <div class="space-y-2.5">
+                                ${reviewListHtml}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        /* ==========================================================================
+           10. TASTATURSTYRING (Enter for å sjekke / gå vidare)
+           ========================================================================== */
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && appState.view === 'drill') {
+                // Ikkje utløys dersom ein modal er open
+                const ruleModalOpen = !document.getElementById('rule-modal').classList.contains('hidden');
+                const resetModalOpen = !document.getElementById('reset-modal').classList.contains('hidden');
+                if (ruleModalOpen || resetModalOpen) return;
+
+                e.preventDefault();
+                if (appState.answerState === 'unanswered') {
+                    checkAnswer();
+                } else {
+                    nextTask();
+                }
+            } else if (e.key === 'Escape') {
+                toggleRuleModal(false);
+                closeResetConfirm();
+            }
+        });
+
+        /* ==========================================================================
+           11. OPPSTART
+           ========================================================================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            loadProgress();
+            render();
+        });
+    </script>
+</body>
+</html>
