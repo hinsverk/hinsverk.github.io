@@ -16,6 +16,7 @@
                         brand: {
                             50: '#f0f9ff',
                             100: '#e0f2fe',
+                            400: '#38bdf8',
                             500: '#0284c7',
                             600: '#0369a1',
                             700: '#075985',
@@ -35,7 +36,7 @@
     <!-- Google Font Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
         body {
@@ -51,28 +52,61 @@
 
         /* Custom scrollbar for sidebar */
         ::-webkit-scrollbar {
-            width: 6px;
+            width: 5px;
+            height: 5px;
         }
         ::-webkit-scrollbar-track {
-            background: rgba(0, 0, 0, 0.05);
+            background: transparent;
         }
         ::-webkit-scrollbar-thumb {
-            background: rgba(0, 0, 0, 0.2);
-            border-radius: 3px;
+            background: rgba(148, 163, 184, 0.35);
+            border-radius: 9999px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: rgba(0, 0, 0, 0.3);
+            background: rgba(148, 163, 184, 0.55);
         }
 
         /* Leaflet Popup Styling */
         .leaflet-popup-content-wrapper {
-            border-radius: 12px;
+            border-radius: 16px;
             padding: 4px;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        .dark .leaflet-popup-content-wrapper,
+        .dark .leaflet-popup-tip {
+            background-color: #1e293b;
+            color: #f8fafc;
         }
         .leaflet-popup-content {
             margin: 12px 14px;
             line-height: 1.5;
+        }
+
+        /* Leaflet Zoom Controls Styling */
+        .leaflet-control-zoom {
+            border: none !important;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1) !important;
+            border-radius: 12px !important;
+            overflow: hidden;
+            margin-right: 16px !important;
+            margin-bottom: 24px !important;
+        }
+        .leaflet-control-zoom a {
+            width: 36px !important;
+            height: 36px !important;
+            line-height: 36px !important;
+            font-size: 16px !important;
+            color: #334155 !important;
+            border-bottom: 1px solid #e2e8f0 !important;
+            transition: background-color 0.15s ease;
+        }
+        .dark .leaflet-control-zoom a {
+            background-color: #1e293b !important;
+            color: #e2e8f0 !important;
+            border-bottom: 1px solid #334155 !important;
+        }
+        .dark .leaflet-control-zoom a:hover {
+            background-color: #334155 !important;
         }
 
         /* Animated Pin marker effect */
@@ -80,80 +114,142 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: transform 0.2s ease;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
         }
         .custom-pin-icon:hover {
-            transform: scale(1.25);
+            transform: scale(1.22) translateY(-2px);
+            z-index: 1000 !important;
+        }
+
+        /* Route polyline animation */
+        @keyframes dashFlow {
+            to {
+                stroke-dashoffset: -24;
+            }
+        }
+        .animated-route-line {
+            animation: dashFlow 1.2s linear infinite;
         }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased flex h-screen overflow-hidden">
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased flex h-screen overflow-hidden">
 
     <!-- Sidebar / Drawer -->
-    <aside id="sidebar" class="fixed md:relative z-20 w-full sm:w-96 h-full bg-white dark:bg-slate-900 shadow-2xl flex flex-col transition-transform duration-300 transform -translate-x-full md:translate-x-0 border-r border-slate-200 dark:border-slate-800">
+    <aside id="sidebar" class="fixed md:relative z-30 w-full sm:w-96 h-full bg-white dark:bg-slate-900 shadow-2xl flex flex-col transition-all duration-300 transform -translate-x-full md:translate-x-0 border-r border-slate-200 dark:border-slate-800 flex-shrink-0">
         
-        <!-- Header -->
-        <div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="p-2.5 bg-brand-500 text-white rounded-xl shadow-md shadow-brand-500/20">
-                    <i class="fa-solid fa-map-location-dot text-xl"></i>
-                </div>
-                <div>
-                    <h1 class="font-bold text-lg text-slate-900 dark:text-white leading-tight">Reisekartet mitt</h1>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Europa, Nord-Afrika & Midtøsten</p>
-                </div>
+        <!-- Top Navigation Strip inside Sidebar (Houses Back Button cleanly in Top-Left!) -->
+        <div class="px-4 pt-3.5 pb-2.5 bg-slate-50/90 dark:bg-slate-900 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
+            <!-- Back Button (Aligned cleanly at top-left) -->
+            <a href="index.html" class="inline-flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-all text-xs font-semibold group">
+                <i class="fa-solid fa-arrow-left text-brand-500 group-hover:-translate-x-0.5 transition-transform"></i>
+                <span>Tilbake</span>
+            </a>
+
+            <!-- Right-side Header Utilities: Dark Mode + Collapse Sidebar -->
+            <div class="flex items-center gap-1.5">
+                <button id="themeToggleBtn" title="Bytt lyst/mørkt tema" class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition text-xs">
+                    <i id="themeIcon" class="fa-solid fa-moon"></i>
+                </button>
+                <button id="collapseDesktopSidebarBtn" title="Skjul sidepanel" class="hidden md:inline-flex p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition text-xs">
+                    <i class="fa-solid fa-angles-left"></i>
+                </button>
+                <button id="closeSidebarBtn" title="Lukk meny" class="md:hidden p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition text-xs">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
-            <button id="closeSidebarBtn" class="md:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700">
-                <i class="fa-solid fa-xmark text-lg"></i>
-            </button>
+        </div>
+
+        <!-- App Branding Header -->
+        <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30 flex items-center space-x-3">
+            <div class="p-2.5 bg-gradient-to-br from-brand-500 to-brand-700 text-white rounded-xl shadow-md shadow-brand-500/20">
+                <i class="fa-solid fa-map-location-dot text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-base text-slate-900 dark:text-white leading-tight">Reisekartet mitt</h1>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Klikk på kartet eller søk for å feste pinner</p>
+            </div>
         </div>
 
         <!-- Search Bar section -->
-        <div class="p-4 border-b border-slate-200 dark:border-slate-800 relative bg-white dark:bg-slate-900">
-            <label for="searchInput" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider">
+        <div class="p-3.5 border-b border-slate-200 dark:border-slate-800 relative bg-white dark:bg-slate-900" id="searchContainer">
+            <label for="searchInput" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider">
                 <i class="fa-solid fa-magnifying-glass mr-1"></i> Søk & Plasser Pinne
             </label>
             <div class="relative">
-                <input type="text" id="searchInput" placeholder="F.eks. Regensburg, Nice, Madrid..." 
-                       class="w-full pl-9 pr-10 py-2.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 dark:text-white transition-all"
+                <input type="text" id="searchInput" placeholder="F.eks. Trondheim, Regensburg, Tokyo..." 
+                       class="w-full pl-9 pr-14 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 dark:text-white transition-all"
                        autocomplete="off">
-                <i class="fa-solid fa-location-crosshairs absolute left-3 top-3 text-slate-400"></i>
-                <button id="searchBtn" class="absolute right-1.5 top-1.5 px-3 py-1 bg-brand-500 text-white rounded-lg text-xs font-medium hover:bg-brand-600 transition-all">
+                <i class="fa-solid fa-location-crosshairs absolute left-3 top-2.5 text-slate-400 text-sm"></i>
+                <button id="searchBtn" class="absolute right-1.5 top-1.5 px-2.5 py-1 bg-brand-500 text-white rounded-lg text-xs font-medium hover:bg-brand-600 transition-all">
                     Søk
                 </button>
             </div>
             
             <!-- Auto-suggest drop down list -->
-            <ul id="searchResults" class="absolute left-4 right-4 top-20 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-56 overflow-y-auto hidden z-30 divide-y divide-slate-100 dark:divide-slate-700/50">
+            <ul id="searchResults" class="absolute left-3.5 right-3.5 top-[4.6rem] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-56 overflow-y-auto hidden z-40 divide-y divide-slate-100 dark:divide-slate-700/50">
             </ul>
         </div>
 
-        <!-- Quick Stats Overview -->
-        <div class="px-4 py-3 bg-slate-50 dark:bg-slate-800/30 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs text-slate-600 dark:text-slate-400">
-            <div>
-                <span class="font-bold text-slate-900 dark:text-white text-base mr-1" id="totalPlacesCount">0</span> steder besøkt
+        <!-- Quick Stats & Route Toggle Overview -->
+        <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs text-slate-600 dark:text-slate-400">
+            <div class="flex items-center gap-3">
+                <div>
+                    <span class="font-bold text-slate-900 dark:text-white text-sm mr-0.5" id="totalPlacesCount">0</span> besøkt
+                </div>
+                <span class="text-slate-300 dark:text-slate-700">|</span>
+                <div>
+                    <span class="font-bold text-slate-900 dark:text-white text-sm mr-0.5" id="totalCountriesCount">0</span> land
+                </div>
             </div>
-            <div>
-                <span class="font-bold text-slate-900 dark:text-white text-base mr-1" id="totalCountriesCount">0</span> land
+            <div class="flex items-center gap-2">
+                <button id="toggleRouteBtn" title="Tegn reiserute mellom besøkte steder" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-brand-400 transition flex items-center gap-1 text-[11px] font-medium">
+                    <i class="fa-solid fa-route text-brand-500"></i> Rute
+                </button>
+                <button id="statsBtn" class="text-brand-600 dark:text-brand-400 hover:underline font-semibold flex items-center gap-1 text-[11px]">
+                    <i class="fa-solid fa-chart-pie"></i> Statistikk
+                </button>
             </div>
-            <button id="statsBtn" class="text-brand-600 dark:text-brand-400 hover:underline font-medium flex items-center gap-1">
-                <i class="fa-solid fa-chart-pie"></i> Mer info
+        </div>
+
+        <!-- Status Tabs (All / Visited / Wishlist) -->
+        <div class="px-3 pt-2.5 pb-1 bg-white dark:bg-slate-900 flex gap-1.5 text-[11px] font-semibold">
+            <button data-status="ALL" class="status-tab flex-1 py-1.5 rounded-lg bg-brand-500 text-white shadow-sm transition">
+                Alle (<span id="countAll">0</span>)
+            </button>
+            <button data-status="visited" class="status-tab flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                ✅ Besøkt (<span id="countVisited">0</span>)
+            </button>
+            <button data-status="wishlist" class="status-tab flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                ⭐ Ønskeliste (<span id="countWishlist">0</span>)
             </button>
         </div>
 
-        <!-- Filter & Search saved list -->
-        <div class="p-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex gap-2">
-            <input type="text" id="filterInput" placeholder="Filtrer dine steder..." 
-                   class="w-full px-3 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs dark:text-white focus:outline-none focus:ring-1 focus:ring-brand-500">
+        <!-- Filter & Sort saved list -->
+        <div class="p-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 space-y-2">
+            <div class="relative">
+                <input type="text" id="filterInput" placeholder="Filtrer på by, land eller notat..." 
+                       class="w-full pl-8 pr-3 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs dark:text-white focus:outline-none focus:ring-1 focus:ring-brand-500">
+                <i class="fa-solid fa-filter absolute left-2.5 top-2 text-slate-400 text-[11px]"></i>
+            </div>
             
-            <select id="categoryFilter" class="px-2 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs dark:text-white focus:outline-none">
-                <option value="ALL">Alle typer</option>
-                <option value="Ferie">Ferie</option>
-                <option value="Storbytur">Storbytur</option>
-                <option value="Natur">Natur</option>
-                <option value="Mat & Drikke">Mat & Drikke</option>
-                <option value="Jobb">Jobb</option>
-            </select>
+            <div class="flex gap-2">
+                <select id="categoryFilter" class="w-1/2 px-2 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs dark:text-white focus:outline-none">
+                    <option value="ALL">Alle kategorier</option>
+                    <option value="Ferie">🏖️ Ferie</option>
+                    <option value="Storbytur">🏙️ Storbytur</option>
+                    <option value="Natur">🏔️ Natur</option>
+                    <option value="Mat & Drikke">🍕 Mat & Drikke</option>
+                    <option value="Jobb">💼 Jobb</option>
+                </select>
+
+                <select id="sortSelect" class="w-1/2 px-2 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs dark:text-white focus:outline-none">
+                    <option value="date-desc">Nyeste dato</option>
+                    <option value="date-asc">Eldste dato</option>
+                    <option value="rating-desc">Høyest vurdering</option>
+                    <option value="name-asc">Navn (A–Å)</option>
+                </select>
+            </div>
         </div>
 
         <!-- List of Pins -->
@@ -164,33 +260,83 @@
         <!-- Footer Tools -->
         <div class="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex justify-between items-center text-xs">
             <div class="flex space-x-2">
-                <button id="exportBtn" title="Eksporter data (JSON)" class="px-2.5 py-1.5 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-600 transition">
+                <button id="exportBtn" title="Eksporter data (JSON)" class="px-2.5 py-1.5 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-600 transition font-medium">
                     <i class="fa-solid fa-download mr-1"></i> Eksport
                 </button>
-                <button id="importBtn" title="Importer data" class="px-2.5 py-1.5 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-600 transition">
+                <button id="importBtn" title="Importer data" class="px-2.5 py-1.5 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-600 transition font-medium">
                     <i class="fa-solid fa-upload mr-1"></i> Import
                 </button>
                 <input type="file" id="importFileInput" accept=".json" class="hidden">
             </div>
-            <button id="clearAllBtn" class="text-red-500 hover:text-red-700 transition font-medium">
+            <button id="clearAllBtn" class="text-red-500 hover:text-red-600 transition font-medium px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30">
                 Slett alt
             </button>
         </div>
     </aside>
 
     <!-- Main Map Container -->
-    <main class="flex-1 relative h-full">
+    <main class="flex-1 relative h-full min-w-0">
         
-        <!-- Toggle Sidebar Button (Mobile) -->
-        <button id="openSidebarBtn" class="md:hidden absolute top-4 left-4 z-10 p-3 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-xl shadow-lg hover:bg-slate-100 focus:outline-none">
-            <i class="fa-solid fa-bars text-lg"></i>
-        </button>
-
-        <!-- Map Quick Reset View Button -->
-        <div class="absolute top-4 right-4 z-10 flex flex-col space-y-2">
-            <button id="resetViewBtn" title="Nullstill kartutsnitt" class="p-3 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl shadow-md border border-slate-200 dark:border-slate-700 hover:bg-slate-50 transition">
-                <i class="fa-solid fa-globe text-lg"></i>
+        <!-- Floating Top-Left Controls (Visible on Mobile OR when Desktop Sidebar is collapsed - Zero Overlap!) -->
+        <div id="floatingTopLeftControls" class="md:hidden absolute top-4 left-4 z-20 flex items-center gap-2">
+            <a href="index.html" class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md text-slate-800 dark:text-white rounded-xl shadow-lg border border-slate-200/80 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all text-xs font-semibold group">
+                <i class="fa-solid fa-arrow-left text-brand-500 group-hover:-translate-x-0.5 transition-transform"></i>
+                <span>Tilbake</span>
+            </a>
+            <button id="openSidebarBtn" class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md text-slate-800 dark:text-white rounded-xl shadow-lg border border-slate-200/80 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all text-xs font-semibold">
+                <i class="fa-solid fa-bars text-slate-600 dark:text-slate-300"></i>
+                <span>Steder</span>
             </button>
+        </div>
+
+        <!-- Map Top-Right Action Controls -->
+        <div class="absolute top-4 right-4 z-20 flex flex-col items-end space-y-2">
+            <div class="flex items-center gap-2">
+                <!-- Fit All Pins Button -->
+                <button id="fitBoundsBtn" title="Zoom til alle dine pinner" class="px-3 py-2.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md text-slate-700 dark:text-slate-200 rounded-xl shadow-lg border border-slate-200/80 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 transition flex items-center gap-1.5 text-xs font-semibold">
+                    <i class="fa-solid fa-expand text-brand-500"></i>
+                    <span class="hidden sm:inline">Vis alle</span>
+                </button>
+
+                <!-- Reset Map View Button -->
+                <button id="resetViewBtn" title="Nullstill til Europa-oversikt" class="p-2.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md text-slate-700 dark:text-slate-200 rounded-xl shadow-lg border border-slate-200/80 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-globe text-base"></i>
+                </button>
+
+                <!-- Map Style Layer Switcher Toggle -->
+                <div class="relative" id="layerSwitcherContainer">
+                    <button id="layerSwitcherBtn" title="Bytt kartstil" class="p-2.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md text-slate-700 dark:text-slate-200 rounded-xl shadow-lg border border-slate-200/80 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                        <i class="fa-solid fa-layer-group text-base"></i>
+                    </button>
+                    <div id="layerMenu" class="hidden absolute right-0 mt-2 w-44 bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 p-1.5 space-y-1 text-xs z-30">
+                        <button data-layer="osm" class="layer-option w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 font-medium flex items-center justify-between text-brand-600 dark:text-brand-400 bg-brand-50/60 dark:bg-slate-700/60">
+                            <span>🗺️ Standard</span>
+                            <i class="fa-solid fa-check text-[10px]"></i>
+                        </button>
+                        <button data-layer="light" class="layer-option w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 font-medium flex items-center justify-between text-slate-700 dark:text-slate-200">
+                            <span>☀️ Minimalistisk lys</span>
+                            <i class="fa-solid fa-check text-[10px] hidden"></i>
+                        </button>
+                        <button data-layer="dark" class="layer-option w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 font-medium flex items-center justify-between text-slate-700 dark:text-slate-200">
+                            <span>🌙 Mørkt kart</span>
+                            <i class="fa-solid fa-check text-[10px] hidden"></i>
+                        </button>
+                        <button data-layer="satellite" class="layer-option w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 font-medium flex items-center justify-between text-slate-700 dark:text-slate-200">
+                            <span>🛰️ Satellitt</span>
+                            <i class="fa-solid fa-check text-[10px] hidden"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Route Info Pill (Shown when route mode is active) -->
+            <div id="routeInfoBanner" class="hidden px-3.5 py-2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-xl shadow-lg border border-brand-200 dark:border-brand-800/60 text-xs flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-brand-500 animate-ping"></span>
+                <div>
+                    <span class="font-semibold text-slate-800 dark:text-white">Reiserute aktiv:</span>
+                    <span id="routeDistanceText" class="text-brand-600 dark:text-brand-400 font-bold ml-1">0 km</span>
+                </div>
+            </div>
         </div>
 
         <!-- The Leaflet Map element -->
@@ -199,17 +345,36 @@
 
     <!-- Modal: Add / Edit Place -->
     <div id="placeModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
-        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden transform transition-all">
-            <div class="px-6 py-4 bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden transform transition-all border border-slate-200 dark:border-slate-700">
+            <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
                 <h3 id="modalTitle" class="font-bold text-slate-900 dark:text-white text-lg">Legg til nytt sted</h3>
-                <button id="closeModalBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg">
+                <button id="closeModalBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg p-1">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <form id="placeForm" class="p-6 space-y-4">
+            <form id="placeForm" class="p-5 space-y-3.5 max-h-[85vh] overflow-y-auto">
                 <input type="hidden" id="placeLat">
                 <input type="hidden" id="placeLng">
                 <input type="hidden" id="placeId">
+
+                <!-- Status Toggle (Visited vs Wishlist) -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase mb-1.5">Status</label>
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="placeStatus" value="visited" checked class="peer sr-only">
+                            <div class="text-center py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 peer-checked:bg-white dark:peer-checked:bg-slate-800 peer-checked:text-emerald-600 dark:peer-checked:text-emerald-400 peer-checked:shadow-sm transition">
+                                ✅ Har besøkt
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="placeStatus" value="wishlist" class="peer sr-only">
+                            <div class="text-center py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 peer-checked:bg-white dark:peer-checked:bg-slate-800 peer-checked:text-amber-600 dark:peer-checked:text-amber-400 peer-checked:shadow-sm transition">
+                                ⭐ Ønskeliste
+                            </div>
+                        </label>
+                    </div>
+                </div>
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase mb-1">Stedsnavn / By</label>
@@ -237,29 +402,39 @@
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase mb-1">Dato besøkt</label>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase mb-1">Dato</label>
                         <input type="date" id="placeDate" 
                                class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase mb-1">Pin-farge</label>
-                        <div class="flex items-center space-x-2 pt-1">
-                            <input type="color" id="placeColor" value="#0284c7" class="w-9 h-9 rounded-lg border-0 cursor-pointer bg-transparent">
-                            <span class="text-xs text-slate-500">Velg farge</span>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase mb-1">Vurdering</label>
+                        <div class="flex space-x-1.5 text-lg text-amber-400 cursor-pointer pt-1.5" id="ratingStars">
+                            <i class="fa-regular fa-star" data-rating="1"></i>
+                            <i class="fa-regular fa-star" data-rating="2"></i>
+                            <i class="fa-regular fa-star" data-rating="3"></i>
+                            <i class="fa-regular fa-star" data-rating="4"></i>
+                            <i class="fa-regular fa-star" data-rating="5"></i>
                         </div>
+                        <input type="hidden" id="placeRating" value="0">
                     </div>
                 </div>
 
+                <!-- Color Presets + Custom Picker -->
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase mb-1">Vurdering</label>
-                    <div class="flex space-x-2 text-xl text-amber-400 cursor-pointer" id="ratingStars">
-                        <i class="fa-regular fa-star" data-rating="1"></i>
-                        <i class="fa-regular fa-star" data-rating="2"></i>
-                        <i class="fa-regular fa-star" data-rating="3"></i>
-                        <i class="fa-regular fa-star" data-rating="4"></i>
-                        <i class="fa-regular fa-star" data-rating="5"></i>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase mb-1.5">Pin-farge</label>
+                    <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-900 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <div class="flex items-center gap-2" id="colorPresets">
+                            <button type="button" data-color="#0284c7" class="color-swatch w-6 h-6 rounded-full bg-[#0284c7] ring-2 ring-offset-2 ring-brand-500 dark:ring-offset-slate-900 transition-transform hover:scale-110"></button>
+                            <button type="button" data-color="#10b981" class="color-swatch w-6 h-6 rounded-full bg-[#10b981] transition-transform hover:scale-110"></button>
+                            <button type="button" data-color="#f59e0b" class="color-swatch w-6 h-6 rounded-full bg-[#f59e0b] transition-transform hover:scale-110"></button>
+                            <button type="button" data-color="#ec4899" class="color-swatch w-6 h-6 rounded-full bg-[#ec4899] transition-transform hover:scale-110"></button>
+                            <button type="button" data-color="#8b5cf6" class="color-swatch w-6 h-6 rounded-full bg-[#8b5cf6] transition-transform hover:scale-110"></button>
+                            <button type="button" data-color="#ef4444" class="color-swatch w-6 h-6 rounded-full bg-[#ef4444] transition-transform hover:scale-110"></button>
+                        </div>
+                        <div class="flex items-center gap-1.5 border-l border-slate-300 dark:border-slate-700 pl-2.5">
+                            <input type="color" id="placeColor" value="#0284c7" title="Egendefinert farge" class="w-7 h-7 rounded-lg border-0 cursor-pointer bg-transparent">
+                        </div>
                     </div>
-                    <input type="hidden" id="placeRating" value="0">
                 </div>
 
                 <div>
@@ -268,7 +443,7 @@
                               class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"></textarea>
                 </div>
 
-                <div class="pt-3 flex space-x-3">
+                <div class="pt-2 flex space-x-3">
                     <button type="button" id="cancelModalBtn" class="w-1/2 py-2.5 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
                         Avbryt
                     </button>
@@ -282,7 +457,7 @@
 
     <!-- Modal: Confirmation Dialog -->
     <div id="confirmModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
-        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-sm w-full p-5 text-center">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-sm w-full p-5 text-center border border-slate-200 dark:border-slate-700">
             <div class="w-12 h-12 bg-red-100 dark:bg-red-900/30 text-red-500 rounded-full flex items-center justify-center mx-auto mb-3">
                 <i class="fa-solid fa-triangle-exclamation text-xl"></i>
             </div>
@@ -301,12 +476,12 @@
 
     <!-- Modal: Statistics -->
     <div id="statsModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
-        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-lg w-full p-6">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 dark:border-slate-700 max-h-[85vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="font-bold text-slate-900 dark:text-white text-lg">
-                    <i class="fa-solid fa-chart-pie text-brand-500 mr-2"></i> Reisesammendrag
+                    <i class="fa-solid fa-chart-pie text-brand-500 mr-2"></i> Reisestatistikk
                 </h3>
-                <button id="closeStatsBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                <button id="closeStatsBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
@@ -318,7 +493,7 @@
     </div>
 
     <!-- Notification Toast -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center space-x-3 border border-slate-700">
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 border border-slate-700 pointer-events-none">
         <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
         <span id="toastMessage" class="text-sm font-medium">Melding</span>
     </div>
@@ -327,29 +502,58 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
     <script>
-        // Default Map bounds for Europe, North Africa, and West Asia
-        const DEFAULT_CENTER = [35.0, 18.0]; // Latitude, Longitude
+        // Default Map view (Europe-centered overview, unrestricted globally)
+        const DEFAULT_CENTER = [46.0, 14.0];
         const DEFAULT_ZOOM = 4;
 
-        // Bounding limits roughly covering Western/Eastern Europe, North Africa, and Middle East
-        const SOUTH_WEST = L.latLng(10.0, -25.0);
-        const NORTH_EAST = L.latLng(72.0, 65.0);
-        const REGIONAL_BOUNDS = L.latLngBounds(SOUTH_WEST, NORTH_EAST);
+        // Keyless Esri ArcGIS basemap definitions (avoids OSM Referer block and CARTO API key prompt)
+        const TILE_LAYERS = {
+            osm: {
+                url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+                attribution: '&copy; Esri &mdash; Source: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China, Esri Korea, Esri (Thailand), NGCC, &copy; OpenStreetMap contributors',
+                maxZoom: 18
+            },
+            light: {
+                url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+                overlayUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+                attribution: '&copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+                maxZoom: 16
+            },
+            dark: {
+                url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+                overlayUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+                attribution: '&copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+                maxZoom: 16
+            },
+            satellite: {
+                url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                overlayUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+                attribution: '&copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
+                maxZoom: 18
+            }
+        };
 
         // App state
         let places = [];
         let map = null;
+        let currentTileLayer = null;
+        let currentLayerKey = 'osm';
         let markersGroup = null;
+        let routeLayerGroup = null;
+        let showRoute = false;
+        let activeStatusFilter = 'ALL';
         let currentRating = 0;
         let searchTimeout = null;
         let pendingConfirmAction = null;
+        let isSidebarCollapsed = false;
 
-        // Initial default demo places (Nice and Regensburg)
+        // Initial default demo places
         const INITIAL_DEMO_PLACES = [
             {
                 id: 'demo-1',
                 name: 'Regensburg',
                 country: 'Tyskland',
+                status: 'visited',
                 category: 'Storbytur',
                 date: '2023-06-15',
                 color: '#0284c7',
@@ -359,9 +563,10 @@
                 lng: 12.1016
             },
             {
-                id: 'demo-3',
+                id: 'demo-2',
                 name: 'Nice',
                 country: 'Frankrike',
+                status: 'visited',
                 category: 'Ferie',
                 date: '2024-05-20',
                 color: '#ec4899',
@@ -369,10 +574,24 @@
                 notes: 'Promenade des Anglais og nydelig sjømat.',
                 lat: 43.7102,
                 lng: 7.2620
+            },
+            {
+                id: 'demo-3',
+                name: 'Kyoto',
+                country: 'Japan',
+                status: 'wishlist',
+                category: 'Storbytur',
+                date: '',
+                color: '#f59e0b',
+                rating: 0,
+                notes: 'Drømmer om å se Fushimi Inari-helligdommen og bambusskogen i Arashiyama.',
+                lat: 35.0116,
+                lng: 135.7681
             }
         ];
 
         window.onload = function() {
+            initTheme();
             initMap();
             loadPlaces();
             setupEventListeners();
@@ -380,36 +599,91 @@
             updateStats();
         };
 
+        // Initialize theme from localStorage or system preference
+        function initTheme() {
+            const savedTheme = localStorage.getItem('travel_map_theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('themeIcon').className = 'fa-solid fa-sun';
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('travel_map_theme', isDark ? 'dark' : 'light');
+            document.getElementById('themeIcon').className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+
+            // Automatically sync map layer between light and dark styles if not using satellite
+            if (currentLayerKey !== 'satellite') {
+                setMapLayer(isDark ? 'dark' : 'osm');
+            }
+        }
+
         function initMap() {
-            // Initialize leaflet map
             map = L.map('map', {
                 center: DEFAULT_CENTER,
                 zoom: DEFAULT_ZOOM,
-                minZoom: 3,
+                minZoom: 2,
                 maxZoom: 18,
-                maxBounds: REGIONAL_BOUNDS,
-                maxBoundsViscosity: 0.8
+                zoomControl: false // Place zoom controls at bottom-right to keep top-left clean
             });
 
-            // Clean open street map tile layer
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> bidragsytere'
-            }).addTo(map);
+            // Add zoom control to bottom-right
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-            // Layer group for pin markers
+            // Set initial tile layer based on current theme
+            const isDark = document.documentElement.classList.contains('dark');
+            setMapLayer(isDark ? 'dark' : 'osm');
+
+            // Layer groups for markers and travel route
+            routeLayerGroup = L.layerGroup().addTo(map);
             markersGroup = L.layerGroup().addTo(map);
 
             // Click event on map to drop pin
             map.on('click', function(e) {
-                const lat = e.latlng.lat;
-                const lng = e.latlng.lng;
-                
-                // Reverse geocode to get city/country automatically
-                reverseGeocode(lat, lng);
+                reverseGeocode(e.latlng.lat, e.latlng.lng);
             });
         }
 
-        // Geocode location search using Nominatim OpenStreetMap API
+        function setMapLayer(layerKey) {
+            const config = TILE_LAYERS[layerKey] || TILE_LAYERS.osm;
+            if (currentTileLayer) {
+                map.removeLayer(currentTileLayer);
+            }
+            const baseLayer = L.tileLayer(config.url, {
+                attribution: config.attribution,
+                maxZoom: config.maxZoom || 18,
+                zIndex: 1
+            });
+            if (config.overlayUrl) {
+                const labelLayer = L.tileLayer(config.overlayUrl, {
+                    maxZoom: config.maxZoom || 18,
+                    zIndex: 2
+                });
+                currentTileLayer = L.layerGroup([baseLayer, labelLayer]).addTo(map);
+            } else {
+                currentTileLayer = baseLayer.addTo(map);
+            }
+            currentLayerKey = layerKey;
+
+            // Update active state in layer menu
+            document.querySelectorAll('.layer-option').forEach(btn => {
+                const isSelected = btn.getAttribute('data-layer') === layerKey;
+                const checkIcon = btn.querySelector('i');
+                if (isSelected) {
+                    btn.classList.add('text-brand-600', 'dark:text-brand-400', 'bg-brand-50/60', 'dark:bg-slate-700/60');
+                    btn.classList.remove('text-slate-700', 'dark:text-slate-200');
+                    if (checkIcon) checkIcon.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('text-brand-600', 'dark:text-brand-400', 'bg-brand-50/60', 'dark:bg-slate-700/60');
+                    btn.classList.add('text-slate-700', 'dark:text-slate-200');
+                    if (checkIcon) checkIcon.classList.add('hidden');
+                }
+            });
+        }
+
+        // Geocode location search using Photon (Komoot) OpenStreetMap search API
         async function geocodeSearch(query) {
             if (!query || query.trim().length < 2) return;
 
@@ -418,26 +692,30 @@
             resultsContainer.classList.remove('hidden');
 
             try {
-                const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&accept-language=no,en`;
+                const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6`;
                 const response = await fetch(url);
                 const data = await response.json();
+                const features = data.features || [];
 
                 resultsContainer.innerHTML = '';
 
-                if (data.length === 0) {
+                if (features.length === 0) {
                     resultsContainer.innerHTML = '<li class="p-3 text-xs text-slate-500">Ingen steder funnet. Prøv et annet søkeord.</li>';
                     return;
                 }
 
-                data.forEach(item => {
+                features.forEach(feature => {
+                    const props = feature.properties || {};
+                    const coords = feature.geometry.coordinates; // [lng, lat]
+                    const lng = parseFloat(coords[0]);
+                    const lat = parseFloat(coords[1]);
+
+                    const title = props.name || props.city || props.town || props.village || props.country || 'Ukjent sted';
+                    const subtitleParts = [props.city !== title ? props.city : '', props.state, props.country].filter(Boolean);
+                    const subtitle = subtitleParts.join(', ');
+
                     const li = document.createElement('li');
                     li.className = 'p-3 hover:bg-slate-100 dark:hover:bg-slate-700/80 cursor-pointer text-xs flex flex-col gap-0.5 transition';
-                    
-                    const displayName = item.display_name;
-                    const parts = displayName.split(',');
-                    const title = parts[0];
-                    const subtitle = parts.slice(1).join(',').trim();
-
                     li.innerHTML = `
                         <div class="font-semibold text-slate-800 dark:text-white">${escapeHtml(title)}</div>
                         <div class="text-slate-500 dark:text-slate-400 text-[11px] truncate">${escapeHtml(subtitle)}</div>
@@ -446,20 +724,12 @@
                     li.addEventListener('click', () => {
                         resultsContainer.classList.add('hidden');
                         document.getElementById('searchInput').value = title;
-                        
-                        const lat = parseFloat(item.lat);
-                        const lng = parseFloat(item.lon);
 
-                        // Fly to location
-                        map.flyTo([lat, lng], 10, { duration: 1.5 });
+                        map.flyTo([lat, lng], 10, { duration: 1.4 });
 
-                        // Extract country if available
-                        let country = parts[parts.length - 1].trim();
-
-                        // Open modal pre-filled
                         openPlaceModal({
                             name: title,
-                            country: country,
+                            country: props.country || '',
                             lat: lat,
                             lng: lng
                         });
@@ -468,25 +738,26 @@
                     resultsContainer.appendChild(li);
                 });
             } catch (err) {
-                console.error("Geocoding error:", err);
+                console.error('Geocoding error:', err);
                 resultsContainer.innerHTML = '<li class="p-3 text-xs text-red-500">Kunne ikke hente søkeresultater. Sjekk internettforbindelsen.</li>';
             }
         }
 
-        // Reverse geocoding when clicking on map
+        // Reverse geocoding when clicking on map using Photon API
         async function reverseGeocode(lat, lng) {
             showToast('Henter stedsnavn...', 'info');
             try {
-                const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=no,en`;
+                const url = `https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}`;
                 const response = await fetch(url);
                 const data = await response.json();
 
                 let name = 'Markert sted';
                 let country = '';
 
-                if (data && data.address) {
-                    name = data.address.city || data.address.town || data.address.village || data.address.suburb || data.address.county || 'Markert sted';
-                    country = data.address.country || '';
+                if (data && data.features && data.features.length > 0) {
+                    const props = data.features[0].properties || {};
+                    name = props.city || props.town || props.village || props.name || props.county || 'Markert sted';
+                    country = props.country || '';
                 }
 
                 openPlaceModal({
@@ -496,7 +767,6 @@
                     lng: lng
                 });
             } catch (err) {
-                // Fallback if offline or API blocked
                 openPlaceModal({
                     name: 'Nytt sted',
                     country: '',
@@ -510,8 +780,9 @@
             const stored = localStorage.getItem('visited_places');
             if (stored) {
                 try {
-                    places = JSON.parse(stored);
-                } catch(e) {
+                    const parsed = JSON.parse(stored);
+                    places = parsed.map(p => ({ status: 'visited', ...p }));
+                } catch (e) {
                     places = INITIAL_DEMO_PLACES;
                 }
             } else {
@@ -519,21 +790,33 @@
                 savePlaces();
             }
             renderMarkers();
+            renderRoute();
         }
 
         function savePlaces() {
             localStorage.setItem('visited_places', JSON.stringify(places));
             renderMarkers();
+            renderRoute();
             renderPlacesList();
             updateStats();
         }
 
-        function createCustomPinSVG(color = '#0284c7') {
+        function createCustomPinSVG(color = '#0284c7', isWishlist = false) {
+            if (isWishlist) {
+                // Star-center pin for wishlist destinations
+                return `
+                    <svg width="32" height="42" viewBox="0 0 38 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M19 0C8.50659 0 0 8.50659 0 19C0 33.25 19 52 19 52C19 52 38 33.25 38 19C38 8.50659 29.4934 0 19 0Z" fill="${color}"/>
+                        <path d="M19 0C8.50659 0 0 8.50659 0 19C0 33.25 19 52 19 52C19 52 38 33.25 38 19C38 8.50659 29.4934 0 19 0Z" fill="black" fill-opacity="0.12"/>
+                        <path d="M19 9.5L21.5 14.8L27.3 15.6L23.1 19.7L24.1 25.5L19 22.7L13.9 25.5L14.9 19.7L10.7 15.6L16.5 14.8L19 9.5Z" fill="white"/>
+                    </svg>
+                `;
+            }
             return `
                 <svg width="32" height="42" viewBox="0 0 38 52" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M19 0C8.50659 0 0 8.50659 0 19C0 33.25 19 52 19 52C19 52 38 33.25 38 19C38 8.50659 29.4934 0 19 0Z" fill="${color}"/>
                     <path d="M19 0C8.50659 0 0 8.50659 0 19C0 33.25 19 52 19 52C19 52 38 33.25 38 19C38 8.50659 29.4934 0 19 0Z" fill="black" fill-opacity="0.15"/>
-                    <circle cx="19" cy="19" r="8" fill="white"/>
+                    <circle cx="19" cy="19" r="7.5" fill="white"/>
                 </svg>
             `;
         }
@@ -542,7 +825,8 @@
             markersGroup.clearLayers();
 
             places.forEach(place => {
-                const svgString = createCustomPinSVG(place.color || '#0284c7');
+                const isWishlist = place.status === 'wishlist';
+                const svgString = createCustomPinSVG(place.color || '#0284c7', isWishlist);
                 const customIcon = L.divIcon({
                     className: 'custom-pin-icon',
                     html: svgString,
@@ -552,35 +836,44 @@
                 });
 
                 const marker = L.marker([place.lat, place.lng], { icon: customIcon });
+                marker.placeId = place.id;
 
-                // Rating stars popup HTML
                 let starsHTML = '';
                 for (let i = 1; i <= 5; i++) {
                     starsHTML += i <= (place.rating || 0) 
                         ? '<i class="fa-solid fa-star text-amber-400"></i>' 
-                        : '<i class="fa-regular fa-star text-slate-300"></i>';
+                        : '<i class="fa-regular fa-star text-slate-300 dark:text-slate-600"></i>';
                 }
 
+                const statusBadge = isWishlist
+                    ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold">⭐ Ønskeliste</span>'
+                    : '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">✅ Besøkt</span>';
+
                 const popupContent = `
-                    <div class="min-w-[200px] text-slate-800">
-                        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 mb-2">
-                            <span class="font-bold text-base text-slate-900">${escapeHtml(place.name)}</span>
-                            <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 font-medium text-slate-600">${escapeHtml(place.category || 'Ferie')}</span>
+                    <div class="min-w-[215px] text-slate-800 dark:text-slate-100">
+                        <div class="flex items-start justify-between gap-2 border-b border-slate-100 dark:border-slate-700 pb-2 mb-2">
+                            <div>
+                                <span class="font-bold text-base block leading-tight">${escapeHtml(place.name)}</span>
+                                ${place.country ? `<span class="text-xs text-slate-500 dark:text-slate-400"><i class="fa-solid fa-earth-europe text-brand-500 mr-1"></i>${escapeHtml(place.country)}</span>` : ''}
+                            </div>
+                            ${statusBadge}
                         </div>
-                        ${place.country ? `<p class="text-xs font-semibold text-slate-500 mb-1"><i class="fa-solid fa-earth-europe text-brand-500 mr-1"></i>${escapeHtml(place.country)}</p>` : ''}
-                        ${place.date ? `<p class="text-xs text-slate-500 mb-1"><i class="fa-regular fa-calendar mr-1"></i>Besøkt: ${place.date}</p>` : ''}
+                        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1.5">
+                            <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 font-medium text-slate-600 dark:text-slate-300">${escapeHtml(place.category || 'Ferie')}</span>
+                            ${place.date ? `<span><i class="fa-regular fa-calendar mr-1"></i>${place.date}</span>` : ''}
+                        </div>
                         
-                        <div class="flex items-center space-x-1 my-1 text-xs">
+                        <div class="flex items-center space-x-1 my-1.5 text-xs">
                             ${starsHTML}
                         </div>
 
-                        ${place.notes ? `<p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg italic my-2 border border-slate-100">"${escapeHtml(place.notes)}"</p>` : ''}
+                        ${place.notes ? `<p class="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/80 p-2 rounded-lg italic my-2 border border-slate-100 dark:border-slate-700">"${escapeHtml(place.notes)}"</p>` : ''}
 
-                        <div class="flex justify-end gap-2 mt-3 pt-2 border-t border-slate-100">
-                            <button onclick="editPlace('${place.id}')" class="px-2 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-medium transition">
+                        <div class="flex justify-end gap-2 mt-3 pt-2 border-t border-slate-100 dark:border-slate-700">
+                            <button onclick="editPlace('${place.id}')" class="px-2.5 py-1 text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg font-medium transition">
                                 <i class="fa-solid fa-pen mr-1"></i> Rediger
                             </button>
-                            <button onclick="deletePlace('${place.id}')" class="px-2 py-1 text-xs bg-red-50 hover:bg-red-100 text-red-600 rounded-md font-medium transition">
+                            <button onclick="deletePlace('${place.id}')" class="px-2.5 py-1 text-xs bg-red-50 dark:bg-red-950/40 hover:bg-red-100 text-red-600 dark:text-red-400 rounded-lg font-medium transition">
                                 <i class="fa-solid fa-trash mr-1"></i> Slett
                             </button>
                         </div>
@@ -592,26 +885,96 @@
             });
         }
 
+        // Haversine distance calculation in kilometers
+        function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function renderRoute() {
+            routeLayerGroup.clearLayers();
+            const routeBanner = document.getElementById('routeInfoBanner');
+            const routeBtn = document.getElementById('toggleRouteBtn');
+
+            if (!showRoute) {
+                routeBanner.classList.add('hidden');
+                routeBtn.classList.remove('bg-brand-500', 'text-white', 'border-brand-500');
+                return;
+            }
+
+            routeBtn.classList.add('bg-brand-500', 'text-white', 'border-brand-500');
+
+            // Sort visited places chronologically by date
+            const visitedChronological = places
+                .filter(p => (p.status || 'visited') === 'visited')
+                .sort((a, b) => (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99'));
+
+            if (visitedChronological.length < 2) {
+                routeBanner.classList.remove('hidden');
+                document.getElementById('routeDistanceText').textContent = 'Minst 2 besøkte steder kreves';
+                return;
+            }
+
+            const latlngs = visitedChronological.map(p => [p.lat, p.lng]);
+            let totalKm = 0;
+            for (let i = 1; i < visitedChronological.length; i++) {
+                totalKm += calculateDistanceKm(
+                    visitedChronological[i - 1].lat,
+                    visitedChronological[i - 1].lng,
+                    visitedChronological[i].lat,
+                    visitedChronological[i].lng
+                );
+            }
+
+            const polyline = L.polyline(latlngs, {
+                color: '#0284c7',
+                weight: 3,
+                opacity: 0.85,
+                dashArray: '8, 8',
+                className: 'animated-route-line'
+            });
+
+            routeLayerGroup.addLayer(polyline);
+            routeBanner.classList.remove('hidden');
+            document.getElementById('routeDistanceText').textContent = `${Math.round(totalKm).toLocaleString('no-NO')} km (${visitedChronological.length} stopp)`;
+        }
+
         function renderPlacesList() {
             const listContainer = document.getElementById('placesList');
             const filterText = document.getElementById('filterInput').value.toLowerCase();
             const selectedCategory = document.getElementById('categoryFilter').value;
+            const sortBy = document.getElementById('sortSelect').value;
 
             listContainer.innerHTML = '';
 
             const filtered = places.filter(place => {
+                const status = place.status || 'visited';
+                const matchesStatus = activeStatusFilter === 'ALL' || status === activeStatusFilter;
                 const matchesText = place.name.toLowerCase().includes(filterText) || 
                                     (place.country && place.country.toLowerCase().includes(filterText)) ||
                                     (place.notes && place.notes.toLowerCase().includes(filterText));
                 const matchesCat = selectedCategory === 'ALL' || place.category === selectedCategory;
-                return matchesText && matchesCat;
+                return matchesStatus && matchesText && matchesCat;
+            });
+
+            filtered.sort((a, b) => {
+                if (sortBy === 'date-desc') return (b.date || '').localeCompare(a.date || '');
+                if (sortBy === 'date-asc') return (a.date || '9999').localeCompare(b.date || '9999');
+                if (sortBy === 'rating-desc') return (b.rating || 0) - (a.rating || 0);
+                if (sortBy === 'name-asc') return a.name.localeCompare(b.name, 'no');
+                return 0;
             });
 
             if (filtered.length === 0) {
                 listContainer.innerHTML = `
                     <div class="text-center py-8 text-slate-400">
                         <i class="fa-solid fa-location-dot text-3xl mb-2 opacity-50"></i>
-                        <p class="text-xs">Ingen steder funnet.</p>
+                        <p class="text-xs font-medium">Ingen steder funnet i denne visningen.</p>
                         <p class="text-[11px] text-slate-400 mt-1">Søk ovenfor eller klikk på kartet for å legge til!</p>
                     </div>
                 `;
@@ -619,8 +982,9 @@
             }
 
             filtered.forEach(place => {
+                const isWishlist = place.status === 'wishlist';
                 const card = document.createElement('div');
-                card.className = 'p-3 bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/60 rounded-xl hover:shadow-md transition cursor-pointer group flex justify-between items-start';
+                card.className = 'p-3 bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/60 rounded-xl hover:shadow-md hover:border-brand-300 dark:hover:border-brand-700 transition cursor-pointer group flex justify-between items-start';
                 
                 let starsHTML = '';
                 for (let i = 1; i <= 5; i++) {
@@ -629,23 +993,30 @@
                         : '';
                 }
 
+                const statusPill = isWishlist
+                    ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 font-medium">⭐ Ønskeliste</span>'
+                    : '';
+
                 card.innerHTML = `
                     <div class="flex items-start space-x-3 flex-1 min-w-0" onclick="flyToPlace('${place.id}')">
-                        <div class="w-3.5 h-3.5 rounded-full mt-1 flex-shrink-0" style="background-color: ${place.color || '#0284c7'}"></div>
+                        <div class="w-3.5 h-3.5 rounded-full mt-1 flex-shrink-0 ring-2 ring-white dark:ring-slate-800 shadow-sm" style="background-color: ${place.color || '#0284c7'}"></div>
                         <div class="min-w-0 flex-1">
-                            <h4 class="font-semibold text-sm text-slate-800 dark:text-white truncate group-hover:text-brand-500 transition">${escapeHtml(place.name)}</h4>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(place.country || 'Ukjent land')}</p>
-                            <div class="flex items-center gap-2 mt-1">
+                            <div class="flex items-center gap-1.5">
+                                <h4 class="font-semibold text-sm text-slate-800 dark:text-white truncate group-hover:text-brand-500 transition">${escapeHtml(place.name)}</h4>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(place.country || 'Ukjent land')}${place.date ? ` &bull; ${place.date}` : ''}</p>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
                                 <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium">${escapeHtml(place.category || 'Ferie')}</span>
+                                ${statusPill}
                                 <div class="flex space-x-0.5">${starsHTML}</div>
                             </div>
                         </div>
                     </div>
-                    <div class="flex space-x-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition">
-                        <button onclick="editPlace('${place.id}')" title="Rediger" class="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs">
+                    <div class="flex space-x-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition">
+                        <button onclick="editPlace('${place.id}')" title="Rediger" class="p-1.5 text-slate-400 hover:text-brand-500 text-xs rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700">
                             <i class="fa-solid fa-pen"></i>
                         </button>
-                        <button onclick="deletePlace('${place.id}')" title="Slett" class="p-1.5 text-slate-400 hover:text-red-500 text-xs">
+                        <button onclick="deletePlace('${place.id}')" title="Slett" class="p-1.5 text-slate-400 hover:text-red-500 text-xs rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700">
                             <i class="fa-solid fa-trash"></i>
                         </button>
                     </div>
@@ -659,25 +1030,48 @@
             const place = places.find(p => p.id === id);
             if (place) {
                 map.flyTo([place.lat, place.lng], 11, { duration: 1.2 });
-                // Open popup if marker is clicked
                 markersGroup.eachLayer(layer => {
-                    if (layer.getLatLng().lat === place.lat && layer.getLatLng().lng === place.lng) {
+                    if (layer.placeId === place.id) {
                         layer.openPopup();
                     }
                 });
                 
-                // On mobile close sidebar to view map
                 if (window.innerWidth < 768) {
                     document.getElementById('sidebar').classList.add('-translate-x-full');
                 }
             }
         }
 
-        function updateStats() {
-            document.getElementById('totalPlacesCount').textContent = places.length;
+        function fitAllPins() {
+            if (places.length === 0) {
+                showToast('Ingen pinner å zoome til ennå', 'info');
+                return;
+            }
+            const bounds = L.latLngBounds(places.map(p => [p.lat, p.lng]));
+            map.fitBounds(bounds, { padding: [60, 60], maxZoom: 12 });
+        }
 
-            const countries = new Set(places.map(p => p.country).filter(c => c && c.trim() !== ''));
+        function updateStats() {
+            const visitedPlaces = places.filter(p => (p.status || 'visited') === 'visited');
+            const wishlistPlaces = places.filter(p => p.status === 'wishlist');
+
+            document.getElementById('totalPlacesCount').textContent = visitedPlaces.length;
+            document.getElementById('countAll').textContent = places.length;
+            document.getElementById('countVisited').textContent = visitedPlaces.length;
+            document.getElementById('countWishlist').textContent = wishlistPlaces.length;
+
+            const countries = new Set(visitedPlaces.map(p => p.country).filter(c => c && c.trim() !== ''));
             document.getElementById('totalCountriesCount').textContent = countries.size;
+        }
+
+        function updateColorPresetHighlight(color) {
+            document.querySelectorAll('.color-swatch').forEach(btn => {
+                if (btn.getAttribute('data-color').toLowerCase() === color.toLowerCase()) {
+                    btn.classList.add('ring-2', 'ring-offset-2', 'ring-brand-500', 'dark:ring-offset-slate-900');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-offset-2', 'ring-brand-500', 'dark:ring-offset-slate-900');
+                }
+            });
         }
 
         function openPlaceModal(data = {}) {
@@ -685,8 +1079,16 @@
             document.getElementById('placeName').value = data.name || '';
             document.getElementById('placeCountry').value = data.country || '';
             document.getElementById('placeCategory').value = data.category || 'Ferie';
-            document.getElementById('placeDate').value = data.date || new Date().toISOString().split('T')[0];
-            document.getElementById('placeColor').value = data.color || '#0284c7';
+            document.getElementById('placeDate').value = data.date !== undefined ? data.date : new Date().toISOString().split('T')[0];
+
+            const color = data.color || '#0284c7';
+            document.getElementById('placeColor').value = color;
+            updateColorPresetHighlight(color);
+
+            const status = data.status || 'visited';
+            const statusRadio = document.querySelector(`input[name="placeStatus"][value="${status}"]`);
+            if (statusRadio) statusRadio.checked = true;
+
             document.getElementById('placeNotes').value = data.notes || '';
             document.getElementById('placeLat').value = data.lat || '';
             document.getElementById('placeLng').value = data.lng || '';
@@ -748,20 +1150,130 @@
         };
 
         function setupEventListeners() {
-            // Search input typing auto-suggest
+            // Theme Toggle
+            document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
+
+            // Desktop Sidebar Collapse & Restore
+            const sidebar = document.getElementById('sidebar');
+            const floatingControls = document.getElementById('floatingTopLeftControls');
+
+            document.getElementById('collapseDesktopSidebarBtn').addEventListener('click', () => {
+                isSidebarCollapsed = true;
+                sidebar.classList.add('md:hidden');
+                floatingControls.classList.remove('md:hidden');
+                setTimeout(() => map.invalidateSize(), 250);
+            });
+
+            document.getElementById('openSidebarBtn').addEventListener('click', () => {
+                if (window.innerWidth >= 768) {
+                    isSidebarCollapsed = false;
+                    sidebar.classList.remove('md:hidden');
+                    floatingControls.classList.add('md:hidden');
+                    setTimeout(() => map.invalidateSize(), 250);
+                } else {
+                    sidebar.classList.remove('-translate-x-full');
+                }
+            });
+
+            document.getElementById('closeSidebarBtn').addEventListener('click', () => {
+                sidebar.classList.add('-translate-x-full');
+            });
+
+            // Layer Switcher Menu
+            const layerMenu = document.getElementById('layerMenu');
+            document.getElementById('layerSwitcherBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                layerMenu.classList.toggle('hidden');
+            });
+
+            document.querySelectorAll('.layer-option').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setMapLayer(btn.getAttribute('data-layer'));
+                    layerMenu.classList.add('hidden');
+                });
+            });
+
+            // Close dropdowns when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!document.getElementById('layerSwitcherContainer').contains(e.target)) {
+                    layerMenu.classList.add('hidden');
+                }
+                if (!document.getElementById('searchContainer').contains(e.target)) {
+                    document.getElementById('searchResults').classList.add('hidden');
+                }
+            });
+
+            // Escape key closes open modals & menus
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeModal();
+                    closeConfirmModal();
+                    document.getElementById('statsModal').classList.add('hidden');
+                    layerMenu.classList.add('hidden');
+                    document.getElementById('searchResults').classList.add('hidden');
+                }
+            });
+
+            // Route Toggle Button
+            document.getElementById('toggleRouteBtn').addEventListener('click', () => {
+                showRoute = !showRoute;
+                renderRoute();
+                if (showRoute) {
+                    showToast('Viser reiserute mellom besøkte steder', 'success');
+                }
+            });
+
+            // Fit Bounds Button
+            document.getElementById('fitBoundsBtn').addEventListener('click', fitAllPins);
+
+            // Status Tabs
+            document.querySelectorAll('.status-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    activeStatusFilter = tab.getAttribute('data-status');
+                    document.querySelectorAll('.status-tab').forEach(t => {
+                        t.classList.remove('bg-brand-500', 'text-white', 'shadow-sm');
+                        t.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300');
+                    });
+                    tab.classList.add('bg-brand-500', 'text-white', 'shadow-sm');
+                    tab.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300');
+                    renderPlacesList();
+                });
+            });
+
+            // Search input typing auto-suggest + Enter key
             const searchInput = document.getElementById('searchInput');
             searchInput.addEventListener('input', (e) => {
                 clearTimeout(searchTimeout);
                 const query = e.target.value;
                 if (query.trim().length >= 2) {
-                    searchTimeout = setTimeout(() => geocodeSearch(query), 400);
+                    searchTimeout = setTimeout(() => geocodeSearch(query), 350);
                 } else {
                     document.getElementById('searchResults').classList.add('hidden');
                 }
             });
 
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    clearTimeout(searchTimeout);
+                    geocodeSearch(searchInput.value);
+                }
+            });
+
             document.getElementById('searchBtn').addEventListener('click', () => {
                 geocodeSearch(searchInput.value);
+            });
+
+            // Color presets in modal
+            document.querySelectorAll('.color-swatch').forEach(swatch => {
+                swatch.addEventListener('click', () => {
+                    const color = swatch.getAttribute('data-color');
+                    document.getElementById('placeColor').value = color;
+                    updateColorPresetHighlight(color);
+                });
+            });
+            document.getElementById('placeColor').addEventListener('input', (e) => {
+                updateColorPresetHighlight(e.target.value);
             });
 
             // Rating star interaction
@@ -786,6 +1298,8 @@
                 e.preventDefault();
 
                 const id = document.getElementById('placeId').value || 'place-' + Date.now();
+                const statusEl = document.querySelector('input[name="placeStatus"]:checked');
+                const status = statusEl ? statusEl.value : 'visited';
                 const name = document.getElementById('placeName').value.trim();
                 const country = document.getElementById('placeCountry').value.trim();
                 const category = document.getElementById('placeCategory').value;
@@ -797,7 +1311,7 @@
                 const lng = parseFloat(document.getElementById('placeLng').value);
 
                 const existingIndex = places.findIndex(p => p.id === id);
-                const placeObj = { id, name, country, category, date, color, rating, notes, lat, lng };
+                const placeObj = { id, status, name, country, category, date, color, rating, notes, lat, lng };
 
                 if (existingIndex >= 0) {
                     places[existingIndex] = placeObj;
@@ -814,21 +1328,14 @@
             document.getElementById('closeModalBtn').addEventListener('click', closeModal);
             document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
 
-            // Filter inputs
+            // Filter & Sort inputs
             document.getElementById('filterInput').addEventListener('input', renderPlacesList);
             document.getElementById('categoryFilter').addEventListener('change', renderPlacesList);
+            document.getElementById('sortSelect').addEventListener('change', renderPlacesList);
 
             // Reset Map View
             document.getElementById('resetViewBtn').addEventListener('click', () => {
                 map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 1.2 });
-            });
-
-            // Mobile sidebar toggles
-            document.getElementById('openSidebarBtn').addEventListener('click', () => {
-                document.getElementById('sidebar').classList.remove('-translate-x-full');
-            });
-            document.getElementById('closeSidebarBtn').addEventListener('click', () => {
-                document.getElementById('sidebar').classList.add('-translate-x-full');
             });
 
             // Stats Modal
@@ -839,10 +1346,10 @@
 
             // Export Data
             document.getElementById('exportBtn').addEventListener('click', () => {
-                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(places, null, 2));
+                const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(places, null, 2));
                 const downloadAnchor = document.createElement('a');
-                downloadAnchor.setAttribute("href", dataStr);
-                downloadAnchor.setAttribute("download", `mine_reiser_pins_${new Date().toISOString().slice(0,10)}.json`);
+                downloadAnchor.setAttribute('href', dataStr);
+                downloadAnchor.setAttribute('download', `mine_reiser_pins_${new Date().toISOString().slice(0, 10)}.json`);
                 document.body.appendChild(downloadAnchor);
                 downloadAnchor.click();
                 downloadAnchor.remove();
@@ -861,17 +1368,18 @@
                     try {
                         const importedPlaces = JSON.parse(evt.target.result);
                         if (Array.isArray(importedPlaces)) {
-                            places = importedPlaces;
+                            places = importedPlaces.map(p => ({ status: 'visited', ...p }));
                             savePlaces();
                             showToast('Importerte ' + places.length + ' steder!', 'success');
                         } else {
                             showToast('Ugyldig filformat', 'info');
                         }
-                    } catch(err) {
+                    } catch (err) {
                         showToast('Feil ved lesing av fil', 'info');
                     }
                 };
                 reader.readAsText(file);
+                e.target.value = '';
             });
 
             // Clear All
@@ -890,10 +1398,15 @@
 
         function showStatsModal() {
             const statsContent = document.getElementById('statsContent');
-            const totalPlaces = places.length;
-            const countries = [...new Set(places.map(p => p.country).filter(Boolean))];
+            const visitedPlaces = places.filter(p => (p.status || 'visited') === 'visited');
+            const wishlistPlaces = places.filter(p => p.status === 'wishlist');
+            const countries = [...new Set(visitedPlaces.map(p => p.country).filter(Boolean))];
             
-            // Category breakdown
+            const ratedPlaces = visitedPlaces.filter(p => p.rating > 0);
+            const avgRating = ratedPlaces.length > 0
+                ? (ratedPlaces.reduce((acc, p) => acc + p.rating, 0) / ratedPlaces.length).toFixed(1)
+                : '–';
+
             const catCounts = {};
             places.forEach(p => {
                 catCounts[p.category] = (catCounts[p.category] || 0) + 1;
@@ -907,14 +1420,22 @@
             `).join('');
 
             statsContent.innerHTML = `
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="bg-brand-50 dark:bg-slate-700/40 p-4 rounded-2xl border border-brand-100 dark:border-slate-600 text-center">
-                        <span class="text-3xl font-extrabold text-brand-600 dark:text-brand-400 block">${totalPlaces}</span>
-                        <span class="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Steder Besøkt</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="bg-brand-50 dark:bg-slate-700/40 p-3 rounded-2xl border border-brand-100 dark:border-slate-600 text-center">
+                        <span class="text-2xl font-extrabold text-brand-600 dark:text-brand-400 block">${visitedPlaces.length}</span>
+                        <span class="text-[10px] font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Besøkt</span>
                     </div>
-                    <div class="bg-emerald-50 dark:bg-slate-700/40 p-4 rounded-2xl border border-emerald-100 dark:border-slate-600 text-center">
-                        <span class="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 block">${countries.length}</span>
-                        <span class="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Land Besøkt</span>
+                    <div class="bg-emerald-50 dark:bg-slate-700/40 p-3 rounded-2xl border border-emerald-100 dark:border-slate-600 text-center">
+                        <span class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 block">${countries.length}</span>
+                        <span class="text-[10px] font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Land</span>
+                    </div>
+                    <div class="bg-amber-50 dark:bg-slate-700/40 p-3 rounded-2xl border border-amber-100 dark:border-slate-600 text-center">
+                        <span class="text-2xl font-extrabold text-amber-600 dark:text-amber-400 block">${wishlistPlaces.length}</span>
+                        <span class="text-[10px] font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Ønskeliste</span>
+                    </div>
+                    <div class="bg-purple-50 dark:bg-slate-700/40 p-3 rounded-2xl border border-purple-100 dark:border-slate-600 text-center">
+                        <span class="text-2xl font-extrabold text-purple-600 dark:text-purple-400 block">${avgRating}</span>
+                        <span class="text-[10px] font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Snitt ★</span>
                     </div>
                 </div>
 
@@ -928,8 +1449,8 @@
                 ${countries.length > 0 ? `
                 <div>
                     <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Besøkte Land</h4>
-                    <div class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-                        ${countries.map(c => `<span class="text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg text-slate-700 dark:text-slate-200">${escapeHtml(c)}</span>`).join('')}
+                    <div class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-2.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+                        ${countries.map(c => `<span class="text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg text-slate-700 dark:text-slate-200 font-medium">${escapeHtml(c)}</span>`).join('')}
                     </div>
                 </div>
                 ` : ''}
@@ -951,28 +1472,24 @@
                 toastIcon.className = 'fa-solid fa-circle-info text-brand-400 text-lg';
             }
 
-            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.remove('translate-y-24', 'opacity-0');
             toast.classList.add('translate-y-0', 'opacity-100');
 
             setTimeout(() => {
                 toast.classList.remove('translate-y-0', 'opacity-100');
-                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.add('translate-y-24', 'opacity-0');
             }, 3000);
         }
 
         function escapeHtml(str) {
             if (!str) return '';
-            return str.replace(/&/g, "&amp;")
-                      .replace(/</g, "&lt;")
-                      .replace(/>/g, "&gt;")
-                      .replace(/"/g, "&quot;")
-                      .replace(/'/g, "&#039;");
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
         }
     </script>
-  <!-- TILBAKE-KNAPP (Svever øverst til venstre) -->
-<a href="index.html" style="position: fixed !important; top: 16px !important; left: 16px !important; z-index: 99999 !important;" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-900/80 hover:bg-slate-800 text-white rounded-xl backdrop-blur-md border border-white/20 shadow-2xl transition-all font-sans text-xs font-semibold cursor-pointer">
-    <i class="fa-solid fa-arrow-left"></i>
-    <span>Tilbake til Lærerverktøy</span>
-</a>
 </body>
 </html>
