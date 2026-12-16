@@ -1,0 +1,3470 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interaktivt Tankekart & Begrepskart</title>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter for moderne, tydelig typografi -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- html2canvas for bildeeksport -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Mykt prikkemønster for arbeidsflaten */
+        .canvas-bg {
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
+            background-size: 24px 24px;
+        }
+
+        /* Forhindre uønsket tekstmarkering under dra-og-slipp og panorering */
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Drag-and-drop overlay */
+        #drop-overlay.active {
+            display: flex;
+        }
+
+        /* Node-former */
+        .shape-rounded {
+            border-radius: 0.875rem;
+        }
+        .shape-square {
+            border-radius: 0.375rem;
+        }
+        .shape-ellipse {
+            border-radius: 9999px;
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+        .shape-diamond {
+            border-radius: 0.75rem;
+            transform: rotate(45deg);
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.35rem;
+        }
+        .shape-diamond-content {
+            transform: rotate(-45deg);
+        }
+
+        /* Node-animasjon og skygger */
+        .node-el {
+            pointer-events: auto;
+            transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+            box-shadow: 0 4px 14px -2px rgba(15, 23, 42, 0.14), 0 2px 6px -1px rgba(15, 23, 42, 0.08);
+        }
+        .node-el:hover {
+            box-shadow: 0 10px 24px -4px rgba(15, 23, 42, 0.2), 0 4px 10px -2px rgba(15, 23, 42, 0.1);
+        }
+
+        /* Fremheving når en node dras over en mulig ny foreldrenode */
+        .node-drop-target {
+            outline: 4px solid #10b981 !important;
+            outline-offset: 4px;
+            box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.22) !important;
+        }
+
+        /* Hurtigknapp (+) på noder */
+        .node-quick-add {
+            opacity: 0;
+            transform: scale(0.85);
+            transition: opacity 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+        }
+        .node-el:hover .node-quick-add,
+        .node-selected .node-quick-add {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Skjul flytende node-kontroller under PNG-eksport */
+        .exporting-png .node-quick-add,
+        .exporting-png .node-collapse-btn[data-collapsed="false"],
+        .exporting-png .export-hide {
+            display: none !important;
+        }
+
+        /* Interaktivitet og lagstyring for koblingslinjer */
+        #svg-connections {
+            pointer-events: none;
+        }
+        .line-path {
+            cursor: pointer;
+            pointer-events: stroke;
+            transition: stroke-width 0.15s ease, stroke 0.15s ease, opacity 0.15s ease;
+        }
+        .line-hitbox {
+            cursor: pointer;
+            pointer-events: stroke;
+        }
+        .line-arrow,
+        .line-label-group {
+            cursor: pointer;
+            pointer-events: all;
+        }
+        .line-hitbox:hover + .line-path,
+        .line-path:hover,
+        .line-arrow:hover {
+            stroke-width: 6px !important;
+            opacity: 1 !important;
+        }
+
+        #nodes-container {
+            pointer-events: none;
+        }
+
+        /* Animasjon for nedtrekksmenyer og modaler */
+        .dropdown-panel {
+            animation: dropdownFade 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes dropdownFade {
+            from {
+                opacity: 0;
+                transform: translateY(-6px) scale(0.97);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col font-sans bg-slate-100 text-slate-800">
+
+    <!-- Toppmeny / Verktøylinje (skjules i presentasjonsmodus) -->
+    <header id="main-header" class="bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-3 sm:px-4 py-2 flex flex-wrap justify-between items-center z-30 shadow-sm relative gap-2">
+        
+        <!-- Venstre seksjon: Integrert Tilbake-knapp + App-tittel & Kartnavn -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <a href="index.html" title="Tilbake til Lærerverktøy"
+               class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200/80 text-xs font-semibold transition-all shrink-0">
+                <i data-lucide="arrow-left" class="w-4 h-4 text-slate-600"></i>
+                <span>Tilbake</span>
+            </a>
+
+            <div class="h-7 w-px bg-slate-200 hidden sm:block"></div>
+
+            <div class="flex items-center gap-2">
+                <div class="p-2 bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-xl shadow-sm shrink-0">
+                    <i data-lucide="network" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <input id="map-title-input" type="text" value="Uten navn" onchange="renameCurrentMap(this.value)" title="Klikk for å gi tankekartet et navn"
+                               class="font-display font-bold text-sm sm:text-base leading-tight text-slate-800 bg-transparent hover:bg-slate-100 focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:outline-none rounded-lg px-1.5 py-0.5 -ml-1.5 max-w-[140px] sm:max-w-[190px] truncate transition">
+                        <span id="autosave-badge" class="hidden xl:inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            Lagret
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 truncate max-w-[170px] sm:max-w-[230px]" id="status-subtitle">Klar til redigering</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Midtre seksjon: Struktur, Tverrkobling, Angre og Modus -->
+        <div class="flex items-center flex-wrap gap-1.5">
+            <!-- Legg til undernode -->
+            <button id="add-child-btn" onclick="addChildNode()" title="Legg til undernode (Hurtigtast: Tab)"
+                    class="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold transition shadow-sm">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Undernode</span>
+            </button>
+
+            <!-- Tverrkobling mellom to noder -->
+            <button id="cross-link-btn" onclick="toggleLinkingMode()" title="Tegn tverrkobling mellom to valgfrie noder (L)"
+                    class="flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-2 rounded-xl text-xs font-semibold transition border border-indigo-200/80">
+                <i data-lucide="git-merge" class="w-4 h-4"></i>
+                <span class="hidden lg:inline">Tverrkobling</span>
+            </button>
+
+            <!-- Automatisk oppsett ("Rydd opp") -->
+            <button onclick="autoLayout()" title="Organiser noder automatisk i et ryddig tre"
+                    class="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 px-2.5 py-2 rounded-xl text-xs font-medium transition border border-slate-200">
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                <span class="hidden xl:inline">Rydd opp</span>
+            </button>
+
+            <!-- Slett valgt -->
+            <button id="delete-btn" onclick="deleteSelected()" title="Slett valgt element (Delete)"
+                    class="flex items-center gap-1 bg-red-50 hover:bg-red-100 text-red-600 disabled:opacity-40 disabled:pointer-events-none px-2.5 py-2 rounded-xl text-xs font-medium transition border border-red-200/80">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <span id="delete-btn-text" class="hidden sm:inline">Slett</span>
+            </button>
+
+            <!-- Angre / Gjør om -->
+            <div class="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80">
+                <button id="undo-btn" onclick="undo()" disabled title="Angre (Ctrl+Z)"
+                        class="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-white rounded-lg transition disabled:opacity-35 disabled:pointer-events-none">
+                    <i data-lucide="undo-2" class="w-4 h-4"></i>
+                </button>
+                <button id="redo-btn" onclick="redo()" disabled title="Gjør om (Ctrl+Y)"
+                        class="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-white rounded-lg transition disabled:opacity-35 disabled:pointer-events-none">
+                    <i data-lucide="redo-2" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="h-6 w-px bg-slate-200 hidden lg:block"></div>
+
+            <!-- Veksle-bryter for Redigeringsfokus (Noder vs Linjer) -->
+            <div class="bg-slate-100 p-1 rounded-xl flex items-center gap-0.5 border border-slate-200/80">
+                <button id="mode-node-btn" onclick="setEditMode('node')"
+                        class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-blue-600 shadow-2xs">
+                    <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                    <span>Noder</span>
+                </button>
+                <button id="mode-line-btn" onclick="setEditMode('line')"
+                        class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+                    <i data-lucide="spline" class="w-3.5 h-3.5"></i>
+                    <span>Linjer</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Høyre seksjon: Stil, Notat, Maler, Punktliste, Presentasjon & Kart -->
+        <div class="flex items-center flex-wrap gap-1.5">
+            
+            <!-- LINJEVERKTØY (Synlig i linjemodus) -->
+            <div id="line-tools" class="hidden flex items-center gap-1.5">
+                <!-- Linjetekst knapp -->
+                <button id="edit-line-label-btn" onclick="promptEditSelectedLineLabel()" title="Legg til eller rediger relasjonsord på linjen"
+                        class="flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 px-2.5 py-2 rounded-xl text-xs font-semibold transition border border-blue-200">
+                    <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Linjetekst</span>
+                </button>
+
+                <!-- Linjestil & Pil Dropdown -->
+                <div class="relative inline-block text-left dropdown-container">
+                    <button onclick="toggleDropdown('line-style-menu', event)"
+                            class="flex items-center gap-1 bg-slate-50 hover:bg-slate-100 text-slate-700 px-2.5 py-2 rounded-xl text-xs font-medium transition border border-slate-200">
+                        <i data-lucide="minus" class="w-4 h-4 text-slate-600"></i>
+                        <span class="hidden md:inline">Stil & Pil</span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                    </button>
+                    <div id="line-style-menu" class="dropdown-menu dropdown-panel hidden absolute right-0 mt-1.5 w-52 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-1.5 z-50">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2.5 py-1">Uten pil</p>
+                        <button onclick="setLineStyle('solid', false)" class="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 rounded-xl flex items-center justify-between">
+                            <span>Hel linje</span>
+                            <span class="w-8 h-0.5 bg-slate-600 rounded"></span>
+                        </button>
+                        <button onclick="setLineStyle('dashed', false)" class="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 rounded-xl flex items-center justify-between">
+                            <span>Stiplet</span>
+                            <span class="w-8 h-0 border-b-2 border-dashed border-slate-600"></span>
+                        </button>
+                        <button onclick="setLineStyle('dotted', false)" class="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 rounded-xl flex items-center justify-between">
+                            <span>Prikket</span>
+                            <span class="w-8 h-0 border-b-2 border-dotted border-slate-600"></span>
+                        </button>
+
+                        <div class="my-1 border-t border-slate-100"></div>
+                        <p class="text-[10px] font-bold text-blue-600 uppercase tracking-wider px-2.5 py-1">Med pil (➔)</p>
+
+                        <button onclick="setLineStyle('solid', true)" class="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-blue-50 rounded-xl flex items-center justify-between font-medium">
+                            <span>Hel linje m/pil</span>
+                            <div class="flex items-center">
+                                <span class="w-6 h-0.5 bg-blue-600"></span>
+                                <span class="text-blue-600 font-bold text-xs ml-0.5">➔</span>
+                            </div>
+                        </button>
+                        <button onclick="setLineStyle('dashed', true)" class="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-blue-50 rounded-xl flex items-center justify-between font-medium">
+                            <span>Stiplet m/pil</span>
+                            <div class="flex items-center">
+                                <span class="w-6 h-0 border-b-2 border-dashed border-blue-600"></span>
+                                <span class="text-blue-600 font-bold text-xs ml-0.5">➔</span>
+                            </div>
+                        </button>
+                        <button onclick="setLineStyle('dotted', true)" class="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-blue-50 rounded-xl flex items-center justify-between font-medium">
+                            <span>Prikket m/pil</span>
+                            <div class="flex items-center">
+                                <span class="w-6 h-0 border-b-2 border-dotted border-blue-600"></span>
+                                <span class="text-blue-600 font-bold text-xs ml-0.5">➔</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Linjetykkelse Dropdown -->
+                <div class="relative inline-block text-left dropdown-container">
+                    <button onclick="toggleDropdown('line-width-menu', event)"
+                            class="flex items-center gap-1 bg-slate-50 hover:bg-slate-100 text-slate-700 px-2.5 py-2 rounded-xl text-xs font-medium transition border border-slate-200">
+                        <i data-lucide="align-justify" class="w-4 h-4 text-slate-600"></i>
+                        <span class="hidden md:inline">Tykkelse</span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                    </button>
+                    <div id="line-width-menu" class="dropdown-menu dropdown-panel hidden absolute right-0 mt-1.5 w-40 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-1.5 z-50">
+                        <button onclick="changeLineWidth(2)" class="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 rounded-xl flex items-center justify-between">
+                            <span>Tynn (2px)</span>
+                            <span class="w-8 h-[2px] bg-slate-700 rounded"></span>
+                        </button>
+                        <button onclick="changeLineWidth(4)" class="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 rounded-xl flex items-center justify-between">
+                            <span>Medium (4px)</span>
+                            <span class="w-8 h-[4px] bg-slate-700 rounded"></span>
+                        </button>
+                        <button onclick="changeLineWidth(6)" class="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 rounded-xl flex items-center justify-between">
+                            <span>Tykk (6px)</span>
+                            <span class="w-8 h-[6px] bg-slate-700 rounded"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NODEVERKTØY (Form, Ikon/Emoji, Tekst & Notat - Synlig i nodemodus) -->
+            <div id="node-tools" class="flex items-center gap-1.5">
+                <!-- Samlet Stil & Ikon Dropdown -->
+                <div class="relative inline-block text-left dropdown-container">
+                    <button onclick="toggleDropdown('node-style-menu', event)"
+                            class="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 px-2.5 py-2 rounded-xl text-xs font-medium transition border border-slate-200">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-slate-600"></i>
+                        <span class="hidden sm:inline">Stil & Ikon</span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                    </button>
+                    <div id="node-style-menu" class="dropdown-menu dropdown-panel hidden absolute right-0 mt-1.5 w-64 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-3 z-50">
+                        <!-- Form -->
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Form</p>
+                        <div class="grid grid-cols-2 gap-1.5 mb-3">
+                            <button onclick="changeShape('rounded')" class="text-left px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-100 rounded-xl flex items-center gap-2 border border-slate-100">
+                                <div class="w-3.5 h-2.5 bg-blue-500 rounded"></div>
+                                <span>Avrundet</span>
+                            </button>
+                            <button onclick="changeShape('square')" class="text-left px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-100 rounded-xl flex items-center gap-2 border border-slate-100">
+                                <div class="w-3.5 h-2.5 bg-blue-500 rounded-2xs"></div>
+                                <span>Firkant</span>
+                            </button>
+                            <button onclick="changeShape('ellipse')" class="text-left px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-100 rounded-xl flex items-center gap-2 border border-slate-100">
+                                <div class="w-3.5 h-2.5 bg-blue-500 rounded-full"></div>
+                                <span>Oval</span>
+                            </button>
+                            <button onclick="changeShape('diamond')" class="text-left px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-100 rounded-xl flex items-center gap-2 border border-slate-100">
+                                <div class="w-2.5 h-2.5 bg-blue-500 rotate-45 mx-0.5"></div>
+                                <span>Diamant</span>
+                            </button>
+                        </div>
+
+                        <!-- Tekststørrelse og utheving -->
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Tekst</p>
+                        <div class="flex items-center gap-1.5 mb-3">
+                            <button onclick="changeNodeFontSize('sm')" class="flex-1 py-1.5 text-xs font-medium bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200/80">Liten</button>
+                            <button onclick="changeNodeFontSize('md')" class="flex-1 py-1.5 text-xs font-medium bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200/80">Normal</button>
+                            <button onclick="changeNodeFontSize('lg')" class="flex-1 py-1.5 text-xs font-medium bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200/80">Stor</button>
+                            <button onclick="toggleNodeBold()" title="Fet skrift" class="px-2.5 py-1.5 text-xs font-extrabold bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200/80">B</button>
+                        </div>
+
+                        <!-- Ikon / Emoji -->
+                        <div class="flex items-center justify-between mb-1.5">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Ikon / Emoji</p>
+                            <button onclick="setNodeIcon('')" class="text-[10px] text-slate-400 hover:text-red-500 font-medium">Fjern ikon</button>
+                        </div>
+                        <div class="grid grid-cols-5 gap-1">
+                            <button onclick="setNodeIcon('💡')" title="Idé" class="p-1.5 text-base hover:bg-slate-100 rounded-lg transition">💡</button>
+                            <button onclick="setNodeIcon('❓')" title="Spørsmål" class="p-1.5 text-base hover:bg-slate-100 rounded-lg transition">❓</button>
+                            <button onclick="setNodeIcon('⭐')" title="Viktig" class="p-1.5 text-base hover:bg-slate-100 rounded-lg transition">⭐</button>
+                            <button onclick="setNodeIcon('✅')" title="Ferdig / Ja" class="p-1.5 text-base hover:bg-slate-100 rounded-lg transition">✅</button>
+                            <button onclick="setNodeIcon('⚠️')" title="OBS / Motargument" class="p-1.5 text-base hover:bg-slate-100 rounded-lg transition">⚠️</button>
+                            <button onclick="setNodeIcon('📖')" title="Fagstoff / Kilde" class="p-1.5 text-base hover:bg-slate-100 rounded-lg transition">📖</button>
+                            <button onclick="setNodeIcon('🔍')" title="Eksempel / Undersøk" class="p-1.5 text-base hover:bg-slate-100 rounded-lg transition">🔍</button>
+                            <button onclick="setNodeIcon('🎯')" title="Mål" class="p-1.5 text-base hover:bg-slate-100 rounded-lg transition">🎯</button>
+                            <button onclick="setNodeIcon('🔗')" title="Sammenheng" class="p-1.5 text-base hover:bg-slate-100 rounded-lg transition">🔗</button>
+                            <button onclick="setNodeIcon('💬')" title="Diskusjon" class="p-1.5 text-base hover:bg-slate-100 rounded-lg transition">💬</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notat-knapp for valgt node -->
+                <button id="node-note-btn" onclick="toggleNoteDrawer()" title="Skriv utdypende notat eller definisjon til noden"
+                        class="relative flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 px-2.5 py-2 rounded-xl text-xs font-medium transition border border-slate-200">
+                    <i data-lucide="sticky-note" class="w-4 h-4 text-amber-500"></i>
+                    <span class="hidden md:inline">Notat</span>
+                    <span id="note-indicator-dot" class="hidden w-2 h-2 rounded-full bg-amber-500"></span>
+                </button>
+            </div>
+
+            <!-- Fargevelger Dropdown -->
+            <div class="relative inline-block text-left dropdown-container">
+                <button onclick="toggleDropdown('color-menu', event)" title="Velg farge"
+                        class="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 px-2.5 py-2 rounded-xl text-xs font-medium transition border border-slate-200">
+                    <span id="current-color-indicator" class="w-4 h-4 rounded-full bg-blue-600 border border-white shadow-2xs inline-block"></span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                </button>
+                <div id="color-menu" class="dropdown-menu dropdown-panel hidden absolute right-0 mt-1.5 w-60 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-3.5 z-50">
+                    <p class="text-[11px] font-bold text-slate-400 mb-2.5 uppercase tracking-wider" id="color-picker-title">Velg farge</p>
+                    <div class="grid grid-cols-4 gap-2 mb-3">
+                        <button onclick="changeColor('#2563eb')" title="Kongeblå" class="w-9 h-9 rounded-xl bg-blue-600 hover:scale-110 transition shadow-2xs border border-black/10"></button>
+                        <button onclick="changeColor('#059669')" title="Smaragdgrønn" class="w-9 h-9 rounded-xl bg-emerald-600 hover:scale-110 transition shadow-2xs border border-black/10"></button>
+                        <button onclick="changeColor('#d97706')" title="Ravgul" class="w-9 h-9 rounded-xl bg-amber-600 hover:scale-110 transition shadow-2xs border border-black/10"></button>
+                        <button onclick="changeColor('#db2777')" title="Bringebærrosa" class="w-9 h-9 rounded-xl bg-pink-600 hover:scale-110 transition shadow-2xs border border-black/10"></button>
+                        <button onclick="changeColor('#7c3aed')" title="Fiolett" class="w-9 h-9 rounded-xl bg-violet-600 hover:scale-110 transition shadow-2xs border border-black/10"></button>
+                        <button onclick="changeColor('#dc2626')" title="Rubinrød" class="w-9 h-9 rounded-xl bg-red-600 hover:scale-110 transition shadow-2xs border border-black/10"></button>
+                        <button onclick="changeColor('#0891b2')" title="Syan" class="w-9 h-9 rounded-xl bg-cyan-600 hover:scale-110 transition shadow-2xs border border-black/10"></button>
+                        <button onclick="changeColor('#65a30d')" title="Limegrønn" class="w-9 h-9 rounded-xl bg-lime-600 hover:scale-110 transition shadow-2xs border border-black/10"></button>
+                        <button onclick="changeColor('#ea580c')" title="Oransje" class="w-9 h-9 rounded-xl bg-orange-600 hover:scale-110 transition shadow-2xs border border-black/10"></button>
+                        <button onclick="changeColor('#4f46e5')" title="Indigo" class="w-9 h-9 rounded-xl bg-indigo-600 hover:scale-110 transition shadow-2xs border border-black/10"></button>
+                        <button onclick="changeColor('#0d9488')" title="Teal" class="w-9 h-9 rounded-xl bg-teal-600 hover:scale-110 transition shadow-2xs border border-black/10"></button>
+                        <button onclick="changeColor('#475569')" title="Skifergrå" class="w-9 h-9 rounded-xl bg-slate-600 hover:scale-110 transition shadow-2xs border border-black/10"></button>
+                    </div>
+                    <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                        <label for="custom-color-picker" class="text-xs text-slate-600 font-medium cursor-pointer">
+                            Egen farge:
+                        </label>
+                        <input type="color" id="custom-color-picker" onchange="changeColor(this.value)" class="w-8 h-8 rounded-lg cursor-pointer border border-slate-200 p-0.5 bg-white">
+                    </div>
+                    <button id="apply-subtree-color-btn" onclick="applyColorToSubtree()" class="mt-2.5 w-full py-1.5 px-2.5 bg-slate-100 hover:bg-slate-200/80 text-slate-700 rounded-xl text-xs font-medium transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="git-branch" class="w-3.5 h-3.5 text-slate-500"></i>
+                        <span>Bruk farge på hele grenen</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="h-6 w-px bg-slate-200 hidden xl:block"></div>
+
+            <!-- Pedagogiske maler -->
+            <button onclick="openTemplatesModal()" title="Start fra en ferdig undervisningsmal"
+                    class="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 px-2.5 py-2 rounded-xl text-xs font-medium transition border border-slate-200">
+                <i data-lucide="layout-template" class="w-4 h-4 text-violet-600"></i>
+                <span class="hidden lg:inline">Maler</span>
+            </button>
+
+            <!-- Punktliste <-> Tankekart -->
+            <button onclick="openOutlineModal()" title="Konverter mellom tankekart og punktliste"
+                    class="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 px-2.5 py-2 rounded-xl text-xs font-medium transition border border-slate-200">
+                <i data-lucide="list-tree" class="w-4 h-4 text-teal-600"></i>
+                <span class="hidden lg:inline">Punktliste</span>
+            </button>
+
+            <!-- Mine kart & Filmeny -->
+            <div class="relative inline-block text-left dropdown-container">
+                <button onclick="toggleDropdown('files-menu', event)"
+                        class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-xs font-semibold transition shadow-sm">
+                    <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+                    <span>Kart & Eksport</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </button>
+                <div id="files-menu" class="dropdown-menu dropdown-panel hidden absolute right-0 mt-1.5 w-60 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-1.5 z-50">
+                    <button onclick="openMapsModal()" class="w-full text-left px-3 py-2.5 text-xs text-slate-700 hover:bg-slate-50 rounded-xl flex items-center gap-2.5">
+                        <div class="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">
+                            <i data-lucide="layers" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-slate-800">Mine lagrede kart</p>
+                            <p class="text-[10px] text-slate-400">Bytt mellom prosjekter i nettleseren</p>
+                        </div>
+                    </button>
+
+                    <label class="w-full text-left px-3 py-2.5 text-xs text-slate-700 hover:bg-slate-50 rounded-xl flex items-center gap-2.5 cursor-pointer">
+                        <div class="p-1.5 bg-blue-50 text-blue-600 rounded-lg">
+                            <i data-lucide="folder-open" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-slate-800">Åpne JSON-fil</p>
+                            <p class="text-[10px] text-slate-400">Importer lagret fil fra PC</p>
+                        </div>
+                        <input type="file" id="import-file" accept=".json" onchange="importJSON(event)" class="hidden">
+                    </label>
+
+                    <div class="my-1 border-t border-slate-100"></div>
+
+                    <button onclick="exportPNG()" class="w-full text-left px-3 py-2.5 text-xs text-slate-700 hover:bg-slate-50 rounded-xl flex items-center gap-2.5">
+                        <div class="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg">
+                            <i data-lucide="image" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-slate-800">Last ned som bilde (PNG)</p>
+                            <p class="text-[10px] text-slate-400">Klar for presentasjon eller innlevering</p>
+                        </div>
+                    </button>
+
+                    <button onclick="exportJSON()" class="w-full text-left px-3 py-2.5 text-xs text-slate-700 hover:bg-slate-50 rounded-xl flex items-center gap-2.5">
+                        <div class="p-1.5 bg-amber-50 text-amber-600 rounded-lg">
+                            <i data-lucide="file-json" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-slate-800">Last ned sikkerhetskopi (JSON)</p>
+                            <p class="text-[10px] text-slate-400">Redigerbar prosjektfil</p>
+                        </div>
+                    </button>
+
+                    <div class="my-1 border-t border-slate-100"></div>
+
+                    <button onclick="openResetModal()" class="w-full text-left px-3 py-2 text-xs text-red-600 hover:bg-red-50 rounded-xl flex items-center gap-2">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span class="font-medium">Nullstill dette kartet</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Presentasjonsmodus -->
+            <button onclick="togglePresentationMode(true)" title="Presentasjonsmodus (skjul verktøylinjer for storskjerm)"
+                    class="p-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition shadow-2xs">
+                <i data-lucide="presentation" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Hovedområde (Arbeidsflate med panorering og zooming) -->
+    <main id="mindmap-container" class="relative flex-1 canvas-bg overflow-hidden cursor-grab active:cursor-grabbing no-select touch-none">
+        
+        <!-- Banner når Tverrkoblingsmodus er aktiv -->
+        <div id="linking-banner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-40 bg-indigo-600 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold dropdown-panel border border-indigo-400/50">
+            <i data-lucide="git-merge" class="w-4 h-4 animate-pulse"></i>
+            <span id="linking-banner-text">Klikk på målnoden du vil koble til</span>
+            <button onclick="cancelLinkingMode()" class="px-2 py-0.5 bg-white/20 hover:bg-white/30 rounded-lg text-[11px] transition">
+                Avbryt (Esc)
+            </button>
+        </div>
+
+        <!-- Flytende Avslutt Presentasjonsmodus-knapp -->
+        <button id="exit-presentation-btn" onclick="togglePresentationMode(false)"
+                class="hidden fixed top-4 right-4 z-50 items-center gap-2 px-4 py-2.5 bg-slate-900/85 hover:bg-slate-900 text-white rounded-2xl backdrop-blur-md shadow-xl border border-white/15 text-xs font-semibold transition">
+            <i data-lucide="minimize-2" class="w-4 h-4"></i>
+            <span>Avslutt presentasjon (Esc)</span>
+        </button>
+
+        <!-- Transformert visningsflate for både SVG og Noder -->
+        <div id="viewport" class="absolute inset-0 origin-top-left will-change-transform">
+            <!-- SVG for forbindelseslinjer, tverrkoblinger og piler -->
+            <svg id="svg-connections" class="absolute inset-0 w-full h-full z-10 overflow-visible">
+                <g id="svg-group"></g>
+            </svg>
+
+            <!-- Container for Noder -->
+            <div id="nodes-container" class="absolute inset-0 z-20"></div>
+        </div>
+
+        <!-- Flytende Notatpanel (for utdypende tekst/definisjon på valgt node) -->
+        <div id="note-drawer" class="hidden absolute top-4 right-4 z-30 w-80 max-w-[calc(100vw-2rem)] bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 p-4 dropdown-panel">
+            <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="p-1.5 bg-amber-50 text-amber-600 rounded-lg shrink-0">
+                        <i data-lucide="sticky-note" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Utdypende notat</p>
+                        <h3 id="note-drawer-title" class="font-display font-bold text-xs text-slate-800 truncate">Hovedemne</h3>
+                    </div>
+                </div>
+                <button onclick="closeNoteDrawer()" class="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <textarea id="note-textarea" rows="5" placeholder="Skriv en definisjon, forklaring, stikkord eller kilder knyttet til denne noden..."
+                      oninput="updateCurrentNodeNote(this.value)"
+                      class="w-full text-xs text-slate-700 bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl p-2.5 outline-none resize-none leading-relaxed transition"></textarea>
+            <div class="mt-2 flex items-center justify-between text-[10px] text-slate-400">
+                <span>Lagres automatisk på noden</span>
+                <button onclick="clearCurrentNodeNote()" class="text-red-500 hover:underline font-medium">Tøm notat</button>
+            </div>
+        </div>
+
+        <!-- Flytende Zoom- og Navigasjonskontroller (nederst til høyre) -->
+        <div class="absolute bottom-4 right-4 z-30 flex items-center gap-1 bg-white/95 backdrop-blur-md p-1.5 rounded-2xl shadow-lg border border-slate-200/90">
+            <button onclick="zoomCanvas(-0.15)" title="Zoom ut (-)" class="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition">
+                <i data-lucide="zoom-out" class="w-4 h-4"></i>
+            </button>
+            <button onclick="resetZoom()" id="zoom-level-btn" title="Tilbakestill zoom til 100%" class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl min-w-[54px] text-center transition">
+                100%
+            </button>
+            <button onclick="zoomCanvas(0.15)" title="Zoom inn (+)" class="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition">
+                <i data-lucide="zoom-in" class="w-4 h-4"></i>
+            </button>
+            <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
+            <button onclick="centerMindMap()" title="Sentrer tankekartet i skjermen" class="p-2 text-blue-600 hover:bg-blue-50 rounded-xl transition flex items-center gap-1.5 text-xs font-semibold pr-2.5">
+                <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Sentrer</span>
+            </button>
+        </div>
+
+        <!-- Flytende Hurtigtips (nederst til venstre, skjules i presentasjonsmodus) -->
+        <div id="floating-tips" class="hidden md:flex absolute bottom-4 left-4 z-30 items-center gap-2 bg-white/90 backdrop-blur-md px-3.5 py-2 rounded-2xl shadow-md border border-slate-200/80 text-[11px] text-slate-600">
+            <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+            <span>
+                <b>Dobbeltklikk</b> node eller linje for tekst • <b>Slipp node på node</b> for å flytte gren • <b>Tab</b> for undernode
+            </span>
+        </div>
+
+        <!-- Drag and Drop Overlay for JSON-filer -->
+        <div id="drop-overlay" class="hidden absolute inset-0 bg-blue-600/10 border-4 border-dashed border-blue-500 z-40 items-center justify-center backdrop-blur-xs pointer-events-none">
+            <div class="bg-white p-7 rounded-3xl shadow-2xl flex flex-col items-center gap-2.5 border border-slate-100">
+                <div class="p-3 bg-blue-50 text-blue-600 rounded-2xl">
+                    <i data-lucide="file-up" class="w-10 h-10 animate-bounce"></i>
+                </div>
+                <p class="font-display font-bold text-slate-800 text-lg">Slipp JSON-filen her</p>
+                <p class="text-xs text-slate-500">Åpner tankekartet ditt for videre redigering</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL 1: Pedagogiske Maler -->
+    <div id="templates-modal" onclick="if(event.target === this) closeTemplatesModal()" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-2xl w-full p-6 dropdown-panel max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-violet-50 text-violet-600 rounded-2xl">
+                        <i data-lucide="layout-template" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display font-bold text-lg text-slate-800">Start fra undervisningsmal</h2>
+                        <p class="text-xs text-slate-500">Velg en struktur som passer til timen eller oppgaven</p>
+                    </div>
+                </div>
+                <button onclick="closeTemplatesModal()" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <button onclick="applyTemplate('blank')" class="text-left p-4 rounded-2xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition group">
+                    <div class="flex items-center gap-2.5 mb-1.5">
+                        <span class="text-lg">🧠</span>
+                        <h3 class="font-display font-bold text-sm text-slate-800 group-hover:text-blue-700">Standard tankekart</h3>
+                    </div>
+                    <p class="text-xs text-slate-500 leading-relaxed">Et enkelt utgangspunkt med ett hovedemne og to grener for fri idémyldring.</p>
+                </button>
+
+                <button onclick="applyTemplate('vol')" class="text-left p-4 rounded-2xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition group">
+                    <div class="flex items-center gap-2.5 mb-1.5">
+                        <span class="text-lg">📋</span>
+                        <h3 class="font-display font-bold text-sm text-slate-800 group-hover:text-emerald-700">VØL-skjema</h3>
+                    </div>
+                    <p class="text-xs text-slate-500 leading-relaxed">Strukturert etter <b>Vet fra før</b>, <b>Ønsker å vite</b> og <b>Har lært</b>. Perfekt ved oppstart av nytt tema.</p>
+                </button>
+
+                <button onclick="applyTemplate('procon')" class="text-left p-4 rounded-2xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 transition group">
+                    <div class="flex items-center gap-2.5 mb-1.5">
+                        <span class="text-lg">⚖️</span>
+                        <h3 class="font-display font-bold text-sm text-slate-800 group-hover:text-amber-700">Drøfting (For og imot)</h3>
+                    </div>
+                    <p class="text-xs text-slate-500 leading-relaxed">Utforsk en problemstilling med argumenter for, argumenter imot og en samlet konklusjon.</p>
+                </button>
+
+                <button onclick="applyTemplate('essay')" class="text-left p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition group">
+                    <div class="flex items-center gap-2.5 mb-1.5">
+                        <span class="text-lg">✍️</span>
+                        <h3 class="font-display font-bold text-sm text-slate-800 group-hover:text-indigo-700">Tekstoppbygging (Fagtekst)</h3>
+                    </div>
+                    <p class="text-xs text-slate-500 leading-relaxed">Planlegg en tekst med innledning, hoveddel med avsnitt og en god avslutning.</p>
+                </button>
+
+                <button onclick="applyTemplate('concept')" class="sm:col-span-2 text-left p-4 rounded-2xl border border-indigo-200 bg-indigo-50/30 hover:border-indigo-400 hover:bg-indigo-50/70 transition group">
+                    <div class="flex items-center justify-between mb-1">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-lg">🌱</span>
+                            <h3 class="font-display font-bold text-sm text-indigo-900">Eksempel på begrepskart (Fotosyntesen)</h3>
+                        </div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Med relasjonsord</span>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">Viser hvordan piler med relasjonsord, tverrkoblinger og notater kan brukes i naturfag eller samfunnsfag.</p>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Punktliste <-> Tankekart -->
+    <div id="outline-modal" onclick="if(event.target === this) closeOutlineModal()" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-xl w-full p-6 dropdown-panel">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-teal-50 text-teal-600 rounded-2xl">
+                        <i data-lucide="list-tree" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display font-bold text-lg text-slate-800">Tekst og punktliste</h2>
+                        <p class="text-xs text-slate-500">Veksle sømløst mellom visuelt kart og disposisjon</p>
+                    </div>
+                </div>
+                <button onclick="closeOutlineModal()" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Faner -->
+            <div class="bg-slate-100 p-1 rounded-xl flex gap-1 mb-4">
+                <button id="outline-tab-export" onclick="switchOutlineTab('export')" class="flex-1 py-2 rounded-lg text-xs font-semibold bg-white text-slate-800 shadow-2xs transition">
+                    Kopier som punktliste
+                </button>
+                <button id="outline-tab-import" onclick="switchOutlineTab('import')" class="flex-1 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                    Lag tankekart fra liste
+                </button>
+            </div>
+
+            <!-- Fane 1: Eksporter til punktliste -->
+            <div id="outline-export-panel">
+                <div class="flex items-center gap-4 mb-2.5 text-xs text-slate-600">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="outline-include-labels" checked onchange="refreshOutlineExportText()" class="rounded text-blue-600">
+                        <span>Ta med linjetekst</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="outline-include-notes" checked onchange="refreshOutlineExportText()" class="rounded text-blue-600">
+                        <span>Ta med notater</span>
+                    </label>
+                </div>
+                <textarea id="outline-export-textarea" rows="10" readonly
+                          class="w-full font-mono text-xs bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-slate-700 outline-none leading-relaxed"></textarea>
+                <div class="mt-4 flex justify-end gap-2">
+                    <button onclick="closeOutlineModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition">Lukk</button>
+                    <button onclick="copyOutlineToClipboard()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Kopier til utklippstavle</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Fane 2: Importer fra punktliste -->
+            <div id="outline-import-panel" class="hidden">
+                <p class="text-xs text-slate-600 mb-2">
+                    Skriv eller lim inn en liste med innrykk (2 mellomrom eller Tab per nivå). Første linje blir hovedemnet:
+                </p>
+                <textarea id="outline-import-textarea" rows="10"
+                          placeholder="- Klimautfordringer&#10;  - Årsaker&#10;    - Utslipp av klimagasser&#10;    - Avskoging&#10;  - Tiltak&#10;    - Fornybar energi&#10;    - Kollektivtransport"
+                          class="w-full font-mono text-xs bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 rounded-2xl p-3.5 text-slate-800 outline-none leading-relaxed"></textarea>
+                <div class="mt-4 flex justify-end gap-2">
+                    <button onclick="closeOutlineModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition">Avbryt</button>
+                    <button onclick="buildMindmapFromOutline()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        <span>Opprett tankekart</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Mine lagrede kart -->
+    <div id="maps-modal" onclick="if(event.target === this) closeMapsModal()" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 dropdown-panel max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-2xl">
+                        <i data-lucide="layers" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display font-bold text-lg text-slate-800">Mine lagrede kart</h2>
+                        <p class="text-xs text-slate-500">Lagret lokalt i nettleseren din</p>
+                    </div>
+                </div>
+                <button onclick="closeMapsModal()" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex gap-2 mb-4">
+                <button onclick="createNewSavedMap()" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold transition shadow-sm">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Nytt blankt kart</span>
+                </button>
+                <button onclick="duplicateCurrentSavedMap()" class="flex items-center justify-center gap-1.5 py-2.5 px-3 bg-slate-100 hover:bg-slate-200/80 text-slate-700 rounded-xl text-xs font-semibold transition">
+                    <i data-lucide="copy-plus" class="w-4 h-4"></i>
+                    <span>Lag kopi av aktivt</span>
+                </button>
+            </div>
+
+            <div id="saved-maps-list" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: Bekreftelse for Nullstilling -->
+    <div id="reset-modal" onclick="if(event.target === this) closeResetModal()" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 dropdown-panel">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="p-2.5 bg-red-50 text-red-600 rounded-2xl">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <h2 class="font-display font-bold text-lg text-slate-800">Nullstill tankekart?</h2>
+            </div>
+            <p class="text-sm text-slate-600 mb-6 leading-relaxed">
+                Er du sikker på at du vil slette alle noder i dette kartet og starte på nytt? Du kan eventuelt angre etterpå med <b>Ctrl+Z</b>.
+            </p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+                    Avbryt
+                </button>
+                <button onclick="confirmResetCanvas()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm transition">
+                    Ja, nullstill
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Logikk -->
+    <script>
+        const LEGACY_STORAGE_KEY = 'laererverktoy_tankekart_v2';
+        const COLLECTION_STORAGE_KEY = 'laererverktoy_tankekart_collection_v1';
+        const MAX_HISTORY = 40;
+
+        let currentEditMode = 'node';
+        let isEditingText = false;
+        let isPresentationMode = false;
+
+        // Tverrkoblingsmodus (koble to noder på tvers av grener)
+        let isLinkingMode = false;
+        let linkSourceNodeId = null;
+
+        // Panorering & Zoom-tilstand
+        let panX = 0;
+        let panY = 0;
+        let zoom = 1;
+        let isPanning = false;
+        let panStartX = 0;
+        let panStartY = 0;
+
+        // Angre / Gjør om-historikk
+        let historyStack = [];
+        let redoStack = [];
+
+        // Samling av lagrede kart
+        let mapsCollection = {
+            activeId: null,
+            maps: {}
+        };
+
+        // Standard oppstartsdata
+        function createDefaultData(rootTitle = 'Hovedemne') {
+            const centerX = Math.max(200, Math.round(window.innerWidth / 2 - 80));
+            const centerY = Math.max(160, Math.round(window.innerHeight / 2 - 60));
+            return {
+                id: 'root',
+                text: rootTitle,
+                icon: '',
+                note: '',
+                bold: true,
+                fontSize: 'md',
+                collapsed: false,
+                color: '#2563eb',
+                shape: 'rounded',
+                x: centerX,
+                y: centerY,
+                children: [
+                    {
+                        id: 'node-1',
+                        text: 'Undertema 1',
+                        icon: '',
+                        note: '',
+                        bold: false,
+                        fontSize: 'md',
+                        collapsed: false,
+                        color: '#059669',
+                        shape: 'rounded',
+                        lineColor: '#059669',
+                        lineArrow: true,
+                        lineDash: 'solid',
+                        lineWidth: 3,
+                        lineLabel: '',
+                        x: centerX - 240,
+                        y: centerY + 130,
+                        children: []
+                    },
+                    {
+                        id: 'node-2',
+                        text: 'Undertema 2',
+                        icon: '',
+                        note: '',
+                        bold: false,
+                        fontSize: 'md',
+                        collapsed: false,
+                        color: '#d97706',
+                        shape: 'rounded',
+                        lineColor: '#d97706',
+                        lineArrow: true,
+                        lineDash: 'solid',
+                        lineWidth: 3,
+                        lineLabel: '',
+                        x: centerX + 240,
+                        y: centerY + 130,
+                        children: []
+                    }
+                ],
+                crossLinks: []
+            };
+        }
+
+        let mindmapData = createDefaultData();
+        let selectedNodeId = 'root';
+        let selectedLineChildId = null;
+        let selectedCrossLinkId = null;
+
+        // Sporing av dobbeltklikk og midtpunkter på linjer
+        let lastClickedLineKey = null;
+        let lastClickedLineTime = 0;
+        let renderedLineMidpoints = {};
+
+        // Dra-tilstand for noder (inkludert reparenting ved slipp oppå annen node)
+        let draggedNode = null;
+        let dragStartClientX = 0;
+        let dragStartClientY = 0;
+        let dragInitialNodeX = 0;
+        let dragInitialNodeY = 0;
+        let hasDraggedMoved = false;
+        let dropTargetNodeId = null;
+
+        // Initialiser applikasjonen
+        window.onload = () => {
+            lucide.createIcons();
+            initMapsStorage();
+            renderMindMap();
+            setupCanvasInteractions();
+            setupDragAndDrop();
+            setupKeyboardShortcuts();
+            window.addEventListener('resize', renderConnections);
+        };
+
+        // --- LAGRING AV FLERE KART & MIGRERING ---
+
+        function normalizeMindmapData(data) {
+            if (!data || typeof data !== 'object') return createDefaultData();
+            if (!Array.isArray(data.crossLinks)) data.crossLinks = [];
+            function walk(n) {
+                if (typeof n.icon !== 'string') n.icon = '';
+                if (typeof n.note !== 'string') n.note = '';
+                if (typeof n.bold !== 'boolean') n.bold = (n.id === 'root');
+                if (!n.fontSize) n.fontSize = 'md';
+                if (typeof n.collapsed !== 'boolean') n.collapsed = false;
+                if (!Array.isArray(n.children)) n.children = [];
+                n.children.forEach(c => {
+                    if (typeof c.lineLabel !== 'string') c.lineLabel = '';
+                    walk(c);
+                });
+            }
+            walk(data);
+            return data;
+        }
+
+        function initMapsStorage() {
+            try {
+                const rawCollection = localStorage.getItem(COLLECTION_STORAGE_KEY);
+                if (rawCollection) {
+                    const parsed = JSON.parse(rawCollection);
+                    if (parsed && parsed.maps && Object.keys(parsed.maps).length > 0) {
+                        mapsCollection = parsed;
+                        const activeId = mapsCollection.activeId && mapsCollection.maps[mapsCollection.activeId]
+                            ? mapsCollection.activeId
+                            : Object.keys(mapsCollection.maps)[0];
+                        mapsCollection.activeId = activeId;
+                        mindmapData = normalizeMindmapData(mapsCollection.maps[activeId].data);
+                        document.getElementById('map-title-input').value = mapsCollection.maps[activeId].title || mindmapData.text;
+                        return;
+                    }
+                }
+
+                // Migrer eventuelt eksisterende kart fra tidligere versjon
+                const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+                let initialData = createDefaultData();
+                if (legacyRaw) {
+                    const parsedLegacy = JSON.parse(legacyRaw);
+                    if (parsedLegacy && parsedLegacy.id && parsedLegacy.text) {
+                        initialData = normalizeMindmapData(parsedLegacy);
+                    }
+                }
+
+                const defaultId = 'map-' + Date.now();
+                mapsCollection = {
+                    activeId: defaultId,
+                    maps: {
+                        [defaultId]: {
+                            id: defaultId,
+                            title: initialData.text || 'Mitt tankekart',
+                            updatedAt: Date.now(),
+                            data: initialData
+                        }
+                    }
+                };
+                mindmapData = initialData;
+                document.getElementById('map-title-input').value = mapsCollection.maps[defaultId].title;
+                saveToLocalStorage();
+            } catch (e) {
+                mindmapData = createDefaultData();
+            }
+        }
+
+        function saveToLocalStorage() {
+            try {
+                if (mapsCollection.activeId && mapsCollection.maps[mapsCollection.activeId]) {
+                    mapsCollection.maps[mapsCollection.activeId].data = mindmapData;
+                    mapsCollection.maps[mapsCollection.activeId].updatedAt = Date.now();
+                }
+                localStorage.setItem(COLLECTION_STORAGE_KEY, JSON.stringify(mapsCollection));
+                localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(mindmapData));
+            } catch (e) {
+                // Ignorer dersom nettleserens lagring er full eller deaktivert
+            }
+        }
+
+        function renameCurrentMap(newTitle) {
+            const cleaned = newTitle.trim() || 'Uten navn';
+            document.getElementById('map-title-input').value = cleaned;
+            if (mapsCollection.activeId && mapsCollection.maps[mapsCollection.activeId]) {
+                mapsCollection.maps[mapsCollection.activeId].title = cleaned;
+                saveToLocalStorage();
+                showToast(`Kartet fikk navnet «${cleaned}»`);
+            }
+        }
+
+        function openMapsModal() {
+            closeAllDropdowns();
+            renderSavedMapsList();
+            document.getElementById('maps-modal').classList.remove('hidden');
+        }
+
+        function closeMapsModal() {
+            document.getElementById('maps-modal').classList.add('hidden');
+        }
+
+        function countAllNodes(node) {
+            let total = 1;
+            if (node.children) {
+                node.children.forEach(c => { total += countAllNodes(c); });
+            }
+            return total;
+        }
+
+        function renderSavedMapsList() {
+            const listEl = document.getElementById('saved-maps-list');
+            listEl.innerHTML = '';
+
+            const entries = Object.values(mapsCollection.maps).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+            entries.forEach(entry => {
+                const isActive = entry.id === mapsCollection.activeId;
+                const nodeCount = entry.data ? countAllNodes(entry.data) : 1;
+                const dateStr = entry.updatedAt
+                    ? new Date(entry.updatedAt).toLocaleDateString('no-NO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+                    : '';
+
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between p-3 rounded-2xl border transition ${
+                    isActive ? 'bg-blue-50/70 border-blue-300' : 'bg-slate-50/70 border-slate-200/80 hover:bg-slate-100/80'
+                }`;
+
+                row.innerHTML = `
+                    <div class="min-w-0 flex-1 cursor-pointer" onclick="switchToSavedMap('${entry.id}')">
+                        <div class="flex items-center gap-2">
+                            <span class="font-display font-bold text-sm text-slate-800 truncate">${escapeHtml(entry.title || 'Uten navn')}</span>
+                            ${isActive ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-600 text-white">Aktiv</span>' : ''}
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-0.5">${nodeCount} noder • Sist endret ${dateStr}</p>
+                    </div>
+                    <div class="flex items-center gap-1 ml-2">
+                        ${!isActive ? `<button onclick="switchToSavedMap('${entry.id}')" class="px-2.5 py-1.5 bg-white hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition">Åpne</button>` : ''}
+                        ${entries.length > 1 ? `<button onclick="deleteSavedMap('${entry.id}')" title="Slett kart" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                    </div>
+                `;
+                listEl.appendChild(row);
+            });
+            lucide.createIcons();
+        }
+
+        function switchToSavedMap(mapId) {
+            if (!mapsCollection.maps[mapId]) return;
+            mapsCollection.activeId = mapId;
+            mindmapData = normalizeMindmapData(JSON.parse(JSON.stringify(mapsCollection.maps[mapId].data)));
+            document.getElementById('map-title-input').value = mapsCollection.maps[mapId].title || mindmapData.text;
+            historyStack = [];
+            redoStack = [];
+            updateHistoryButtons();
+            selectedNodeId = 'root';
+            selectedLineChildId = null;
+            selectedCrossLinkId = null;
+            panX = 0;
+            panY = 0;
+            zoom = 1;
+            saveToLocalStorage();
+            renderMindMap();
+            centerMindMap();
+            closeMapsModal();
+            showToast(`Åpnet «${mapsCollection.maps[mapId].title}»`);
+        }
+
+        function createNewSavedMap() {
+            const newId = 'map-' + Date.now();
+            const count = Object.keys(mapsCollection.maps).length + 1;
+            const title = `Nytt tankekart ${count}`;
+            const freshData = createDefaultData(title);
+            mapsCollection.maps[newId] = {
+                id: newId,
+                title: title,
+                updatedAt: Date.now(),
+                data: freshData
+            };
+            switchToSavedMap(newId);
+        }
+
+        function duplicateCurrentSavedMap() {
+            const newId = 'map-' + Date.now();
+            const currentTitle = document.getElementById('map-title-input').value || 'Tankekart';
+            const copyTitle = `${currentTitle} (kopi)`;
+            const clonedData = JSON.parse(JSON.stringify(mindmapData));
+            mapsCollection.maps[newId] = {
+                id: newId,
+                title: copyTitle,
+                updatedAt: Date.now(),
+                data: clonedData
+            };
+            switchToSavedMap(newId);
+        }
+
+        function deleteSavedMap(mapId) {
+            const keys = Object.keys(mapsCollection.maps);
+            if (keys.length <= 1) {
+                showToast('Du må ha minst ett lagret kart');
+                return;
+            }
+            delete mapsCollection.maps[mapId];
+            if (mapsCollection.activeId === mapId) {
+                const nextId = Object.keys(mapsCollection.maps)[0];
+                switchToSavedMap(nextId);
+            } else {
+                saveToLocalStorage();
+            }
+            renderSavedMapsList();
+            showToast('Kartet ble slettet');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // --- HISTORIKK (ANGRE / GJØR OM) ---
+
+        function saveStateSnapshot() {
+            historyStack.push(JSON.stringify(mindmapData));
+            if (historyStack.length > MAX_HISTORY) {
+                historyStack.shift();
+            }
+            redoStack = [];
+            updateHistoryButtons();
+        }
+
+        function undo() {
+            if (historyStack.length === 0) return;
+            redoStack.push(JSON.stringify(mindmapData));
+            const prevState = historyStack.pop();
+            mindmapData = normalizeMindmapData(JSON.parse(prevState));
+            if (selectedNodeId && !findNode(selectedNodeId)) {
+                selectedNodeId = 'root';
+            }
+            selectedLineChildId = null;
+            selectedCrossLinkId = null;
+            saveToLocalStorage();
+            renderMindMap();
+            updateHistoryButtons();
+            showToast('Angret siste handling');
+        }
+
+        function redo() {
+            if (redoStack.length === 0) return;
+            historyStack.push(JSON.stringify(mindmapData));
+            const nextState = redoStack.pop();
+            mindmapData = normalizeMindmapData(JSON.parse(nextState));
+            if (selectedNodeId && !findNode(selectedNodeId)) {
+                selectedNodeId = 'root';
+            }
+            selectedLineChildId = null;
+            selectedCrossLinkId = null;
+            saveToLocalStorage();
+            renderMindMap();
+            updateHistoryButtons();
+            showToast('Gjorde om handling');
+        }
+
+        function updateHistoryButtons() {
+            const undoBtn = document.getElementById('undo-btn');
+            const redoBtn = document.getElementById('redo-btn');
+            if (undoBtn) undoBtn.disabled = historyStack.length === 0;
+            if (redoBtn) redoBtn.disabled = redoStack.length === 0;
+        }
+
+        // --- NEDTREKKSMENYER ---
+
+        function toggleDropdown(menuId, event) {
+            if (event) event.stopPropagation();
+            const targetMenu = document.getElementById(menuId);
+            const isHidden = targetMenu.classList.contains('hidden');
+            closeAllDropdowns();
+            if (isHidden) {
+                targetMenu.classList.remove('hidden');
+            }
+        }
+
+        function closeAllDropdowns() {
+            document.querySelectorAll('.dropdown-menu').forEach(menu => {
+                menu.classList.add('hidden');
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.dropdown-container')) {
+                closeAllDropdowns();
+            }
+        });
+
+        // --- PRESENTASJONSMODUS ---
+
+        function togglePresentationMode(enable) {
+            isPresentationMode = enable;
+            const header = document.getElementById('main-header');
+            const exitBtn = document.getElementById('exit-presentation-btn');
+            const tips = document.getElementById('floating-tips');
+            const noteDrawer = document.getElementById('note-drawer');
+
+            if (enable) {
+                closeAllDropdowns();
+                cancelLinkingMode();
+                header.classList.add('hidden');
+                if (tips) tips.classList.add('hidden');
+                if (noteDrawer) noteDrawer.classList.add('hidden');
+                exitBtn.classList.remove('hidden');
+                exitBtn.classList.add('inline-flex');
+                selectedNodeId = null;
+                selectedLineChildId = null;
+                selectedCrossLinkId = null;
+                renderMindMap();
+                centerMindMap();
+                showToast('Presentasjonsmodus aktivert – klikk på tall-ikonene for å åpne grener');
+            } else {
+                header.classList.remove('hidden');
+                if (tips) tips.classList.remove('hidden');
+                exitBtn.classList.add('hidden');
+                exitBtn.classList.remove('inline-flex');
+                renderMindMap();
+            }
+        }
+
+        // --- PANORERING & ZOOMING ---
+
+        function updateViewportTransform() {
+            const viewport = document.getElementById('viewport');
+            const container = document.getElementById('mindmap-container');
+            viewport.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+            
+            container.style.backgroundPosition = `${panX}px ${panY}px`;
+            container.style.backgroundSize = `${24 * zoom}px ${24 * zoom}px`;
+
+            const zoomBtn = document.getElementById('zoom-level-btn');
+            if (zoomBtn) {
+                zoomBtn.innerText = `${Math.round(zoom * 100)}%`;
+            }
+        }
+
+        function zoomCanvas(delta, centerX = null, centerY = null) {
+            const container = document.getElementById('mindmap-container');
+            const rect = container.getBoundingClientRect();
+            const cx = centerX !== null ? centerX - rect.left : rect.width / 2;
+            const cy = centerY !== null ? centerY - rect.top : rect.height / 2;
+
+            const oldZoom = zoom;
+            zoom = Math.min(2.2, Math.max(0.35, +(zoom + delta).toFixed(2)));
+
+            panX = cx - (cx - panX) * (zoom / oldZoom);
+            panY = cy - (cy - panY) * (zoom / oldZoom);
+
+            updateViewportTransform();
+        }
+
+        function resetZoom() {
+            zoom = 1;
+            updateViewportTransform();
+        }
+
+        function centerMindMap() {
+            const bounds = getMindMapBounds();
+            const container = document.getElementById('mindmap-container');
+            const rect = container.getBoundingClientRect();
+
+            const mapWidth = bounds.maxX - bounds.minX;
+            const mapHeight = bounds.maxY - bounds.minY;
+            const mapCenterX = bounds.minX + mapWidth / 2;
+            const mapCenterY = bounds.minY + mapHeight / 2;
+
+            const padding = 110;
+            const scaleX = (rect.width - padding) / Math.max(mapWidth, 200);
+            const scaleY = (rect.height - padding) / Math.max(mapHeight, 200);
+            zoom = Math.min(1, Math.max(0.45, Math.min(scaleX, scaleY)));
+
+            panX = rect.width / 2 - mapCenterX * zoom;
+            panY = rect.height / 2 - mapCenterY * zoom;
+
+            updateViewportTransform();
+        }
+
+        function setupCanvasInteractions() {
+            const container = document.getElementById('mindmap-container');
+
+            container.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const delta = e.deltaY < 0 ? 0.1 : -0.1;
+                zoomCanvas(delta, e.clientX, e.clientY);
+            }, { passive: false });
+
+            container.addEventListener('mousedown', (e) => {
+                if (e.target.closest('.node-el') || e.target.closest('.line-hitbox') || e.target.closest('.line-path') || e.target.closest('.line-arrow') || e.target.closest('.line-label-group') || e.target.closest('#note-drawer')) {
+                    return;
+                }
+                isPanning = true;
+                panStartX = e.clientX - panX;
+                panStartY = e.clientY - panY;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isPanning) return;
+                panX = e.clientX - panStartX;
+                panY = e.clientY - panStartY;
+                updateViewportTransform();
+            });
+
+            window.addEventListener('mouseup', () => {
+                isPanning = false;
+            });
+
+            container.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1 && !e.target.closest('.node-el') && !e.target.closest('#note-drawer')) {
+                    isPanning = true;
+                    panStartX = e.touches[0].clientX - panX;
+                    panStartY = e.touches[0].clientY - panY;
+                }
+            }, { passive: true });
+
+            container.addEventListener('touchmove', (e) => {
+                if (isPanning && e.touches.length === 1) {
+                    panX = e.touches[0].clientX - panStartX;
+                    panY = e.touches[0].clientY - panStartY;
+                    updateViewportTransform();
+                }
+            }, { passive: true });
+
+            container.addEventListener('touchend', () => {
+                isPanning = false;
+            });
+
+            container.addEventListener('click', (e) => {
+                if (e.target.id === 'mindmap-container' || e.target.id === 'viewport' || e.target.id === 'svg-connections') {
+                    if (isLinkingMode) {
+                        cancelLinkingMode();
+                        return;
+                    }
+                    clearSelection();
+                    renderMindMap();
+                }
+            });
+        }
+
+        // --- DATA-HJELPERE & MODUS ---
+
+        function clearSelection() {
+            selectedNodeId = null;
+            selectedLineChildId = null;
+            selectedCrossLinkId = null;
+        }
+
+        function setEditMode(mode) {
+            currentEditMode = mode;
+            const nodeBtn = document.getElementById('mode-node-btn');
+            const lineBtn = document.getElementById('mode-line-btn');
+            const nodeTools = document.getElementById('node-tools');
+            const lineTools = document.getElementById('line-tools');
+            const subtreeBtn = document.getElementById('apply-subtree-color-btn');
+
+            if (mode === 'node') {
+                nodeBtn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-blue-600 shadow-2xs';
+                lineBtn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+                nodeTools.classList.remove('hidden');
+                lineTools.classList.add('hidden');
+                if (subtreeBtn) subtreeBtn.classList.remove('hidden');
+            } else {
+                lineBtn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-blue-600 shadow-2xs';
+                nodeBtn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+                lineTools.classList.remove('hidden');
+                nodeTools.classList.add('hidden');
+                if (subtreeBtn) subtreeBtn.classList.add('hidden');
+            }
+            updateUIState();
+        }
+
+        function findNode(id, node = mindmapData) {
+            if (node.id === id) return node;
+            for (let child of node.children) {
+                let found = findNode(id, child);
+                if (found) return found;
+            }
+            return null;
+        }
+
+        function findParentNode(childId, node = mindmapData) {
+            for (let child of node.children) {
+                if (child.id === childId) return node;
+                let found = findParentNode(childId, child);
+                if (found) return found;
+            }
+            return null;
+        }
+
+        function isDescendant(ancestorNode, targetId) {
+            if (!ancestorNode || !ancestorNode.children) return false;
+            for (let child of ancestorNode.children) {
+                if (child.id === targetId || isDescendant(child, targetId)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function isNodeVisible(targetId) {
+            if (targetId === 'root') return true;
+            let curr = findParentNode(targetId);
+            while (curr) {
+                if (curr.collapsed) return false;
+                if (curr.id === 'root') break;
+                curr = findParentNode(curr.id);
+            }
+            return findNode(targetId) !== null;
+        }
+
+        function countDescendants(node) {
+            if (!node.children || node.children.length === 0) return 0;
+            return node.children.reduce((sum, c) => sum + 1 + countDescendants(c), 0);
+        }
+
+        function getContrastTextColor(hexColor) {
+            if (!hexColor || !hexColor.startsWith('#')) return '#ffffff';
+            const hex = hexColor.replace('#', '');
+            if (hex.length !== 6) return '#ffffff';
+            const r = parseInt(hex.substr(0, 2), 16);
+            const g = parseInt(hex.substr(2, 2), 16);
+            const b = parseInt(hex.substr(4, 2), 16);
+            const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+            return yiq >= 165 ? '#0f172a' : '#ffffff';
+        }
+
+        // --- TVERRKOBLINGER (CROSS-LINKS) ---
+
+        function toggleLinkingMode() {
+            if (isLinkingMode) {
+                cancelLinkingMode();
+                return;
+            }
+            isLinkingMode = true;
+            linkSourceNodeId = selectedNodeId || null;
+            updateLinkingBanner();
+        }
+
+        function cancelLinkingMode() {
+            isLinkingMode = false;
+            linkSourceNodeId = null;
+            document.getElementById('linking-banner').classList.add('hidden');
+            document.getElementById('cross-link-btn').classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-100');
+            renderMindMap();
+        }
+
+        function updateLinkingBanner() {
+            const banner = document.getElementById('linking-banner');
+            const text = document.getElementById('linking-banner-text');
+            const btn = document.getElementById('cross-link-btn');
+
+            banner.classList.remove('hidden');
+            btn.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-100');
+
+            if (!linkSourceNodeId) {
+                text.innerText = 'Steg 1: Klikk på noden tverrkoblingen skal starte fra';
+            } else {
+                const src = findNode(linkSourceNodeId);
+                text.innerText = `Steg 2: Klikk på målnoden som skal kobles til «${src ? src.text : ''}»`;
+            }
+            renderMindMap();
+        }
+
+        function handleNodeClickInLinkingMode(nodeId) {
+            if (!linkSourceNodeId) {
+                linkSourceNodeId = nodeId;
+                updateLinkingBanner();
+                return;
+            }
+            if (linkSourceNodeId === nodeId) {
+                showToast('Velg en annen node som mål for tverrkoblingen');
+                return;
+            }
+
+            // Opprett ny tverrkobling
+            saveStateSnapshot();
+            if (!Array.isArray(mindmapData.crossLinks)) mindmapData.crossLinks = [];
+
+            const newLinkId = 'xlink-' + Date.now();
+            mindmapData.crossLinks.push({
+                id: newLinkId,
+                from: linkSourceNodeId,
+                to: nodeId,
+                label: 'henger sammen med',
+                color: '#6366f1',
+                lineDash: 'dashed',
+                lineArrow: true,
+                lineWidth: 2.5
+            });
+
+            cancelLinkingMode();
+            selectCrossLink(newLinkId);
+            saveToLocalStorage();
+            showToast('Tverrkobling opprettet! Dobbeltklikk på teksten for å endre den.');
+        }
+
+        // --- NOTATPANEL FOR VALGT NODE ---
+
+        function toggleNoteDrawer() {
+            const drawer = document.getElementById('note-drawer');
+            if (!drawer.classList.contains('hidden')) {
+                closeNoteDrawer();
+                return;
+            }
+            if (!selectedNodeId) selectedNodeId = 'root';
+            openNoteDrawerForNode(selectedNodeId);
+        }
+
+        function openNoteDrawerForNode(nodeId) {
+            const node = findNode(nodeId);
+            if (!node) return;
+            selectedNodeId = nodeId;
+            selectedLineChildId = null;
+            selectedCrossLinkId = null;
+
+            document.getElementById('note-drawer-title').innerText = `${node.icon ? node.icon + ' ' : ''}${node.text}`;
+            const textarea = document.getElementById('note-textarea');
+            textarea.value = node.note || '';
+            document.getElementById('note-drawer').classList.remove('hidden');
+            renderMindMap();
+            setTimeout(() => textarea.focus(), 40);
+        }
+
+        function closeNoteDrawer() {
+            document.getElementById('note-drawer').classList.add('hidden');
+        }
+
+        let noteSnapshotSavedForId = null;
+        function updateCurrentNodeNote(value) {
+            if (!selectedNodeId) return;
+            const node = findNode(selectedNodeId);
+            if (!node) return;
+            if (noteSnapshotSavedForId !== node.id) {
+                saveStateSnapshot();
+                noteSnapshotSavedForId = node.id;
+            }
+            node.note = value;
+            saveToLocalStorage();
+            renderMindMap();
+        }
+
+        function clearCurrentNodeNote() {
+            if (!selectedNodeId) return;
+            const node = findNode(selectedNodeId);
+            if (!node) return;
+            saveStateSnapshot();
+            node.note = '';
+            document.getElementById('note-textarea').value = '';
+            saveToLocalStorage();
+            renderMindMap();
+        }
+
+        // --- RENDERING AV NODER OG LINJER ---
+
+        function renderMindMap() {
+            const container = document.getElementById('nodes-container');
+            container.innerHTML = '';
+            
+            renderNodeRecursive(mindmapData, container, true);
+            lucide.createIcons();
+            renderConnections();
+            updateUIState();
+            updateViewportTransform();
+        }
+
+        function updateUIState() {
+            const deleteBtn = document.getElementById('delete-btn');
+            const deleteBtnText = document.getElementById('delete-btn-text');
+            const statusSubtitle = document.getElementById('status-subtitle');
+            const colorIndicator = document.getElementById('current-color-indicator');
+            const colorPicker = document.getElementById('custom-color-picker');
+            const colorTitle = document.getElementById('color-picker-title');
+            const noteDot = document.getElementById('note-indicator-dot');
+            const noteDrawer = document.getElementById('note-drawer');
+
+            if (selectedCrossLinkId) {
+                const xlink = (mindmapData.crossLinks || []).find(l => l.id === selectedCrossLinkId);
+                deleteBtn.disabled = false;
+                deleteBtnText.innerText = 'Slett kobling';
+                statusSubtitle.innerText = 'Redigerer tverrkobling';
+                if (colorTitle) colorTitle.innerText = 'Farge på tverrkobling';
+                if (xlink) {
+                    colorIndicator.style.backgroundColor = xlink.color || '#6366f1';
+                    colorPicker.value = xlink.color || '#6366f1';
+                }
+                if (noteDot) noteDot.classList.add('hidden');
+            } else if (selectedLineChildId) {
+                const childNode = findNode(selectedLineChildId);
+                deleteBtn.disabled = false;
+                deleteBtnText.innerText = 'Slett linje';
+                statusSubtitle.innerText = 'Redigerer valgt koblingslinje';
+                if (colorTitle) colorTitle.innerText = 'Linjefarge (valgt linje)';
+                
+                if (childNode) {
+                    const currentColor = childNode.lineColor || childNode.color || '#2563eb';
+                    colorIndicator.style.backgroundColor = currentColor;
+                    colorPicker.value = currentColor;
+                }
+                if (noteDot) noteDot.classList.add('hidden');
+            } else if (selectedNodeId) {
+                deleteBtn.disabled = (selectedNodeId === 'root');
+                deleteBtnText.innerText = 'Slett node';
+                const node = findNode(selectedNodeId);
+                if (node) {
+                    statusSubtitle.innerText = `Valgt: "${node.text}"`;
+                    const activeColor = currentEditMode === 'line'
+                        ? (node.lineColor || node.color || '#2563eb')
+                        : (node.color || '#2563eb');
+                    colorIndicator.style.backgroundColor = activeColor;
+                    colorPicker.value = activeColor;
+
+                    if (noteDot) {
+                        if (node.note && node.note.trim() !== '') noteDot.classList.remove('hidden');
+                        else noteDot.classList.add('hidden');
+                    }
+                    if (!noteDrawer.classList.contains('hidden')) {
+                        document.getElementById('note-drawer-title').innerText = `${node.icon ? node.icon + ' ' : ''}${node.text}`;
+                        const ta = document.getElementById('note-textarea');
+                        if (document.activeElement !== ta) ta.value = node.note || '';
+                    }
+                }
+                if (colorTitle) {
+                    colorTitle.innerText = currentEditMode === 'line' ? 'Farge på alle linjer' : 'Nodefarge';
+                }
+            } else {
+                deleteBtn.disabled = true;
+                deleteBtnText.innerText = 'Slett';
+                statusSubtitle.innerText = currentEditMode === 'line'
+                    ? 'Endrer alle linjer i tankekartet'
+                    : 'Klikk på en node eller linje for å velge';
+                if (colorTitle) {
+                    colorTitle.innerText = currentEditMode === 'line' ? 'Farge på alle linjer' : 'Velg farge';
+                }
+                if (noteDot) noteDot.classList.add('hidden');
+            }
+        }
+
+        function renderNodeRecursive(node, container, isRoot = false) {
+            const nodeEl = document.createElement('div');
+            nodeEl.id = `node-el-${node.id}`;
+
+            const shape = node.shape || 'rounded';
+            const shapeClass = getShapeClass(shape);
+            const isSelected = selectedNodeId === node.id && !selectedLineChildId && !selectedCrossLinkId;
+            const isLinkSource = isLinkingMode && linkSourceNodeId === node.id;
+            const bgColor = node.color || '#2563eb';
+            const textColor = getContrastTextColor(bgColor);
+
+            const fontSizeClass = node.fontSize === 'lg'
+                ? 'text-base sm:text-lg'
+                : node.fontSize === 'sm'
+                    ? 'text-xs'
+                    : (isRoot ? 'text-base' : 'text-sm');
+            const fontWeightClass = (node.bold || isRoot) ? 'font-display font-bold' : 'font-medium';
+
+            nodeEl.className = `node-el group absolute px-4 py-2.5 cursor-pointer flex items-center justify-center border-2 border-white/25 select-none ${shapeClass} ${fontSizeClass} ${fontWeightClass} ${
+                isLinkSource
+                    ? 'ring-4 ring-indigo-500 ring-offset-2 z-30 animate-pulse'
+                    : isSelected
+                        ? 'node-selected ring-4 ring-blue-400/80 ring-offset-2 z-20'
+                        : 'z-10'
+            } ${isRoot ? 'px-5 py-3' : ''}`;
+
+            nodeEl.style.backgroundColor = bgColor;
+            nodeEl.style.color = textColor;
+            nodeEl.style.left = `${node.x}px`;
+            nodeEl.style.top = `${node.y}px`;
+            nodeEl.style.minWidth = shape === 'diamond' ? '110px' : '125px';
+
+            // Innhold (Ikon + Tekst)
+            const contentWrapper = document.createElement('div');
+            contentWrapper.className = `flex items-center justify-center gap-1.5 text-center break-words max-w-[220px] pointer-events-none leading-snug ${shape === 'diamond' ? 'shape-diamond-content' : ''}`;
+
+            if (node.icon) {
+                const iconSpan = document.createElement('span');
+                iconSpan.className = 'text-base shrink-0';
+                iconSpan.innerText = node.icon;
+                contentWrapper.appendChild(iconSpan);
+            }
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'node-text-span';
+            textSpan.innerText = node.text;
+            contentWrapper.appendChild(textSpan);
+
+            nodeEl.appendChild(contentWrapper);
+
+            // Notat-indikator oppe til venstre hvis noden har et utdypende notat
+            if (node.note && node.note.trim() !== '') {
+                const noteBadge = document.createElement('button');
+                noteBadge.type = 'button';
+                noteBadge.title = 'Vis notat på denne noden';
+                noteBadge.className = `absolute -left-2.5 -top-2.5 w-6 h-6 rounded-full bg-amber-400 hover:bg-amber-500 text-slate-900 shadow-md border-2 border-white flex items-center justify-center z-30 transition ${shape === 'diamond' ? 'shape-diamond-content' : ''}`;
+                noteBadge.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+                noteBadge.addEventListener('mousedown', (e) => e.stopPropagation());
+                noteBadge.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+                noteBadge.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openNoteDrawerForNode(node.id);
+                });
+                nodeEl.appendChild(noteBadge);
+            }
+
+            // Kollaps / Ekspander-knapp dersom noden har undernoder
+            const descendantCount = countDescendants(node);
+            if (descendantCount > 0) {
+                const isLeftSide = node.x < mindmapData.x;
+                const collapseBtn = document.createElement('button');
+                collapseBtn.type = 'button';
+                collapseBtn.setAttribute('data-collapsed', node.collapsed ? 'true' : 'false');
+                collapseBtn.title = node.collapsed
+                    ? `Vis ${descendantCount} skjulte undernoder`
+                    : 'Skjul denne grenen';
+
+                const posClass = isLeftSide ? '-left-3.5 top-1/2 -translate-y-1/2' : '-right-3.5 top-1/2 -translate-y-1/2';
+                collapseBtn.className = `node-collapse-btn absolute ${posClass} h-6 min-w-[24px] px-1.5 rounded-full shadow-md border-2 border-white text-[11px] font-bold flex items-center justify-center z-30 transition ${
+                    node.collapsed
+                        ? 'bg-amber-500 hover:bg-amber-600 text-white scale-105'
+                        : 'bg-slate-700/90 hover:bg-slate-900 text-white opacity-85 hover:opacity-100'
+                } ${shape === 'diamond' ? 'shape-diamond-content' : ''}`;
+
+                collapseBtn.innerText = node.collapsed ? `+${descendantCount}` : '−';
+                collapseBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+                collapseBtn.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+                collapseBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    saveStateSnapshot();
+                    node.collapsed = !node.collapsed;
+                    saveToLocalStorage();
+                    renderMindMap();
+                });
+                nodeEl.appendChild(collapseBtn);
+            }
+
+            // Hurtigknapp (+) på noden for å legge til undernode direkte (skjules i presentasjonsmodus)
+            if (!isPresentationMode) {
+                const quickAddBtn = document.createElement('button');
+                quickAddBtn.type = 'button';
+                quickAddBtn.title = 'Legg til undernode her';
+                quickAddBtn.className = `node-quick-add absolute -right-2.5 -bottom-2.5 w-6 h-6 rounded-full bg-white text-blue-600 hover:bg-blue-600 hover:text-white shadow-md border border-slate-200 flex items-center justify-center z-30 ${shape === 'diamond' ? 'shape-diamond-content -right-1 -bottom-1' : ''}`;
+                quickAddBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>`;
+                quickAddBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+                quickAddBtn.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+                quickAddBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    node.collapsed = false;
+                    selectedNodeId = node.id;
+                    selectedLineChildId = null;
+                    selectedCrossLinkId = null;
+                    addChildNode();
+                });
+                nodeEl.appendChild(quickAddBtn);
+            }
+
+            // Mus- og touch-hendelser
+            nodeEl.addEventListener('mousedown', (e) => startDrag(e, node));
+            nodeEl.addEventListener('touchstart', (e) => startTouchDrag(e, node), { passive: false });
+
+            nodeEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (hasDraggedMoved) return;
+                if (isLinkingMode) {
+                    handleNodeClickInLinkingMode(node.id);
+                    return;
+                }
+                selectNode(node.id);
+            });
+
+            nodeEl.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                if (isPresentationMode) return;
+                enableEditing(nodeEl, node, contentWrapper);
+            });
+
+            container.appendChild(nodeEl);
+
+            // Tegn kun barn dersom noden ikke er kollapset
+            if (!node.collapsed) {
+                node.children.forEach(child => renderNodeRecursive(child, container, false));
+            }
+        }
+
+        function getShapeClass(shape) {
+            switch(shape) {
+                case 'square': return 'shape-square';
+                case 'ellipse': return 'shape-ellipse';
+                case 'diamond': return 'shape-diamond';
+                case 'rounded':
+                default: return 'shape-rounded';
+            }
+        }
+
+        // Tegn trelinjer, tverrkoblinger, piler og relasjonstekst i SVG
+        function renderConnections() {
+            const svgGroup = document.getElementById('svg-group');
+            svgGroup.innerHTML = '';
+            renderedLineMidpoints = {};
+
+            // 1. Tegn hierarkiske grener
+            function drawTreeLines(node) {
+                if (node.collapsed) return;
+                const parentEl = document.getElementById(`node-el-${node.id}`);
+                if (!parentEl) return;
+
+                const parentW = parentEl.offsetWidth;
+                const parentH = parentEl.offsetHeight;
+                const parentCenterX = node.x + parentW / 2;
+                const parentCenterY = node.y + parentH / 2;
+
+                node.children.forEach(child => {
+                    const childEl = document.getElementById(`node-el-${child.id}`);
+                    if (childEl) {
+                        const childW = childEl.offsetWidth;
+                        const childH = childEl.offsetHeight;
+                        const childCenterX = child.x + childW / 2;
+                        const childCenterY = child.y + childH / 2;
+
+                        const isLineSelected = selectedLineChildId === child.id;
+                        const strokeColor = child.lineColor || child.color || '#2563eb';
+                        const lineWidth = child.lineWidth || 3;
+                        const hasArrow = child.lineArrow !== false;
+
+                        const dx = childCenterX - parentCenterX;
+                        const dy = childCenterY - parentCenterY;
+                        const absDx = Math.abs(dx) || 0.0001;
+                        const absDy = Math.abs(dy) || 0.0001;
+
+                        const pInt = getShapeIntersection(parentCenterX, parentCenterY, parentW, parentH, node.shape, dx, dy, absDx, absDy);
+                        const cInt = getShapeIntersection(childCenterX, childCenterY, childW, childH, child.shape, -dx, -dy, absDx, absDy);
+
+                        const lineDx = cInt.x - pInt.x;
+                        const lineDy = cInt.y - pInt.y;
+                        const lineAngle = Math.atan2(lineDy, lineDx);
+
+                        const controlDist = Math.hypot(lineDx, lineDy) * 0.35;
+                        const cp1X = pInt.x + Math.cos(lineAngle) * controlDist;
+                        const cp1Y = pInt.y + Math.sin(lineAngle) * controlDist;
+                        const cp2X = cInt.x - Math.cos(lineAngle) * controlDist;
+                        const cp2Y = cInt.y - Math.sin(lineAngle) * controlDist;
+
+                        const pathData = `M ${pInt.x} ${pInt.y} C ${cp1X} ${cp1Y}, ${cp2X} ${cp2Y}, ${cInt.x} ${cInt.y}`;
+                        const drawColor = isLineSelected ? '#ef4444' : strokeColor;
+
+                        // Midtpunkt på Bezier-kurven (t = 0.5) for eventuell linjetekst
+                        const midX = 0.125 * pInt.x + 0.375 * cp1X + 0.375 * cp2X + 0.125 * cInt.x;
+                        const midY = 0.125 * pInt.y + 0.375 * cp1Y + 0.375 * cp2Y + 0.125 * cInt.y;
+                        renderedLineMidpoints[`tree:${child.id}`] = { x: midX, y: midY };
+
+                        renderSingleSvgConnection({
+                            svgGroup,
+                            pathData,
+                            drawColor,
+                            lineWidth,
+                            lineDash: child.lineDash || 'solid',
+                            hasArrow,
+                            endX: cInt.x,
+                            endY: cInt.y,
+                            lineAngle,
+                            isSelected: isLineSelected,
+                            label: child.lineLabel || '',
+                            midX,
+                            midY,
+                            onSelect: () => selectLine(child.id),
+                            onEditLabel: () => openInlineLineLabelEditor(child, midX, midY, false)
+                        });
+                    }
+                    drawTreeLines(child);
+                });
+            }
+
+            drawTreeLines(mindmapData);
+
+            // 2. Tegn tverrkoblinger mellom vilkårlige noder
+            (mindmapData.crossLinks || []).forEach(xlink => {
+                if (!isNodeVisible(xlink.from) || !isNodeVisible(xlink.to)) return;
+                const fromNode = findNode(xlink.from);
+                const toNode = findNode(xlink.to);
+                const fromEl = document.getElementById(`node-el-${xlink.from}`);
+                const toEl = document.getElementById(`node-el-${xlink.to}`);
+                if (!fromNode || !toNode || !fromEl || !toEl) return;
+
+                const fW = fromEl.offsetWidth, fH = fromEl.offsetHeight;
+                const tW = toEl.offsetWidth, tH = toEl.offsetHeight;
+                const fCx = fromNode.x + fW / 2, fCy = fromNode.y + fH / 2;
+                const tCx = toNode.x + tW / 2, tCy = toNode.y + tH / 2;
+
+                const dx = tCx - fCx;
+                const dy = tCy - fCy;
+                const dist = Math.hypot(dx, dy) || 1;
+                const absDx = Math.abs(dx) || 0.0001;
+                const absDy = Math.abs(dy) || 0.0001;
+
+                // Bue utover vinkelrett på linjen slik at tverrkoblingen skiller seg tydelig ut
+                const arcOffset = Math.min(90, dist * 0.25);
+                const perpX = (-dy / dist) * arcOffset;
+                const perpY = (dx / dist) * arcOffset;
+
+                const fInt = getShapeIntersection(fCx, fCy, fW, fH, fromNode.shape, dx + perpX, dy + perpY, Math.abs(dx + perpX) || 0.0001, Math.abs(dy + perpY) || 0.0001);
+                const tInt = getShapeIntersection(tCx, tCy, tW, tH, toNode.shape, -dx + perpX, -dy + perpY, Math.abs(-dx + perpX) || 0.0001, Math.abs(-dy + perpY) || 0.0001);
+
+                const cpX = (fInt.x + tInt.x) / 2 + perpX;
+                const cpY = (fInt.y + tInt.y) / 2 + perpY;
+
+                const pathData = `M ${fInt.x} ${fInt.y} Q ${cpX} ${cpY}, ${tInt.x} ${tInt.y}`;
+                const endAngle = Math.atan2(tInt.y - cpY, tInt.x - cpX);
+                const midX = 0.25 * fInt.x + 0.5 * cpX + 0.25 * tInt.x;
+                const midY = 0.25 * fInt.y + 0.5 * cpY + 0.25 * tInt.y;
+                renderedLineMidpoints[`xlink:${xlink.id}`] = { x: midX, y: midY };
+
+                const isSelected = selectedCrossLinkId === xlink.id;
+                const drawColor = isSelected ? '#ef4444' : (xlink.color || '#6366f1');
+
+                renderSingleSvgConnection({
+                    svgGroup,
+                    pathData,
+                    drawColor,
+                    lineWidth: xlink.lineWidth || 2.5,
+                    lineDash: xlink.lineDash || 'dashed',
+                    hasArrow: xlink.lineArrow !== false,
+                    endX: tInt.x,
+                    endY: tInt.y,
+                    lineAngle: endAngle,
+                    isSelected,
+                    label: xlink.label || '',
+                    midX,
+                    midY,
+                    onSelect: () => selectCrossLink(xlink.id),
+                    onEditLabel: () => openInlineLineLabelEditor(xlink, midX, midY, true)
+                });
+            });
+        }
+
+        function renderSingleSvgConnection({
+            svgGroup, pathData, drawColor, lineWidth, lineDash, hasArrow,
+            endX, endY, lineAngle, isSelected, label, midX, midY, onSelect, onEditLabel
+        }) {
+            // 1. Bred klikkflate
+            const hitbox = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            hitbox.setAttribute('d', pathData);
+            hitbox.setAttribute('stroke', 'transparent');
+            hitbox.setAttribute('stroke-width', '26');
+            hitbox.setAttribute('fill', 'none');
+            hitbox.setAttribute('class', 'line-hitbox');
+            hitbox.addEventListener('click', (e) => {
+                e.stopPropagation();
+                onSelect();
+            });
+            hitbox.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                if (!isPresentationMode) onEditLabel();
+            });
+            svgGroup.appendChild(hitbox);
+
+            // 2. Synlig linje
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', pathData);
+            path.setAttribute('stroke', drawColor);
+            path.setAttribute('stroke-width', isSelected ? (lineWidth + 2.5) : lineWidth);
+            path.setAttribute('stroke-linecap', 'round');
+            path.setAttribute('fill', 'none');
+            path.setAttribute('class', 'line-path');
+
+            if (lineDash === 'dashed') {
+                path.setAttribute('stroke-dasharray', '9,6');
+            } else if (lineDash === 'dotted') {
+                path.setAttribute('stroke-dasharray', '2.5,5');
+            }
+
+            if (isSelected) {
+                path.setAttribute('opacity', '1');
+                path.setAttribute('filter', 'drop-shadow(0 0 6px rgba(239,68,68,0.8))');
+            } else {
+                path.setAttribute('opacity', '0.88');
+            }
+
+            path.addEventListener('click', (e) => {
+                e.stopPropagation();
+                onSelect();
+            });
+            path.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                if (!isPresentationMode) onEditLabel();
+            });
+            svgGroup.appendChild(path);
+
+            // 3. Pilspiss
+            if (hasArrow) {
+                const arrowLen = Math.max(12, 10 + lineWidth);
+                const p1X = endX - arrowLen * Math.cos(lineAngle - Math.PI / 6);
+                const p1Y = endY - arrowLen * Math.sin(lineAngle - Math.PI / 6);
+                const p2X = endX - arrowLen * Math.cos(lineAngle + Math.PI / 6);
+                const p2Y = endY - arrowLen * Math.sin(lineAngle + Math.PI / 6);
+
+                const arrowHead = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                arrowHead.setAttribute('points', `${endX},${endY} ${p1X},${p1Y} ${p2X},${p2Y}`);
+                arrowHead.setAttribute('fill', drawColor);
+                arrowHead.setAttribute('class', 'line-arrow');
+                arrowHead.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    onSelect();
+                });
+                arrowHead.addEventListener('dblclick', (e) => {
+                    e.stopPropagation();
+                    if (!isPresentationMode) onEditLabel();
+                });
+                svgGroup.appendChild(arrowHead);
+            }
+
+            // 4. Relasjonstekst midt på linjen (eller hurtigknapp når linjen er valgt)
+            if (label && label.trim() !== '') {
+                const cleanLabel = label.trim();
+                const approxWidth = Math.max(44, cleanLabel.length * 6.8 + 18);
+                const pillHeight = 22;
+
+                const labelGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                labelGroup.setAttribute('class', 'line-label-group');
+                labelGroup.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    onSelect();
+                });
+                labelGroup.addEventListener('dblclick', (e) => {
+                    e.stopPropagation();
+                    if (!isPresentationMode) onEditLabel();
+                });
+
+                const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                rect.setAttribute('x', midX - approxWidth / 2);
+                rect.setAttribute('y', midY - pillHeight / 2);
+                rect.setAttribute('width', approxWidth);
+                rect.setAttribute('height', pillHeight);
+                rect.setAttribute('rx', '11');
+                rect.setAttribute('fill', '#ffffff');
+                rect.setAttribute('stroke', drawColor);
+                rect.setAttribute('stroke-width', isSelected ? '2' : '1.5');
+
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', midX);
+                text.setAttribute('y', midY + 4);
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('fill', '#1e293b');
+                text.setAttribute('font-family', 'Inter, sans-serif');
+                text.setAttribute('font-size', '11');
+                text.setAttribute('font-weight', '600');
+                text.textContent = cleanLabel;
+
+                labelGroup.appendChild(rect);
+                labelGroup.appendChild(text);
+                svgGroup.appendChild(labelGroup);
+            } else if (isSelected && !isPresentationMode) {
+                const pillWidth = 64;
+                const pillHeight = 22;
+
+                const addPromptGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                addPromptGroup.setAttribute('class', 'line-label-group export-hide');
+                addPromptGroup.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    onEditLabel();
+                });
+
+                const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                rect.setAttribute('x', midX - pillWidth / 2);
+                rect.setAttribute('y', midY - pillHeight / 2);
+                rect.setAttribute('width', pillWidth);
+                rect.setAttribute('height', pillHeight);
+                rect.setAttribute('rx', '11');
+                rect.setAttribute('fill', '#ffffff');
+                rect.setAttribute('stroke', '#ef4444');
+                rect.setAttribute('stroke-width', '1.5');
+
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', midX);
+                text.setAttribute('y', midY + 4);
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('fill', '#ef4444');
+                text.setAttribute('font-family', 'Inter, sans-serif');
+                text.setAttribute('font-size', '11');
+                text.setAttribute('font-weight', '700');
+                text.textContent = '+ Tekst';
+
+                addPromptGroup.appendChild(rect);
+                addPromptGroup.appendChild(text);
+                svgGroup.appendChild(addPromptGroup);
+            }
+        }
+
+        function getShapeIntersection(cx, cy, w, h, shape, dx, dy, absDx, absDy) {
+            const halfW = w / 2;
+            const halfH = h / 2;
+
+            if (shape === 'ellipse') {
+                const angle = Math.atan2(dy, dx);
+                return {
+                    x: cx + halfW * Math.cos(angle),
+                    y: cy + halfH * Math.sin(angle)
+                };
+            }
+
+            if (shape === 'diamond') {
+                const r = (w * Math.SQRT2) / 2;
+                const scale = r / (absDx + absDy);
+                return {
+                    x: cx + dx * scale,
+                    y: cy + dy * scale
+                };
+            }
+
+            const scale = Math.min(halfW / absDx, halfH / absDy);
+            return {
+                x: cx + dx * scale,
+                y: cy + dy * scale
+            };
+        }
+
+        // --- VALG OG REDIGERING AV NODE- OG LINJETEKST ---
+
+        function selectNode(id) {
+            selectedNodeId = id;
+            selectedLineChildId = null;
+            selectedCrossLinkId = null;
+            if (currentEditMode === 'line') {
+                setEditMode('node');
+            }
+            renderMindMap();
+        }
+
+        function selectLine(childId) {
+            const key = `tree:${childId}`;
+            const now = Date.now();
+            const isDoubleClick = (lastClickedLineKey === key && (now - lastClickedLineTime) < 450);
+            lastClickedLineKey = key;
+            lastClickedLineTime = now;
+
+            selectedLineChildId = childId;
+            selectedNodeId = null;
+            selectedCrossLinkId = null;
+            setEditMode('line');
+            renderMindMap();
+
+            if (isDoubleClick && !isPresentationMode) {
+                lastClickedLineKey = null;
+                const childNode = findNode(childId);
+                const pos = renderedLineMidpoints[key];
+                if (childNode && pos) {
+                    openInlineLineLabelEditor(childNode, pos.x, pos.y, false);
+                }
+            }
+        }
+
+        function selectCrossLink(xlinkId) {
+            const key = `xlink:${xlinkId}`;
+            const now = Date.now();
+            const isDoubleClick = (lastClickedLineKey === key && (now - lastClickedLineTime) < 450);
+            lastClickedLineKey = key;
+            lastClickedLineTime = now;
+
+            selectedCrossLinkId = xlinkId;
+            selectedNodeId = null;
+            selectedLineChildId = null;
+            setEditMode('line');
+            renderMindMap();
+
+            if (isDoubleClick && !isPresentationMode) {
+                lastClickedLineKey = null;
+                const xlink = (mindmapData.crossLinks || []).find(l => l.id === xlinkId);
+                const pos = renderedLineMidpoints[key];
+                if (xlink && pos) {
+                    openInlineLineLabelEditor(xlink, pos.x, pos.y, true);
+                }
+            }
+        }
+
+        function enableEditing(nodeEl, node, contentWrapper) {
+            if (isEditingText) return;
+            isEditingText = true;
+            contentWrapper.classList.add('hidden');
+
+            const textColor = getContrastTextColor(node.color || '#2563eb');
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = node.text;
+            input.style.color = textColor;
+            input.className = `bg-transparent text-center font-medium outline-none border-b-2 border-current/60 w-full px-1 ${node.shape === 'diamond' ? 'shape-diamond-content' : ''}`;
+            
+            nodeEl.appendChild(input);
+            input.focus();
+            input.select();
+
+            let saved = false;
+            function save() {
+                if (saved) return;
+                saved = true;
+                isEditingText = false;
+                const newText = input.value.trim();
+                if (newText !== '' && newText !== node.text) {
+                    saveStateSnapshot();
+                    node.text = newText;
+                    saveToLocalStorage();
+                }
+                renderMindMap();
+            }
+
+            input.addEventListener('blur', save);
+            input.addEventListener('keydown', (e) => {
+                e.stopPropagation();
+                if (e.key === 'Enter') {
+                    save();
+                } else if (e.key === 'Escape') {
+                    saved = true;
+                    isEditingText = false;
+                    renderMindMap();
+                }
+            });
+        }
+
+        function promptEditSelectedLineLabel() {
+            if (selectedLineChildId) {
+                const childNode = findNode(selectedLineChildId);
+                if (childNode) {
+                    const pos = renderedLineMidpoints[`tree:${selectedLineChildId}`];
+                    const parentNode = findParentNode(selectedLineChildId);
+                    const midX = pos ? pos.x : (parentNode ? (parentNode.x + childNode.x) / 2 + 60 : childNode.x);
+                    const midY = pos ? pos.y : (parentNode ? (parentNode.y + childNode.y) / 2 + 20 : childNode.y);
+                    openInlineLineLabelEditor(childNode, midX, midY, false);
+                }
+            } else if (selectedCrossLinkId) {
+                const xlink = (mindmapData.crossLinks || []).find(l => l.id === selectedCrossLinkId);
+                if (xlink) {
+                    const pos = renderedLineMidpoints[`xlink:${selectedCrossLinkId}`];
+                    const f = findNode(xlink.from);
+                    const t = findNode(xlink.to);
+                    const midX = pos ? pos.x : ((f && t) ? (f.x + t.x) / 2 + 60 : 300);
+                    const midY = pos ? pos.y : ((f && t) ? (f.y + t.y) / 2 + 20 : 300);
+                    openInlineLineLabelEditor(xlink, midX, midY, true);
+                }
+            } else {
+                showToast('Klikk først på en pil/linje for å skrive tekst på den');
+            }
+        }
+
+        function openInlineLineLabelEditor(targetObj, localX, localY, isCrossLink) {
+            if (isEditingText) return;
+            isEditingText = true;
+
+            const existing = document.getElementById('inline-line-editor');
+            if (existing) existing.remove();
+
+            const viewport = document.getElementById('viewport');
+            const editor = document.createElement('div');
+            editor.id = 'inline-line-editor';
+            editor.style.left = `${localX - 95}px`;
+            editor.style.top = `${localY - 18}px`;
+            editor.className = 'absolute z-40 bg-white rounded-xl shadow-xl border-2 border-blue-500 p-1 flex items-center gap-1';
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.placeholder = 'F.eks. fører til...';
+            input.value = isCrossLink ? (targetObj.label || '') : (targetObj.lineLabel || '');
+            input.className = 'text-xs font-semibold text-slate-800 px-2 py-1 w-44 outline-none rounded-lg';
+
+            editor.appendChild(input);
+            viewport.appendChild(editor);
+            input.focus();
+            input.select();
+
+            let done = false;
+            function commit() {
+                if (done) return;
+                done = true;
+                isEditingText = false;
+                const val = input.value.trim();
+                const oldVal = isCrossLink ? (targetObj.label || '') : (targetObj.lineLabel || '');
+                if (val !== oldVal) {
+                    saveStateSnapshot();
+                    if (isCrossLink) targetObj.label = val;
+                    else targetObj.lineLabel = val;
+                    saveToLocalStorage();
+                }
+                editor.remove();
+                renderMindMap();
+            }
+
+            input.addEventListener('blur', commit);
+            input.addEventListener('keydown', (e) => {
+                e.stopPropagation();
+                if (e.key === 'Enter') commit();
+                if (e.key === 'Escape') {
+                    done = true;
+                    isEditingText = false;
+                    editor.remove();
+                }
+            });
+        }
+
+        // --- FLYTTING AV NODER (INKL. KOBLE OM TIL NY FORELDER VED SLIPP) ---
+
+        function findDropTargetNode(clientX, clientY, movingNode) {
+            if (!movingNode || movingNode.id === 'root') return null;
+            const currentParent = findParentNode(movingNode.id);
+            const allNodeEls = document.querySelectorAll('.node-el');
+
+            for (let el of allNodeEls) {
+                const candidateId = el.id.replace('node-el-', '');
+                if (candidateId === movingNode.id) continue;
+                if (currentParent && candidateId === currentParent.id) continue;
+                if (isDescendant(movingNode, candidateId)) continue;
+
+                const rect = el.getBoundingClientRect();
+                if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
+                    return candidateId;
+                }
+            }
+            return null;
+        }
+
+        function updateDropTargetHighlight(newTargetId) {
+            if (dropTargetNodeId && dropTargetNodeId !== newTargetId) {
+                const oldEl = document.getElementById(`node-el-${dropTargetNodeId}`);
+                if (oldEl) oldEl.classList.remove('node-drop-target');
+            }
+            dropTargetNodeId = newTargetId;
+            if (dropTargetNodeId) {
+                const newEl = document.getElementById(`node-el-${dropTargetNodeId}`);
+                if (newEl) newEl.classList.add('node-drop-target');
+            }
+        }
+
+        function applyReparentingIfNeeded(movingNode) {
+            if (!dropTargetNodeId || !movingNode) return false;
+            const targetParent = findNode(dropTargetNodeId);
+            const oldParent = findParentNode(movingNode.id);
+            updateDropTargetHighlight(null);
+
+            if (!targetParent || !oldParent || targetParent.id === oldParent.id) return false;
+
+            // Flytt grenen til den nye foreldrenoden
+            oldParent.children = oldParent.children.filter(c => c.id !== movingNode.id);
+            targetParent.collapsed = false;
+            targetParent.children.push(movingNode);
+
+            // Plasser noden ryddig ved siden av sin nye forelder
+            const dir = targetParent.x < mindmapData.x ? -1 : 1;
+            movingNode.x = targetParent.x + (210 * dir);
+            movingNode.y = targetParent.y + ((targetParent.children.length - 1) * 70);
+
+            saveToLocalStorage();
+            renderMindMap();
+            showToast(`Flyttet under «${targetParent.text}»`);
+            return true;
+        }
+
+        function startDrag(e, node) {
+            if (isEditingText || e.button !== 0) return;
+            e.stopPropagation();
+            draggedNode = node;
+            dragStartClientX = e.clientX;
+            dragStartClientY = e.clientY;
+            dragInitialNodeX = node.x;
+            dragInitialNodeY = node.y;
+            hasDraggedMoved = false;
+            dropTargetNodeId = null;
+
+            document.addEventListener('mousemove', onDrag);
+            document.addEventListener('mouseup', stopDrag);
+        }
+
+        function onDrag(e) {
+            if (!draggedNode) return;
+            const dx = (e.clientX - dragStartClientX) / zoom;
+            const dy = (e.clientY - dragStartClientY) / zoom;
+
+            if (!hasDraggedMoved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
+                hasDraggedMoved = true;
+                saveStateSnapshot();
+            }
+
+            if (hasDraggedMoved) {
+                draggedNode.x = Math.round(dragInitialNodeX + dx);
+                draggedNode.y = Math.round(dragInitialNodeY + dy);
+
+                const nodeEl = document.getElementById(`node-el-${draggedNode.id}`);
+                if (nodeEl) {
+                    nodeEl.style.left = `${draggedNode.x}px`;
+                    nodeEl.style.top = `${draggedNode.y}px`;
+                }
+                const targetId = findDropTargetNode(e.clientX, e.clientY, draggedNode);
+                updateDropTargetHighlight(targetId);
+                renderConnections();
+            }
+        }
+
+        function stopDrag() {
+            const wasDragged = hasDraggedMoved;
+            const nodeRef = draggedNode;
+            draggedNode = null;
+            document.removeEventListener('mousemove', onDrag);
+            document.removeEventListener('mouseup', stopDrag);
+
+            if (wasDragged) {
+                const reparented = applyReparentingIfNeeded(nodeRef);
+                if (!reparented) {
+                    saveToLocalStorage();
+                }
+            }
+        }
+
+        function startTouchDrag(e, node) {
+            if (isEditingText || e.touches.length !== 1) return;
+            e.stopPropagation();
+            const touch = e.touches[0];
+            draggedNode = node;
+            dragStartClientX = touch.clientX;
+            dragStartClientY = touch.clientY;
+            dragInitialNodeX = node.x;
+            dragInitialNodeY = node.y;
+            hasDraggedMoved = false;
+            dropTargetNodeId = null;
+
+            document.addEventListener('touchmove', onTouchDrag, { passive: false });
+            document.addEventListener('touchend', stopTouchDrag);
+        }
+
+        function onTouchDrag(e) {
+            if (!draggedNode || e.touches.length !== 1) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            const dx = (touch.clientX - dragStartClientX) / zoom;
+            const dy = (touch.clientY - dragStartClientY) / zoom;
+
+            if (!hasDraggedMoved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
+                hasDraggedMoved = true;
+                saveStateSnapshot();
+            }
+
+            if (hasDraggedMoved) {
+                draggedNode.x = Math.round(dragInitialNodeX + dx);
+                draggedNode.y = Math.round(dragInitialNodeY + dy);
+
+                const nodeEl = document.getElementById(`node-el-${draggedNode.id}`);
+                if (nodeEl) {
+                    nodeEl.style.left = `${draggedNode.x}px`;
+                    nodeEl.style.top = `${draggedNode.y}px`;
+                }
+                const targetId = findDropTargetNode(touch.clientX, touch.clientY, draggedNode);
+                updateDropTargetHighlight(targetId);
+                renderConnections();
+            }
+        }
+
+        function stopTouchDrag() {
+            const wasDragged = hasDraggedMoved;
+            const nodeRef = draggedNode;
+            draggedNode = null;
+            document.removeEventListener('touchmove', onTouchDrag);
+            document.removeEventListener('touchend', stopTouchDrag);
+
+            if (wasDragged) {
+                const reparented = applyReparentingIfNeeded(nodeRef);
+                if (!reparented) {
+                    saveToLocalStorage();
+                }
+            } else if (nodeRef) {
+                if (isLinkingMode) handleNodeClickInLinkingMode(nodeRef.id);
+                else selectNode(nodeRef.id);
+            }
+        }
+
+        // --- NODE- OG LINJEOPERASJONER ---
+
+        function addChildNode() {
+            if (!selectedNodeId) selectedNodeId = 'root';
+            const parent = findNode(selectedNodeId);
+            if (!parent) return;
+
+            saveStateSnapshot();
+            parent.collapsed = false;
+
+            const newId = `node-${Date.now()}`;
+            const branchColors = ['#2563eb', '#059669', '#d97706', '#db2777', '#7c3aed', '#0891b2', '#ea580c'];
+            const chosenColor = parent.id === 'root'
+                ? branchColors[parent.children.length % branchColors.length]
+                : (parent.color || '#2563eb');
+
+            const offsetIndex = parent.children.length;
+            const direction = parent.x < mindmapData.x ? -1 : 1;
+            const newX = parent.id === 'root'
+                ? parent.x + (offsetIndex % 2 === 0 ? 220 : -220)
+                : parent.x + (205 * direction);
+            const newY = parent.y + (offsetIndex * 68) - 20;
+
+            const newNode = {
+                id: newId,
+                text: 'Ny idé',
+                icon: '',
+                note: '',
+                bold: false,
+                fontSize: 'md',
+                collapsed: false,
+                color: chosenColor,
+                shape: parent.shape || 'rounded',
+                lineColor: chosenColor,
+                lineArrow: true,
+                lineDash: 'solid',
+                lineWidth: 3,
+                lineLabel: '',
+                x: newX,
+                y: newY,
+                children: []
+            };
+
+            parent.children.push(newNode);
+            selectedNodeId = newId;
+            selectedLineChildId = null;
+            selectedCrossLinkId = null;
+            saveToLocalStorage();
+            renderMindMap();
+
+            setTimeout(() => {
+                const newEl = document.getElementById(`node-el-${newId}`);
+                if (newEl) {
+                    const wrapper = newEl.querySelector('div');
+                    if (wrapper) enableEditing(newEl, newNode, wrapper);
+                }
+            }, 30);
+        }
+
+        function cleanupOrphanCrossLinks() {
+            if (!Array.isArray(mindmapData.crossLinks)) return;
+            mindmapData.crossLinks = mindmapData.crossLinks.filter(xl => findNode(xl.from) && findNode(xl.to));
+        }
+
+        function deleteSelected() {
+            if (selectedCrossLinkId) {
+                saveStateSnapshot();
+                mindmapData.crossLinks = (mindmapData.crossLinks || []).filter(xl => xl.id !== selectedCrossLinkId);
+                selectedCrossLinkId = null;
+                selectedNodeId = 'root';
+                saveToLocalStorage();
+                renderMindMap();
+                showToast('Tverrkoblingen ble fjernet');
+            } else if (selectedLineChildId) {
+                const parent = findParentNode(selectedLineChildId);
+                if (parent) {
+                    saveStateSnapshot();
+                    parent.children = parent.children.filter(child => child.id !== selectedLineChildId);
+                    cleanupOrphanCrossLinks();
+                    selectedLineChildId = null;
+                    selectedNodeId = parent.id;
+                    saveToLocalStorage();
+                    renderMindMap();
+                    showToast('Kobling og tilhørende gren ble fjernet');
+                }
+            } else if (selectedNodeId) {
+                if (selectedNodeId === 'root') {
+                    showToast('Hovedemnet kan ikke slettes');
+                    return;
+                }
+
+                const parent = findParentNode(selectedNodeId);
+                if (parent) {
+                    saveStateSnapshot();
+                    parent.children = parent.children.filter(child => child.id !== selectedNodeId);
+                    cleanupOrphanCrossLinks();
+                    selectedNodeId = parent.id;
+                    saveToLocalStorage();
+                    renderMindMap();
+                    showToast('Node slettet');
+                }
+            }
+        }
+
+        function changeColor(color) {
+            saveStateSnapshot();
+            if (currentEditMode === 'line') {
+                if (selectedCrossLinkId) {
+                    const xl = (mindmapData.crossLinks || []).find(l => l.id === selectedCrossLinkId);
+                    if (xl) xl.color = color;
+                } else if (selectedLineChildId) {
+                    const childNode = findNode(selectedLineChildId);
+                    if (childNode) childNode.lineColor = color;
+                } else {
+                    forEachNode(mindmapData, (n) => { n.lineColor = color; });
+                }
+            } else {
+                if (selectedNodeId) {
+                    const node = findNode(selectedNodeId);
+                    if (node) {
+                        node.color = color;
+                        if (node.id !== 'root') {
+                            node.lineColor = color;
+                        }
+                    }
+                }
+            }
+            saveToLocalStorage();
+            renderMindMap();
+            closeAllDropdowns();
+        }
+
+        function applyColorToSubtree() {
+            if (!selectedNodeId) {
+                showToast('Velg en node først');
+                return;
+            }
+            const node = findNode(selectedNodeId);
+            if (!node) return;
+
+            saveStateSnapshot();
+            const color = node.color || '#2563eb';
+            function colorize(n) {
+                n.color = color;
+                if (n.id !== 'root') n.lineColor = color;
+                n.children.forEach(colorize);
+            }
+            colorize(node);
+            saveToLocalStorage();
+            renderMindMap();
+            closeAllDropdowns();
+            showToast('Fargen ble brukt på hele grenen');
+        }
+
+        function changeShape(shape) {
+            if (!selectedNodeId) {
+                showToast('Velg en node først');
+                return;
+            }
+            const node = findNode(selectedNodeId);
+            if (node) {
+                saveStateSnapshot();
+                node.shape = shape;
+                saveToLocalStorage();
+                renderMindMap();
+            }
+            closeAllDropdowns();
+        }
+
+        function changeNodeFontSize(size) {
+            if (!selectedNodeId) {
+                showToast('Velg en node først');
+                return;
+            }
+            const node = findNode(selectedNodeId);
+            if (node) {
+                saveStateSnapshot();
+                node.fontSize = size;
+                saveToLocalStorage();
+                renderMindMap();
+            }
+        }
+
+        function toggleNodeBold() {
+            if (!selectedNodeId) {
+                showToast('Velg en node først');
+                return;
+            }
+            const node = findNode(selectedNodeId);
+            if (node) {
+                saveStateSnapshot();
+                node.bold = !node.bold;
+                saveToLocalStorage();
+                renderMindMap();
+            }
+        }
+
+        function setNodeIcon(emoji) {
+            if (!selectedNodeId) {
+                showToast('Velg en node først');
+                return;
+            }
+            const node = findNode(selectedNodeId);
+            if (node) {
+                saveStateSnapshot();
+                node.icon = emoji;
+                saveToLocalStorage();
+                renderMindMap();
+            }
+            closeAllDropdowns();
+        }
+
+        function forEachNode(node, callback) {
+            node.children.forEach(child => {
+                callback(child);
+                forEachNode(child, callback);
+            });
+        }
+
+        function setLineStyle(dashStyle, hasArrow) {
+            saveStateSnapshot();
+            if (selectedCrossLinkId) {
+                const xl = (mindmapData.crossLinks || []).find(l => l.id === selectedCrossLinkId);
+                if (xl) {
+                    xl.lineDash = dashStyle;
+                    xl.lineArrow = hasArrow;
+                }
+            } else if (selectedLineChildId) {
+                const childNode = findNode(selectedLineChildId);
+                if (childNode) {
+                    childNode.lineDash = dashStyle;
+                    childNode.lineArrow = hasArrow;
+                }
+            } else {
+                forEachNode(mindmapData, (n) => {
+                    n.lineDash = dashStyle;
+                    n.lineArrow = hasArrow;
+                });
+            }
+            saveToLocalStorage();
+            renderMindMap();
+            closeAllDropdowns();
+        }
+
+        function changeLineWidth(width) {
+            saveStateSnapshot();
+            if (selectedCrossLinkId) {
+                const xl = (mindmapData.crossLinks || []).find(l => l.id === selectedCrossLinkId);
+                if (xl) xl.lineWidth = width;
+            } else if (selectedLineChildId) {
+                const childNode = findNode(selectedLineChildId);
+                if (childNode) childNode.lineWidth = width;
+            } else {
+                forEachNode(mindmapData, (n) => { n.lineWidth = width; });
+            }
+            saveToLocalStorage();
+            renderMindMap();
+            closeAllDropdowns();
+        }
+
+        // --- AUTOMATISK OPPSETT ("RYDD OPP") ---
+
+        function autoLayout() {
+            saveStateSnapshot();
+
+            const horizontalGap = 245;
+            const verticalGap = 80;
+
+            function getSubtreeHeight(node) {
+                if (node.collapsed || !node.children || node.children.length === 0) {
+                    return verticalGap;
+                }
+                return node.children.reduce((sum, child) => sum + getSubtreeHeight(child), 0);
+            }
+
+            const rootChildren = mindmapData.children;
+            const rightChildren = [];
+            const leftChildren = [];
+
+            rootChildren.forEach((child, idx) => {
+                if (idx % 2 === 0) rightChildren.push(child);
+                else leftChildren.push(child);
+            });
+
+            function layoutSide(branches, dir) {
+                if (branches.length === 0) return;
+                const totalHeight = branches.reduce((sum, b) => sum + getSubtreeHeight(b), 0);
+                let currentY = mindmapData.y - totalHeight / 2 + verticalGap / 2;
+
+                function positionSubtree(node, depth, topY) {
+                    const subH = getSubtreeHeight(node);
+                    node.x = Math.round(mindmapData.x + dir * depth * horizontalGap);
+                    node.y = Math.round(topY + subH / 2 - verticalGap / 2);
+
+                    if (!node.collapsed) {
+                        let childTopY = topY;
+                        node.children.forEach(child => {
+                            const childH = getSubtreeHeight(child);
+                            positionSubtree(child, depth + 1, childTopY);
+                            childTopY += childH;
+                        });
+                    }
+                }
+
+                branches.forEach(branch => {
+                    const branchH = getSubtreeHeight(branch);
+                    positionSubtree(branch, 1, currentY);
+                    currentY += branchH;
+                });
+            }
+
+            layoutSide(rightChildren, 1);
+            layoutSide(leftChildren, -1);
+
+            saveToLocalStorage();
+            renderMindMap();
+            centerMindMap();
+            showToast('Tankekartet ble ryddet og organisert!');
+        }
+
+        // --- PEDAGOGISKE MALER ---
+
+        function openTemplatesModal() {
+            closeAllDropdowns();
+            document.getElementById('templates-modal').classList.remove('hidden');
+        }
+
+        function closeTemplatesModal() {
+            document.getElementById('templates-modal').classList.add('hidden');
+        }
+
+        function applyTemplate(type) {
+            closeTemplatesModal();
+            saveStateSnapshot();
+
+            const cx = Math.max(380, Math.round(window.innerWidth / 2 - 80));
+            const cy = Math.max(240, Math.round(window.innerHeight / 2 - 40));
+
+            if (type === 'blank') {
+                mindmapData = createDefaultData('Hovedemne');
+            } else if (type === 'vol') {
+                mindmapData = {
+                    id: 'root', text: 'Tema: ...', icon: '📋', note: 'Skriv dagens tema eller læringsmål i hovednoden.', bold: true, fontSize: 'lg', collapsed: false,
+                    color: '#2563eb', shape: 'rounded', x: cx, y: cy, crossLinks: [],
+                    children: [
+                        {
+                            id: 'vol-1', text: 'Vet fra før', icon: '💡', note: '', bold: true, fontSize: 'md', collapsed: false,
+                            color: '#0891b2', shape: 'rounded', lineColor: '#0891b2', lineArrow: true, lineDash: 'solid', lineWidth: 3, lineLabel: '',
+                            x: cx - 260, y: cy - 80,
+                            children: [
+                                { id: 'vol-1a', text: 'Forkunnskap 1', icon: '', note: '', bold: false, fontSize: 'md', collapsed: false, color: '#0891b2', shape: 'rounded', lineColor: '#0891b2', lineArrow: true, lineDash: 'solid', lineWidth: 2, lineLabel: '', x: cx - 490, y: cy - 80, children: [] }
+                            ]
+                        },
+                        {
+                            id: 'vol-2', text: 'Ønsker å vite', icon: '❓', note: '', bold: true, fontSize: 'md', collapsed: false,
+                            color: '#d97706', shape: 'rounded', lineColor: '#d97706', lineArrow: true, lineDash: 'solid', lineWidth: 3, lineLabel: '',
+                            x: cx - 260, y: cy + 90,
+                            children: [
+                                { id: 'vol-2a', text: 'Spørsmål 1', icon: '', note: '', bold: false, fontSize: 'md', collapsed: false, color: '#d97706', shape: 'rounded', lineColor: '#d97706', lineArrow: true, lineDash: 'solid', lineWidth: 2, lineLabel: '', x: cx - 490, y: cy + 90, children: [] }
+                            ]
+                        },
+                        {
+                            id: 'vol-3', text: 'Har lært', icon: '✅', note: 'Fylles ut mot slutten av timen eller perioden.', bold: true, fontSize: 'md', collapsed: false,
+                            color: '#059669', shape: 'rounded', lineColor: '#059669', lineArrow: true, lineDash: 'solid', lineWidth: 3, lineLabel: '',
+                            x: cx + 260, y: cy,
+                            children: [
+                                { id: 'vol-3a', text: 'Nytt begrep / innsikt', icon: '', note: '', bold: false, fontSize: 'md', collapsed: false, color: '#059669', shape: 'rounded', lineColor: '#059669', lineArrow: true, lineDash: 'solid', lineWidth: 2, lineLabel: '', x: cx + 490, y: cy, children: [] }
+                            ]
+                        }
+                    ]
+                };
+            } else if (type === 'procon') {
+                mindmapData = {
+                    id: 'root', text: 'Problemstilling', icon: '⚖️', note: 'Formuler et spørsmål med to sider, f.eks. «Bør lekser avskaffes?»', bold: true, fontSize: 'lg', collapsed: false,
+                    color: '#4f46e5', shape: 'rounded', x: cx, y: cy, crossLinks: [],
+                    children: [
+                        {
+                            id: 'pc-1', text: 'Argumenter FOR', icon: '✅', note: '', bold: true, fontSize: 'md', collapsed: false,
+                            color: '#059669', shape: 'rounded', lineColor: '#059669', lineArrow: true, lineDash: 'solid', lineWidth: 3, lineLabel: '',
+                            x: cx + 250, y: cy - 70,
+                            children: [
+                                { id: 'pc-1a', text: 'Argument 1', icon: '', note: '', bold: false, fontSize: 'md', collapsed: false, color: '#059669', shape: 'rounded', lineColor: '#059669', lineArrow: true, lineDash: 'solid', lineWidth: 2, lineLabel: '', x: cx + 480, y: cy - 105, children: [] },
+                                { id: 'pc-1b', text: 'Argument 2', icon: '', note: '', bold: false, fontSize: 'md', collapsed: false, color: '#059669', shape: 'rounded', lineColor: '#059669', lineArrow: true, lineDash: 'solid', lineWidth: 2, lineLabel: '', x: cx + 480, y: cy - 35, children: [] }
+                            ]
+                        },
+                        {
+                            id: 'pc-2', text: 'Argumenter IMOT', icon: '⚠️', note: '', bold: true, fontSize: 'md', collapsed: false,
+                            color: '#dc2626', shape: 'rounded', lineColor: '#dc2626', lineArrow: true, lineDash: 'solid', lineWidth: 3, lineLabel: '',
+                            x: cx - 250, y: cy - 70,
+                            children: [
+                                { id: 'pc-2a', text: 'Motargument 1', icon: '', note: '', bold: false, fontSize: 'md', collapsed: false, color: '#dc2626', shape: 'rounded', lineColor: '#dc2626', lineArrow: true, lineDash: 'solid', lineWidth: 2, lineLabel: '', x: cx - 480, y: cy - 105, children: [] },
+                                { id: 'pc-2b', text: 'Motargument 2', icon: '', note: '', bold: false, fontSize: 'md', collapsed: false, color: '#dc2626', shape: 'rounded', lineColor: '#dc2626', lineArrow: true, lineDash: 'solid', lineWidth: 2, lineLabel: '', x: cx - 480, y: cy - 35, children: [] }
+                            ]
+                        },
+                        {
+                            id: 'pc-3', text: 'Konklusjon', icon: '🎯', note: 'Oppsummer hovedpoengene og begrunn ditt eget standpunkt.', bold: true, fontSize: 'md', collapsed: false,
+                            color: '#7c3aed', shape: 'ellipse', lineColor: '#7c3aed', lineArrow: true, lineDash: 'solid', lineWidth: 3, lineLabel: 'fører til',
+                            x: cx, y: cy + 150, children: []
+                        }
+                    ]
+                };
+            } else if (type === 'essay') {
+                mindmapData = {
+                    id: 'root', text: 'Tittel på fagtekst', icon: '✍️', note: '', bold: true, fontSize: 'lg', collapsed: false,
+                    color: '#2563eb', shape: 'rounded', x: cx, y: cy, crossLinks: [],
+                    children: [
+                        {
+                            id: 'es-1', text: '1. Innledning', icon: '🎯', note: 'Vekk interesse, presenter temaet og still problemstillingen.', bold: true, fontSize: 'md', collapsed: false,
+                            color: '#0891b2', shape: 'rounded', lineColor: '#0891b2', lineArrow: true, lineDash: 'solid', lineWidth: 3, lineLabel: '',
+                            x: cx + 250, y: cy - 110,
+                            children: [
+                                { id: 'es-1a', text: 'Tema & problemstilling', icon: '', note: '', bold: false, fontSize: 'md', collapsed: false, color: '#0891b2', shape: 'rounded', lineColor: '#0891b2', lineArrow: true, lineDash: 'solid', lineWidth: 2, lineLabel: '', x: cx + 490, y: cy - 110, children: [] }
+                            ]
+                        },
+                        {
+                            id: 'es-2', text: '2. Hoveddel', icon: '📖', note: 'Ett hovedpoeng per avsnitt. Husk fagbegreper og eksempler.', bold: true, fontSize: 'md', collapsed: false,
+                            color: '#059669', shape: 'rounded', lineColor: '#059669', lineArrow: true, lineDash: 'solid', lineWidth: 3, lineLabel: '',
+                            x: cx + 250, y: cy + 10,
+                            children: [
+                                { id: 'es-2a', text: 'Avsnitt 1: Forklaring', icon: '', note: '', bold: false, fontSize: 'md', collapsed: false, color: '#059669', shape: 'rounded', lineColor: '#059669', lineArrow: true, lineDash: 'solid', lineWidth: 2, lineLabel: '', x: cx + 490, y: cy - 25, children: [] },
+                                { id: 'es-2b', text: 'Avsnitt 2: Utdyping / eksempel', icon: '', note: '', bold: false, fontSize: 'md', collapsed: false, color: '#059669', shape: 'rounded', lineColor: '#059669', lineArrow: true, lineDash: 'solid', lineWidth: 2, lineLabel: '', x: cx + 490, y: cy + 45, children: [] }
+                            ]
+                        },
+                        {
+                            id: 'es-3', text: '3. Avslutning', icon: '✅', note: 'Svar på problemstillingen uten å trekke inn helt nye argumenter.', bold: true, fontSize: 'md', collapsed: false,
+                            color: '#7c3aed', shape: 'rounded', lineColor: '#7c3aed', lineArrow: true, lineDash: 'solid', lineWidth: 3, lineLabel: '',
+                            x: cx + 250, y: cy + 130,
+                            children: [
+                                { id: 'es-3a', text: 'Oppsummering', icon: '', note: '', bold: false, fontSize: 'md', collapsed: false, color: '#7c3aed', shape: 'rounded', lineColor: '#7c3aed', lineArrow: true, lineDash: 'solid', lineWidth: 2, lineLabel: '', x: cx + 490, y: cy + 130, children: [] }
+                            ]
+                        }
+                    ]
+                };
+            } else if (type === 'concept') {
+                mindmapData = {
+                    id: 'root', text: 'Fotosyntesen', icon: '🌱', note: 'Kjemisk prosess der grønne planter omdanner solenergi til kjemisk energi (glukose).', bold: true, fontSize: 'lg', collapsed: false,
+                    color: '#059669', shape: 'ellipse', x: cx, y: cy,
+                    children: [
+                        {
+                            id: 'bio-1', text: 'Kloroplaster', icon: '🔬', note: 'Celleorganeller i planteceller som inneholder det grønne fargestoffet klorofyll.', bold: false, fontSize: 'md', collapsed: false,
+                            color: '#0d9488', shape: 'rounded', lineColor: '#0d9488', lineArrow: true, lineDash: 'solid', lineWidth: 3, lineLabel: 'skjer i',
+                            x: cx - 260, y: cy - 110, children: []
+                        },
+                        {
+                            id: 'bio-2', text: 'Vann (H₂O) & CO₂', icon: '💧', note: 'Tas opp gjennom røttene (vann) og spalteåpninger i bladene (karbondioksid).', bold: false, fontSize: 'md', collapsed: false,
+                            color: '#2563eb', shape: 'rounded', lineColor: '#2563eb', lineArrow: true, lineDash: 'solid', lineWidth: 3, lineLabel: 'krever',
+                            x: cx - 260, y: cy + 90,
+                            children: [
+                                { id: 'bio-2a', text: 'Sollys', icon: '☀️', note: 'Tilfører energien som driver reaksjonen.', bold: false, fontSize: 'md', collapsed: false, color: '#d97706', shape: 'diamond', lineColor: '#d97706', lineArrow: true, lineDash: 'solid', lineWidth: 3, lineLabel: 'sammen med', x: cx - 510, y: cy + 80, children: [] }
+                            ]
+                        },
+                        {
+                            id: 'bio-3', text: 'Glukose (druesukker)', icon: '⚡', note: 'Energirikt sukker som planten bruker til vekst og celleånding.', bold: false, fontSize: 'md', collapsed: false,
+                            color: '#ea580c', shape: 'rounded', lineColor: '#ea580c', lineArrow: true, lineDash: 'solid', lineWidth: 3, lineLabel: 'produserer',
+                            x: cx + 270, y: cy - 80, children: []
+                        },
+                        {
+                            id: 'bio-4', text: 'Oksygen (O₂)', icon: '💨', note: 'Frigjøres til lufta og er livsnødvendig for dyr og mennesker.', bold: false, fontSize: 'md', collapsed: false,
+                            color: '#0891b2', shape: 'rounded', lineColor: '#0891b2', lineArrow: true, lineDash: 'solid', lineWidth: 3, lineLabel: 'frigjør',
+                            x: cx + 270, y: cy + 80, children: []
+                        }
+                    ],
+                    crossLinks: [
+                        {
+                            id: 'xlink-bio-1',
+                            from: 'bio-3',
+                            to: 'bio-4',
+                            label: 'brukes sammen i celleånding',
+                            color: '#7c3aed',
+                            lineDash: 'dashed',
+                            lineArrow: true,
+                            lineWidth: 2.5
+                        }
+                    ]
+                };
+            }
+
+            selectedNodeId = 'root';
+            selectedLineChildId = null;
+            selectedCrossLinkId = null;
+            renameCurrentMap(mindmapData.text);
+            saveToLocalStorage();
+            renderMindMap();
+            centerMindMap();
+            showToast('Malen ble lastet inn!');
+        }
+
+        // --- PUNKTLISTE <-> TANKEKART KONVERTERING ---
+
+        function openOutlineModal() {
+            closeAllDropdowns();
+            switchOutlineTab('export');
+            refreshOutlineExportText();
+            document.getElementById('outline-modal').classList.remove('hidden');
+        }
+
+        function closeOutlineModal() {
+            document.getElementById('outline-modal').classList.add('hidden');
+        }
+
+        function switchOutlineTab(tab) {
+            const expBtn = document.getElementById('outline-tab-export');
+            const impBtn = document.getElementById('outline-tab-import');
+            const expPanel = document.getElementById('outline-export-panel');
+            const impPanel = document.getElementById('outline-import-panel');
+
+            if (tab === 'export') {
+                expBtn.className = 'flex-1 py-2 rounded-lg text-xs font-semibold bg-white text-slate-800 shadow-2xs transition';
+                impBtn.className = 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+                expPanel.classList.remove('hidden');
+                impPanel.classList.add('hidden');
+            } else {
+                impBtn.className = 'flex-1 py-2 rounded-lg text-xs font-semibold bg-white text-slate-800 shadow-2xs transition';
+                expBtn.className = 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+                impPanel.classList.remove('hidden');
+                expPanel.classList.add('hidden');
+            }
+        }
+
+        function refreshOutlineExportText() {
+            const includeLabels = document.getElementById('outline-include-labels').checked;
+            const includeNotes = document.getElementById('outline-include-notes').checked;
+            const lines = [];
+
+            function traverse(node, depth) {
+                const indent = '  '.repeat(depth);
+                const relPrefix = (includeLabels && node.lineLabel) ? `[${node.lineLabel}] ` : '';
+                const iconPrefix = node.icon ? `${node.icon} ` : '';
+                lines.push(`${indent}• ${relPrefix}${iconPrefix}${node.text}`);
+
+                if (includeNotes && node.note && node.note.trim() !== '') {
+                    const noteText = node.note.trim().replace(/\n+/g, ' ');
+                    lines.push(`${indent}  Notat: ${noteText}`);
+                }
+
+                (node.children || []).forEach(child => traverse(child, depth + 1));
+            }
+
+            traverse(mindmapData, 0);
+
+            if (includeLabels && Array.isArray(mindmapData.crossLinks) && mindmapData.crossLinks.length > 0) {
+                lines.push('');
+                lines.push('Tverrkoblinger:');
+                mindmapData.crossLinks.forEach(xl => {
+                    const f = findNode(xl.from);
+                    const t = findNode(xl.to);
+                    if (f && t) {
+                        lines.push(`  • ${f.text} ➔ (${xl.label || 'koblet til'}) ➔ ${t.text}`);
+                    }
+                });
+            }
+
+            document.getElementById('outline-export-textarea').value = lines.join('\n');
+        }
+
+        function copyOutlineToClipboard() {
+            const textarea = document.getElementById('outline-export-textarea');
+            textarea.select();
+            textarea.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Punktlisten er kopiert til utklippstavlen!');
+            } catch (err) {
+                showToast('Klarte ikke å kopiere automatisk – merk teksten og trykk Ctrl+C');
+            }
+        }
+
+        function buildMindmapFromOutline() {
+            const rawText = document.getElementById('outline-import-textarea').value;
+            const rawLines = rawText.split(/\r?\n/).filter(line => line.trim() !== '');
+
+            if (rawLines.length === 0) {
+                showToast('Skriv eller lim inn minst én linje først');
+                return;
+            }
+
+            saveStateSnapshot();
+
+            const parsedItems = rawLines.map(line => {
+                // Beregn innrykk (1 tab = 2 mellomrom)
+                const expanded = line.replace(/\t/g, '  ');
+                const leadingSpaces = expanded.match(/^ */)[0].length;
+                const level = Math.floor(leadingSpaces / 2);
+                const cleanText = expanded.trim().replace(/^([-*•+]|\d+[.)])\s+/, '');
+                return { level, text: cleanText };
+            });
+
+            const branchColors = ['#2563eb', '#059669', '#d97706', '#db2777', '#7c3aed', '#0891b2', '#ea580c'];
+            const rootTitle = parsedItems[0].text || 'Hovedemne';
+            const newRoot = {
+                id: 'root',
+                text: rootTitle,
+                icon: '',
+                note: '',
+                bold: true,
+                fontSize: 'lg',
+                collapsed: false,
+                color: '#2563eb',
+                shape: 'rounded',
+                x: Math.max(240, Math.round(window.innerWidth / 2 - 80)),
+                y: Math.max(180, Math.round(window.innerHeight / 2 - 40)),
+                children: [],
+                crossLinks: []
+            };
+
+            const stack = [{ level: parsedItems[0].level, node: newRoot }];
+
+            for (let i = 1; i < parsedItems.length; i++) {
+                const item = parsedItems[i];
+                while (stack.length > 1 && stack[stack.length - 1].level >= item.level) {
+                    stack.pop();
+                }
+                const parentEntry = stack[stack.length - 1];
+                const parentNode = parentEntry.node;
+
+                const color = parentNode.id === 'root'
+                    ? branchColors[parentNode.children.length % branchColors.length]
+                    : parentNode.color;
+
+                const newNode = {
+                    id: `node-${Date.now()}-${i}`,
+                    text: item.text,
+                    icon: '',
+                    note: '',
+                    bold: false,
+                    fontSize: 'md',
+                    collapsed: false,
+                    color: color,
+                    shape: 'rounded',
+                    lineColor: color,
+                    lineArrow: true,
+                    lineDash: 'solid',
+                    lineWidth: 3,
+                    lineLabel: '',
+                    x: parentNode.x + 200,
+                    y: parentNode.y,
+                    children: []
+                };
+
+                parentNode.children.push(newNode);
+                stack.push({ level: item.level, node: newNode });
+            }
+
+            mindmapData = newRoot;
+            selectedNodeId = 'root';
+            selectedLineChildId = null;
+            selectedCrossLinkId = null;
+            renameCurrentMap(rootTitle);
+            closeOutlineModal();
+            autoLayout();
+            showToast('Tankekart opprettet fra punktlisten!');
+        }
+
+        // --- NULLSTILLING MED EGEN MODAL ---
+
+        function openResetModal() {
+            closeAllDropdowns();
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function confirmResetCanvas() {
+            closeResetModal();
+            saveStateSnapshot();
+
+            const resetX = Math.max(180, Math.round(window.innerWidth / 2 - 80));
+            const resetY = Math.max(160, Math.round(window.innerHeight / 2 - 50));
+
+            mindmapData = {
+                id: 'root',
+                text: 'Hovedemne',
+                icon: '',
+                note: '',
+                bold: true,
+                fontSize: 'md',
+                collapsed: false,
+                color: '#2563eb',
+                shape: 'rounded',
+                x: resetX,
+                y: resetY,
+                children: [],
+                crossLinks: []
+            };
+            selectedNodeId = 'root';
+            selectedLineChildId = null;
+            selectedCrossLinkId = null;
+            panX = 0;
+            panY = 0;
+            zoom = 1;
+            saveToLocalStorage();
+            renderMindMap();
+            showToast('Tankekartet ble nullstilt');
+        }
+
+        // --- HURTIGTASTER ---
+
+        function setupKeyboardShortcuts() {
+            document.addEventListener('keydown', (e) => {
+                if (isEditingText || document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') {
+                    if (e.key === 'Escape') {
+                        document.activeElement.blur();
+                    }
+                    return;
+                }
+
+                // Angre: Ctrl+Z / Cmd+Z
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+                    e.preventDefault();
+                    undo();
+                    return;
+                }
+
+                // Gjør om: Ctrl+Y eller Ctrl+Shift+Z
+                if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+                    e.preventDefault();
+                    redo();
+                    return;
+                }
+
+                // Tab: Legg til undernode
+                if (e.key === 'Tab' && !isPresentationMode) {
+                    e.preventDefault();
+                    addChildNode();
+                    return;
+                }
+
+                // L: Tverrkobling
+                if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && !isPresentationMode) {
+                    e.preventDefault();
+                    toggleLinkingMode();
+                    return;
+                }
+
+                // Delete eller Backspace: Slett valgt element
+                if ((e.key === 'Delete' || e.key === 'Backspace') && !isPresentationMode) {
+                    e.preventDefault();
+                    deleteSelected();
+                    return;
+                }
+
+                // F2 eller Enter på valgt linje: Rediger tekst på valgt node eller linje
+                if ((e.key === 'F2' || (e.key === 'Enter' && (selectedLineChildId || selectedCrossLinkId))) && !isPresentationMode) {
+                    e.preventDefault();
+                    if (selectedNodeId) {
+                        const node = findNode(selectedNodeId);
+                        const nodeEl = document.getElementById(`node-el-${selectedNodeId}`);
+                        if (node && nodeEl) {
+                            const wrapper = nodeEl.querySelector('div');
+                            if (wrapper) enableEditing(nodeEl, node, wrapper);
+                        }
+                    } else if (selectedLineChildId || selectedCrossLinkId) {
+                        promptEditSelectedLineLabel();
+                    }
+                    return;
+                }
+
+                // Escape: Avslutt presentasjon, lukk modaler/menyer eller fjern markering
+                if (e.key === 'Escape') {
+                    if (isPresentationMode) {
+                        togglePresentationMode(false);
+                        return;
+                    }
+                    if (isLinkingMode) {
+                        cancelLinkingMode();
+                        return;
+                    }
+                    closeAllDropdowns();
+                    closeResetModal();
+                    closeTemplatesModal();
+                    closeOutlineModal();
+                    closeMapsModal();
+                    closeNoteDrawer();
+                    clearSelection();
+                    renderMindMap();
+                }
+            });
+        }
+
+        // --- IMPORT & EKSPORT (JSON OG PNG) ---
+
+        function exportJSON() {
+            closeAllDropdowns();
+            const title = (document.getElementById('map-title-input').value || 'tankekart').toLowerCase().replace(/[^a-z0-9æøå-]+/g, '-');
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(mindmapData, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `${title}-${new Date().toISOString().slice(0, 10)}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast('JSON-fil lastet ned');
+        }
+
+        function loadMindmapFromJSONText(jsonText) {
+            try {
+                const imported = JSON.parse(jsonText);
+                let importedData = imported;
+                
+                if (imported && imported.data) {
+                    importedData = imported.data;
+                }
+
+                if (importedData && importedData.id && importedData.text && Array.isArray(importedData.children)) {
+                    saveStateSnapshot();
+                    mindmapData = normalizeMindmapData(importedData);
+                    selectedNodeId = mindmapData.id;
+                    selectedLineChildId = null;
+                    selectedCrossLinkId = null;
+                    renameCurrentMap(mindmapData.text);
+                    saveToLocalStorage();
+                    renderMindMap();
+                    centerMindMap();
+                    showToast('Tankekart ble lastet inn!');
+                } else {
+                    showToast('Ugyldig tankekart-fil.');
+                }
+            } catch (err) {
+                showToast('Feil ved lesing av JSON-fil.');
+            }
+        }
+
+        function importJSON(event) {
+            closeAllDropdowns();
+            const fileReader = new FileReader();
+            fileReader.onload = function(e) {
+                loadMindmapFromJSONText(e.target.result);
+                event.target.value = '';
+            };
+            if (event.target.files && event.target.files[0]) {
+                fileReader.readAsText(event.target.files[0]);
+            }
+        }
+
+        function setupDragAndDrop() {
+            const container = document.body;
+            const overlay = document.getElementById('drop-overlay');
+
+            container.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                overlay.classList.add('active');
+            });
+
+            container.addEventListener('dragleave', (e) => {
+                if (e.relatedTarget === null || e.relatedTarget.nodeName === 'HTML') {
+                    overlay.classList.remove('active');
+                }
+            });
+
+            container.addEventListener('drop', (e) => {
+                e.preventDefault();
+                overlay.classList.remove('active');
+
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    const file = e.dataTransfer.files[0];
+                    if (file.name.endsWith('.json')) {
+                        const reader = new FileReader();
+                        reader.onload = (event) => loadMindmapFromJSONText(event.target.result);
+                        reader.readAsText(file);
+                    } else {
+                        showToast('Vennligst slipp en gyldig .json-fil.');
+                    }
+                }
+            });
+        }
+
+        function getMindMapBounds() {
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+
+            function traverse(node) {
+                const el = document.getElementById(`node-el-${node.id}`);
+                const w = el ? el.offsetWidth : 140;
+                const h = el ? el.offsetHeight : 50;
+
+                minX = Math.min(minX, node.x);
+                minY = Math.min(minY, node.y);
+                maxX = Math.max(maxX, node.x + w);
+                maxY = Math.max(maxY, node.y + h);
+
+                if (!node.collapsed) {
+                    node.children.forEach(traverse);
+                }
+            }
+
+            traverse(mindmapData);
+            return { minX, minY, maxX, maxY };
+        }
+
+        function exportPNG() {
+            closeAllDropdowns();
+            const container = document.getElementById('mindmap-container');
+            const viewport = document.getElementById('viewport');
+
+            const currentSelectedNode = selectedNodeId;
+            const currentSelectedLine = selectedLineChildId;
+            const currentSelectedCross = selectedCrossLinkId;
+            const prevPanX = panX;
+            const prevPanY = panY;
+            const prevZoom = zoom;
+
+            clearSelection();
+            container.classList.add('exporting-png');
+            renderMindMap();
+
+            const bounds = getMindMapBounds();
+            const padding = 70;
+            const contentW = Math.max(450, (bounds.maxX - bounds.minX) + padding * 2);
+            const contentH = Math.max(320, (bounds.maxY - bounds.minY) + padding * 2);
+
+            viewport.style.transform = `translate(${padding - bounds.minX}px, ${padding - bounds.minY}px) scale(1)`;
+
+            html2canvas(container, {
+                backgroundColor: '#f8fafc',
+                width: contentW,
+                height: contentH,
+                windowWidth: contentW,
+                windowHeight: contentH,
+                scale: 2
+            }).then(canvas => {
+                const title = (document.getElementById('map-title-input').value || 'tankekart').toLowerCase().replace(/[^a-z0-9æøå-]+/g, '-');
+                const image = canvas.toDataURL("image/png");
+                const link = document.createElement('a');
+                link.download = `${title}-${new Date().toISOString().slice(0, 10)}.png`;
+                link.href = image;
+                link.click();
+
+                container.classList.remove('exporting-png');
+                panX = prevPanX;
+                panY = prevPanY;
+                zoom = prevZoom;
+                selectedNodeId = currentSelectedNode;
+                selectedLineChildId = currentSelectedLine;
+                selectedCrossLinkId = currentSelectedCross;
+                renderMindMap();
+                showToast('Bilde (PNG) ble eksportert!');
+            }).catch(err => {
+                console.error(err);
+                container.classList.remove('exporting-png');
+                panX = prevPanX;
+                panY = prevPanY;
+                zoom = prevZoom;
+                selectedNodeId = currentSelectedNode;
+                selectedLineChildId = currentSelectedLine;
+                selectedCrossLinkId = currentSelectedCross;
+                renderMindMap();
+                showToast('Klarte ikke å generere bilde.');
+            });
+        }
+
+        // --- MELDINGSVARSEL (TOAST) ---
+
+        function showToast(message) {
+            const existing = document.getElementById('app-toast');
+            if (existing) existing.remove();
+
+            const toast = document.createElement('div');
+            toast.id = 'app-toast';
+            toast.className = 'fixed bottom-16 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur-md text-white px-4 py-2.5 rounded-2xl shadow-xl z-50 text-xs font-medium border border-white/10 flex items-center gap-2 dropdown-panel';
+            toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-400"></span><span>${escapeHtml(message)}</span>`;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                if (toast.parentNode) toast.remove();
+            }, 2800);
+        }
+    </script>
+</body>
+</html>
