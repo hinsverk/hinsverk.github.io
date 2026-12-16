@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stikkordboka – Strukturert notatverktøy for elever</title>
+    <!-- Tailwind CSS for responsivt og moderne design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter (standard) og Lexend (spesialutviklet for leseflyt og dysleksi) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Grunnleggende typografi og tema-variabler */
+        :root {
+            --bg-main: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --border-color: #e2e8f0;
+            --font-family: 'Inter', sans-serif;
+            --font-scale: 1;
+            --line-height: 1.6;
+            --letter-spacing: 0em;
+        }
+
+        /* Lesevennlig modus (varm papirbakgrunn, Lexend-skrift og bedre luft mellom bokstaver/linjer) */
+        body.reading-friendly {
+            --bg-main: #f7f3eb;
+            --bg-card: #fffdf9;
+            --text-main: #1e293b;
+            --text-muted: #475569;
+            --border-color: #e6dec8;
+            --font-family: 'Lexend', sans-serif;
+            --line-height: 1.85;
+            --letter-spacing: 0.025em;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: var(--font-family);
+            line-height: var(--line-height);
+            letter-spacing: var(--letter-spacing);
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .card-surface {
+            background-color: var(--bg-card);
+            border-color: var(--border-color);
+        }
+
+        /* Dynamisk tekstskalering for notatinnhold */
+        .scalable-keyword {
+            font-size: calc(1.25rem * var(--font-scale));
+        }
+        .scalable-text {
+            font-size: calc(1rem * var(--font-scale));
+        }
+
+        /* Øvingsmodus: Skjul forklaringer til eleven trykker på dem */
+        .quiz-hidden {
+            filter: blur(7px);
+            user-select: none;
+            cursor: pointer;
+            transition: filter 0.2s ease;
+        }
+        .quiz-hidden:hover {
+            filter: blur(4px);
+        }
+        .quiz-revealed {
+            filter: none;
+            cursor: pointer;
+        }
+
+        /* Utskrift og PDF-eksport (@media print) */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .card-surface {
+                background-color: #ffffff !important;
+                border: 1px solid #cbd5e1 !important;
+                box-shadow: none !important;
+            }
+            .note-card {
+                break-inside: avoid;
+                page-break-inside: avoid;
+                margin-bottom: 1rem !important;
+            }
+            .quiz-hidden {
+                filter: none !important;
+            }
+            input, textarea, select {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                resize: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-200 selection:text-indigo-900">
+
+    <!-- Toppbar med verktøy for lagring, åpning, PDF og tilrettelegging -->
+    <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            
+            <!-- Logo og tittel -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <!-- Bok/notat-ikon -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 leading-tight">Stikkordboka</h1>
+                    <p id="saveStatus" class="text-xs text-emerald-700 font-medium flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                        Klar til bruk
+                    </p>
+                </div>
+            </div>
+
+            <!-- Handlingsknapper (Ny, Lagre fil, Åpne fil, PDF, Tilpasning) -->
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <button type="button" onclick="confirmNewDocument()" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-95 transition flex items-center gap-1.5" title="Start på et nytt, tomt ark">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    <span>Nytt ark</span>
+                </button>
+
+                <button type="button" onclick="exportToFile()" class="px-3 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition shadow-sm flex items-center gap-1.5" title="Last ned en fil slik at du kan fortsette senere">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    <span>Lagre fil</span>
+                </button>
+
+                <label class="px-3 py-2 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 active:scale-95 transition cursor-pointer flex items-center gap-1.5" title="Hent inn en tidligere lagret notatfil">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                    <span>Åpne fil</span>
+                    <input type="file" id="importFileInput" accept=".stikkord,.json" class="hidden" onchange="importFromFile(event)">
+                </label>
+
+                <button type="button" onclick="exportToPDF()" class="px-3 py-2 rounded-xl text-sm font-semibold text-slate-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 active:scale-95 transition flex items-center gap-1.5" title="Lagre som PDF eller skriv ut">
+                    <svg class="w-4 h-4 text-amber-800" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    <span>Lagre som PDF</span>
+                </button>
+
+                <!-- Tilpasningsknapp -->
+                <button type="button" onclick="toggleAccessibilityBar()" id="a11yToggleBtn" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 active:scale-95 transition flex items-center gap-1.5" title="Tilpass skriftstørrelse, farger og visning">
+                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                    <span class="hidden sm:inline">Tilpass</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Utvidbar verktøylinje for tilrettelegging (Skriftstørrelse, Lesevennlig modus, Visning) -->
+        <div id="accessibilityBar" class="hidden bg-slate-50 border-t border-slate-200 px-3 sm:px-6 py-3">
+            <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+                <!-- Skriftstørrelse -->
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tekststørrelse:</span>
+                    <div class="inline-flex rounded-xl bg-white border border-slate-300 p-0.5">
+                        <button type="button" onclick="setFontScale(0.9)" id="scale-0.9" class="scale-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100">Liten</button>
+                        <button type="button" onclick="setFontScale(1)" id="scale-1" class="scale-btn px-3 py-1 rounded-lg text-sm font-semibold bg-indigo-600 text-white">Normal</button>
+                        <button type="button" onclick="setFontScale(1.2)" id="scale-1.2" class="scale-btn px-3 py-1 rounded-lg text-base font-semibold text-slate-700 hover:bg-slate-100">Stor</button>
+                        <button type="button" onclick="setFontScale(1.4)" id="scale-1.4" class="scale-btn px-3 py-1 rounded-lg text-lg font-semibold text-slate-700 hover:bg-slate-100">Ekstra stor</button>
+                    </div>
+                </div>
+
+                <!-- Lesevennlig modus -->
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="toggleReadingFriendly()" id="readingFriendlyBtn" class="px-3.5 py-1.5 rounded-xl text-sm font-medium border border-slate-300 bg-white text-slate-700 hover:bg-amber-50 transition flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-amber-200 border border-amber-400"></span>
+                        <span>Lesevennlig bakgrunn &amp; skrift</span>
+                    </button>
+
+                    <!-- Layout-valg -->
+                    <div class="inline-flex rounded-xl bg-white border border-slate-300 p-0.5">
+                        <button type="button" onclick="setLayoutMode('cards')" id="layout-cards" class="px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white">Kortvisning</button>
+                        <button type="button" onclick="setLayoutMode('cornell')" id="layout-cornell" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100">Kolonner (2-delt)</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hovedinnhold -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-6 space-y-6">
+
+        <!-- Informasjonskort for tema, fag, elevnavn og dato -->
+        <section class="card-surface rounded-2xl border shadow-sm p-4 sm:p-6">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                <!-- Tema / Overskrift -->
+                <div class="md:col-span-6">
+                    <label for="docTopic" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                        Tema / Overskrift i timen
+                    </label>
+                    <input type="text" id="docTopic" placeholder="F.eks. Første verdenskrig" oninput="updateMetadata()"
+                        class="w-full text-xl sm:text-2xl font-bold text-slate-900 bg-slate-50/70 focus:bg-white border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 rounded-xl px-3.5 py-2.5 outline-none transition">
+                </div>
+
+                <!-- Fag -->
+                <div class="md:col-span-3">
+                    <label for="docSubject" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                        Fag
+                    </label>
+                    <select id="docSubject" onchange="updateMetadata()"
+                        class="w-full text-sm font-medium text-slate-800 bg-slate-50/70 focus:bg-white border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 rounded-xl px-3 py-3 outline-none transition">
+                        <option value="Samfunnsfag">🌍 Samfunnsfag</option>
+                        <option value="Naturfag">🔬 Naturfag</option>
+                        <option value="Norsk">📚 Norsk</option>
+                        <option value="Historie">🏛️ Historie</option>
+                        <option value="KRLE">🕊️ KRLE</option>
+                        <option value="Engelsk">🇬🇧 Engelsk</option>
+                        <option value="Matematikk">📐 Matematikk</option>
+                        <option value="Annet fag">📝 Annet fag</option>
+                    </select>
+                </div>
+
+                <!-- Elevens navn / Dato -->
+                <div class="md:col-span-3">
+                    <label for="docStudent" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                        Elevens navn (valgfritt)
+                    </label>
+                    <input type="text" id="docStudent" placeholder="Ditt navn..." oninput="updateMetadata()"
+                        class="w-full text-sm font-medium text-slate-800 bg-slate-50/70 focus:bg-white border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 rounded-xl px-3 py-2.5 outline-none transition">
+                </div>
+            </div>
+        </section>
+
+        <!-- Skjema for å legge til nytt stikkord -->
+        <section class="no-print card-surface rounded-2xl border-2 border-indigo-200 shadow-sm p-4 sm:p-6">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base sm:text-lg font-bold text-indigo-950 flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm font-extrabold">+</span>
+                    Legg til nytt stikkord
+                </h2>
+                <!-- Fargevelger for å sortere stikkord visuelt -->
+                <div class="flex items-center gap-1.5" title="Velg farge på kortet">
+                    <span class="text-xs text-slate-500 hidden sm:inline mr-1">Fargekode:</span>
+                    <button type="button" onclick="selectNewColor('indigo')" data-color="indigo" class="color-dot w-6 h-6 rounded-full bg-indigo-500 ring-2 ring-offset-2 ring-indigo-500 transition"></button>
+                    <button type="button" onclick="selectNewColor('emerald')" data-color="emerald" class="color-dot w-6 h-6 rounded-full bg-emerald-500 opacity-70 hover:opacity-100 transition"></button>
+                    <button type="button" onclick="selectNewColor('amber')" data-color="amber" class="color-dot w-6 h-6 rounded-full bg-amber-500 opacity-70 hover:opacity-100 transition"></button>
+                    <button type="button" onclick="selectNewColor('rose')" data-color="rose" class="color-dot w-6 h-6 rounded-full bg-rose-500 opacity-70 hover:opacity-100 transition"></button>
+                    <button type="button" onclick="selectNewColor('sky')" data-color="sky" class="color-dot w-6 h-6 rounded-full bg-sky-500 opacity-70 hover:opacity-100 transition"></button>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Steg 1: Stikkord -->
+                <div>
+                    <label for="newKeyword" class="block text-sm font-semibold text-slate-700 mb-1">
+                        1. Stikkord eller begrep <span class="text-rose-600">*</span>
+                    </label>
+                    <input type="text" id="newKeyword" placeholder="F.eks. Versaillestraktaten, Skyttergravskrig, Allianser..."
+                        onkeydown="if(event.key === 'Enter'){ event.preventDefault(); document.getElementById('newExplanation').focus(); }"
+                        class="w-full text-base sm:text-lg font-semibold text-slate-900 bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 rounded-xl px-4 py-2.5 outline-none transition">
+                </div>
+
+                <!-- Steg 2: Forklaring med støtte for diktering (tale-til-tekst) -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="newExplanation" class="block text-sm font-semibold text-slate-700">
+                            2. Forklaring / hva betyr stikkordet?
+                        </label>
+                        <button type="button" id="dictateBtn" onclick="toggleDictation('newExplanation', 'dictateBtn')"
+                            class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 border border-slate-300 transition flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5 text-rose-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+                            <span>Snakk inn tekst</span>
+                        </button>
+                    </div>
+                    <textarea id="newExplanation" rows="3" placeholder="Skriv med egne ord hva stikkordet handler om..."
+                        class="w-full text-base text-slate-800 bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 rounded-xl px-4 py-2.5 outline-none transition"></textarea>
+                </div>
+
+                <!-- Steg 3: Bilde (Last opp fra enhet eller lim inn bildelenke) -->
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="text-sm font-semibold text-slate-700 block">3. Legg til bilde (valgfritt)</span>
+                            <span class="text-xs text-slate-500">Tips: Du kan også lime inn skjermbilder rett med <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[11px] font-mono">Ctrl+V</kbd>.</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 cursor-pointer transition flex items-center gap-1.5 shadow-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                <span>Velg bilde fra PC / iPad</span>
+                                <input type="file" id="newImageFile" accept="image/*" class="hidden" onchange="handleNewImageUpload(event)">
+                            </label>
+                            <button type="button" onclick="toggleUrlInput()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition">
+                                Lim inn bildeadresse (URL)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Skjult felt for bilde-URL -->
+                    <div id="imageUrlWrapper" class="hidden mt-2.5 flex gap-2">
+                        <input type="url" id="newImageUrl" placeholder="https://eksempel.no/bilde.jpg"
+                            class="flex-1 text-sm bg-white border border-slate-300 rounded-lg px-3 py-1.5 outline-none focus:border-indigo-500">
+                        <button type="button" onclick="previewImageUrl()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">
+                            Bruk bilde
+                        </button>
+                    </div>
+
+                    <!-- Forhåndsvisning av valgt bilde -->
+                    <div id="newImagePreviewContainer" class="hidden mt-3 relative inline-block">
+                        <img id="newImagePreview" src="" alt="Forhåndsvisning" class="max-h-40 rounded-xl border border-slate-300 shadow-sm object-contain bg-white">
+                        <button type="button" onclick="clearNewImage()" class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center shadow hover:bg-rose-700" title="Fjern bilde">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Legg til-knapp -->
+                <div class="flex justify-end pt-1">
+                    <button type="button" onclick="addNote()" class="w-full sm:w-auto px-6 py-3 rounded-xl text-base font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition shadow-md flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        <span>Legg til stikkord i notatene</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Verktøylinje for søk og øvingsmodus når det finnes notater -->
+        <section id="notesToolbar" class="no-print hidden flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+                <div class="relative flex-1 max-w-sm">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="text" id="searchInput" oninput="renderNotes()" placeholder="Søk i stikkordene dine..."
+                        class="w-full pl-9 pr-3 py-2 rounded-xl text-sm bg-white border border-slate-300 focus:border-indigo-500 outline-none">
+                </div>
+                <span id="noteCountBadge" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700">0 stikkord</span>
+            </div>
+
+            <!-- Øvingsmodus-knapp -->
+            <button type="button" onclick="toggleQuizMode()" id="quizModeBtn"
+                class="px-4 py-2 rounded-xl text-sm font-semibold bg-white hover:bg-emerald-50 text-slate-800 border border-slate-300 transition flex items-center gap-2 shadow-sm">
+                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                <span>Øv på stikkord (skjul svar)</span>
+            </button>
+        </section>
+
+        <!-- Liste / Rutenett med elevens stikkordkort -->
+        <section id="notesContainer" class="space-y-4">
+            <!-- Rendres dynamisk med JavaScript -->
+        </section>
+
+        <!-- Oppsummeringsboks nederst (nyttig for å samle trådene etter timen) -->
+        <section id="summarySection" class="card-surface rounded-2xl border shadow-sm p-4 sm:p-6">
+            <div class="flex items-center justify-between mb-2">
+                <label for="docSummary" class="text-sm font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    Oppsummering fra timen (valgfritt)
+                </label>
+                <button type="button" onclick="speakText(document.getElementById('docSummary').value)" class="no-print text-xs font-semibold text-indigo-700 hover:underline flex items-center gap-1">
+                    🔊 Les opp oppsummering
+                </button>
+            </div>
+            <textarea id="docSummary" rows="2" oninput="updateMetadata()" placeholder="Skriv 1–3 setninger om det viktigste du lærte i denne timen..."
+                class="w-full scalable-text text-slate-800 bg-slate-50/70 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 outline-none transition"></textarea>
+        </section>
+
+    </main>
+
+    <!-- Bunntekst med tips -->
+    <footer class="no-print max-w-5xl w-full mx-auto px-4 py-6 text-center text-xs text-slate-500">
+        <p>Notatene dine lagres automatisk i nettleseren. Bruk <strong>«Lagre fil»</strong> øverst for å ta vare på notatene dine eller fortsette på en annen datamaskin.</p>
+    </footer>
+
+    <!-- Modal for redigering av eksisterende stikkord -->
+    <div id="editModal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-900">Rediger stikkord</h3>
+                <button type="button" onclick="closeEditModal()" class="w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 flex items-center justify-center">✕</button>
+            </div>
+
+            <input type="hidden" id="editNoteId">
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Stikkord</label>
+                <input type="text" id="editKeyword" class="w-full font-semibold text-slate-900 border border-slate-300 rounded-xl px-3.5 py-2 focus:border-indigo-500 outline-none">
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between mb-1">
+                    <label class="block text-sm font-semibold text-slate-700">Forklaring</label>
+                    <button type="button" id="editDictateBtn" onclick="toggleDictation('editExplanation', 'editDictateBtn')"
+                        class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 border border-slate-300 transition flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-rose-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+                        <span>Snakk inn tekst</span>
+                    </button>
+                </div>
+                <textarea id="editExplanation" rows="4" class="w-full text-slate-800 border border-slate-300 rounded-xl px-3.5 py-2 focus:border-indigo-500 outline-none"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Fargekode</label>
+                <div class="flex gap-2" id="editColorPicker">
+                    <button type="button" onclick="selectEditColor('indigo')" data-color="indigo" class="edit-color-dot w-7 h-7 rounded-full bg-indigo-500"></button>
+                    <button type="button" onclick="selectEditColor('emerald')" data-color="emerald" class="edit-color-dot w-7 h-7 rounded-full bg-emerald-500"></button>
+                    <button type="button" onclick="selectEditColor('amber')" data-color="amber" class="edit-color-dot w-7 h-7 rounded-full bg-amber-500"></button>
+                    <button type="button" onclick="selectEditColor('rose')" data-color="rose" class="edit-color-dot w-7 h-7 rounded-full bg-rose-500"></button>
+                    <button type="button" onclick="selectEditColor('sky')" data-color="sky" class="edit-color-dot w-7 h-7 rounded-full bg-sky-500"></button>
+                </div>
+            </div>
+
+            <!-- Bilde i redigeringsmodal -->
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-600">Bilde (last opp eller lim inn med Ctrl+V)</span>
+                    <label class="text-xs font-semibold text-indigo-700 hover:underline cursor-pointer">
+                        Bytt / last opp bilde
+                        <input type="file" accept="image/*" class="hidden" onchange="handleEditImageUpload(event)">
+                    </label>
+                </div>
+                <div id="editImagePreviewWrapper" class="hidden relative inline-block">
+                    <img id="editImagePreview" src="" alt="Bilde" class="max-h-32 rounded-lg border border-slate-300 bg-white">
+                    <button type="button" onclick="removeEditImage()" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center">✕</button>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200">Avbryt</button>
+                <button type="button" onclick="saveEditedNote()" class="px-5 py-2 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700">Lagre endringer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Egendefinert bekreftelsesmodal (erstatter window.confirm) -->
+    <div id="confirmModal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
+            <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Er du sikker?</h3>
+            <p id="confirmMessage" class="text-sm text-slate-600">Handlingen kan ikke angres.</p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200">Avbryt</button>
+                <button type="button" id="confirmOkBtn" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700">Ja, utfør</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bildeforstørrelse-modal -->
+    <div id="imageLightbox" onclick="this.classList.add('hidden')" class="no-print fixed inset-0 z-50 hidden bg-slate-900/80 flex items-center justify-center p-4 cursor-zoom-out">
+        <img id="lightboxImg" src="" alt="Forstørret bilde" class="max-w-full max-h-[90vh] rounded-2xl shadow-2xl bg-white">
+    </div>
+
+    <!-- Toast-varslinger -->
+    <div id="toastContainer" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /* ==========================================================================
+           APPLIKASJONSTILSTAND (STATE) OG LAGRING
+           ========================================================================== */
+        const STORAGE_KEY = 'stikkordboka_autosave_v1';
+
+        let appState = {
+            topic: '',
+            subject: 'Samfunnsfag',
+            student: '',
+            summary: '',
+            notes: [], // { id, keyword, explanation, image, color }
+            settings: {
+                fontScale: 1,
+                readingFriendly: false,
+                layoutMode: 'cards' // 'cards' eller 'cornell'
+            }
+        };
+
+        let selectedNewColor = 'indigo';
+        let pendingNewImage = '';
+        let editModalImage = '';
+        let editModalColor = 'indigo';
+        let quizMode = false;
+        let currentUtterance = null;
+        let activeRecognition = null;
+
+        // Fargekart for kortene
+        const COLOR_STYLES = {
+            indigo:  { border: 'border-l-indigo-500',  badge: 'bg-indigo-100 text-indigo-800',  dot: 'bg-indigo-500' },
+            emerald: { border: 'border-l-emerald-500', badge: 'bg-emerald-100 text-emerald-800', dot: 'bg-emerald-500' },
+            amber:   { border: 'border-l-amber-500',   badge: 'bg-amber-100 text-amber-800',    dot: 'bg-amber-500' },
+            rose:    { border: 'border-l-rose-500',    badge: 'bg-rose-100 text-rose-800',      dot: 'bg-rose-500' },
+            sky:     { border: 'border-l-sky-500',     badge: 'bg-sky-100 text-sky-800',        dot: 'bg-sky-500' }
+        };
+
+        /* ==========================================================================
+           OPPSTART OG INITIALISERING
+           ========================================================================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFromLocalStorage();
+            setupSpeechRecognition();
+            setupPasteImageHandler();
+            applySettings();
+            syncFormFields();
+            renderNotes();
+        });
+
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                    appState = {
+                        ...appState,
+                        ...parsed,
+                        notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+                        settings: {
+                            ...appState.settings,
+                            ...(parsed.settings || {})
+                        }
+                    };
+                }
+            } catch (err) {
+                console.warn('Kunne ikke lese automatisk lagring:', err);
+            }
+        }
+
+        function saveToLocalStorage() {
+            const statusEl = document.getElementById('saveStatus');
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                if (statusEl) {
+                    const now = new Date().toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' });
+                    statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> Lagret i nettleser kl. ${now}`;
+                    statusEl.className = 'text-xs text-emerald-700 font-medium flex items-center gap-1';
+                }
+            } catch (err) {
+                if (statusEl) {
+                    statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span> Husk å trykke «Lagre fil» (fullt minne i nettleser)`;
+                    statusEl.className = 'text-xs text-amber-700 font-medium flex items-center gap-1';
+                }
+            }
+        }
+
+        function updateMetadata() {
+            appState.topic = document.getElementById('docTopic').value;
+            appState.subject = document.getElementById('docSubject').value;
+            appState.student = document.getElementById('docStudent').value;
+            appState.summary = document.getElementById('docSummary').value;
+            saveToLocalStorage();
+        }
+
+        function syncFormFields() {
+            document.getElementById('docTopic').value = appState.topic || '';
+            document.getElementById('docSubject').value = appState.subject || 'Samfunnsfag';
+            document.getElementById('docStudent').value = appState.student || '';
+            document.getElementById('docSummary').value = appState.summary || '';
+        }
+
+        /* ==========================================================================
+           TILRETTELEGGING OG VISNINGSMODUS
+           ========================================================================== */
+        function toggleAccessibilityBar() {
+            const bar = document.getElementById('accessibilityBar');
+            bar.classList.toggle('hidden');
+        }
+
+        function setFontScale(scale) {
+            appState.settings.fontScale = scale;
+            applySettings();
+            saveToLocalStorage();
+        }
+
+        function toggleReadingFriendly() {
+            appState.settings.readingFriendly = !appState.settings.readingFriendly;
+            applySettings();
+            saveToLocalStorage();
+        }
+
+        function setLayoutMode(mode) {
+            appState.settings.layoutMode = mode;
+            applySettings();
+            saveToLocalStorage();
+            renderNotes();
+        }
+
+        function applySettings() {
+            const { fontScale, readingFriendly, layoutMode } = appState.settings;
+            document.documentElement.style.setProperty('--font-scale', fontScale);
+
+            // Oppdater skriftstørrelse-knapper
+            document.querySelectorAll('.scale-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('text-slate-700', 'hover:bg-slate-100');
+            });
+            const activeScaleBtn = document.getElementById(`scale-${fontScale}`);
+            if (activeScaleBtn) {
+                activeScaleBtn.classList.add('bg-indigo-600', 'text-white');
+                activeScaleBtn.classList.remove('text-slate-700', 'hover:bg-slate-100');
+            }
+
+            // Lesevennlig modus
+            const rfBtn = document.getElementById('readingFriendlyBtn');
+            if (readingFriendly) {
+                document.body.classList.add('reading-friendly');
+                rfBtn.classList.add('bg-amber-100', 'border-amber-400', 'text-amber-950');
+                rfBtn.classList.remove('bg-white', 'text-slate-700');
+            } else {
+                document.body.classList.remove('reading-friendly');
+                rfBtn.classList.remove('bg-amber-100', 'border-amber-400', 'text-amber-950');
+                rfBtn.classList.add('bg-white', 'text-slate-700');
+            }
+
+            // Layout-knapper
+            const cardsBtn = document.getElementById('layout-cards');
+            const cornellBtn = document.getElementById('layout-cornell');
+            if (layoutMode === 'cornell') {
+                cornellBtn.classList.add('bg-indigo-600', 'text-white');
+                cornellBtn.classList.remove('text-slate-700');
+                cardsBtn.classList.remove('bg-indigo-600', 'text-white');
+                cardsBtn.classList.add('text-slate-700');
+            } else {
+                cardsBtn.classList.add('bg-indigo-600', 'text-white');
+                cardsBtn.classList.remove('text-slate-700');
+                cornellBtn.classList.remove('bg-indigo-600', 'text-white');
+                cornellBtn.classList.add('text-slate-700');
+            }
+        }
+
+        /* ==========================================================================
+           OPPRETTE, REDIGERE OG VISE STIKKORD
+           ========================================================================== */
+        function selectNewColor(color) {
+            selectedNewColor = color;
+            document.querySelectorAll('.color-dot').forEach(dot => {
+                if (dot.dataset.color === color) {
+                    dot.classList.add('ring-2', 'ring-offset-2', `ring-${color}-500`, 'opacity-100');
+                    dot.classList.remove('opacity-70');
+                } else {
+                    dot.classList.remove('ring-2', 'ring-offset-2', 'ring-indigo-500', 'ring-emerald-500', 'ring-amber-500', 'ring-rose-500', 'ring-sky-500', 'opacity-100');
+                    dot.classList.add('opacity-70');
+                }
+            });
+        }
+
+        function addNote() {
+            const keywordInput = document.getElementById('newKeyword');
+            const explanationInput = document.getElementById('newExplanation');
+
+            const keyword = keywordInput.value.trim();
+            const explanation = explanationInput.value.trim();
+
+            if (!keyword) {
+                showToast('Skriv inn et stikkord først!', 'amber');
+                keywordInput.focus();
+                return;
+            }
+
+            const newNote = {
+                id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                keyword,
+                explanation,
+                image: pendingNewImage,
+                color: selectedNewColor
+            };
+
+            appState.notes.push(newNote);
+            saveToLocalStorage();
+
+            // Nullstill skjemaet
+            keywordInput.value = '';
+            explanationInput.value = '';
+            clearNewImage();
+            document.getElementById('imageUrlWrapper').classList.add('hidden');
+            keywordInput.focus();
+
+            renderNotes();
+            showToast(`La til stikkordet «${keyword}»`, 'emerald');
+        }
+
+        function renderNotes() {
+            const container = document.getElementById('notesContainer');
+            const toolbar = document.getElementById('notesToolbar');
+            const countBadge = document.getElementById('noteCountBadge');
+            const searchQuery = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+
+            countBadge.textContent = `${appState.notes.length} ${appState.notes.length === 1 ? 'stikkord' : 'stikkord'}`;
+
+            // Tom tilstand
+            if (appState.notes.length === 0) {
+                toolbar.classList.add('hidden');
+                container.innerHTML = `
+                    <div class="card-surface rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 mx-auto flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-800">Ingen stikkord lagt til ennå</h3>
+                        <p class="text-sm text-slate-500 max-w-md mx-auto">
+                            Skriv inn et stikkord i boksen over (for eksempel <strong>Versaillestraktaten</strong>), legg til forklaring eller bilde, og trykk på den blå knappen.
+                        </p>
+                        <div class="pt-2">
+                            <button type="button" onclick="loadExampleNotes()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-indigo-50 text-indigo-700 border border-slate-300 transition">
+                                ✨ Prøv med ferdige eksempelnotater (1. verdenskrig)
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            toolbar.classList.remove('hidden');
+
+            const filteredNotes = appState.notes.filter(note => {
+                if (!searchQuery) return true;
+                return (
+                    note.keyword.toLowerCase().includes(searchQuery) ||
+                    (note.explanation || '').toLowerCase().includes(searchQuery)
+                );
+            });
+
+            if (filteredNotes.length === 0) {
+                container.innerHTML = `
+                    <div class="card-surface rounded-2xl border p-6 text-center text-sm text-slate-500">
+                        Ingen stikkord treffer søket «<strong>${escapeHTML(searchQuery)}</strong>».
+                    </div>
+                `;
+                return;
+            }
+
+            const isCornell = appState.settings.layoutMode === 'cornell';
+
+            container.innerHTML = filteredNotes.map((note, idx) => {
+                const style = COLOR_STYLES[note.color] || COLOR_STYLES.indigo;
+                const realIndex = appState.notes.findIndex(n => n.id === note.id);
+                const speechPayload = `${note.keyword}. ${note.explanation || ''}`;
+                const quizClass = quizMode ? 'quiz-hidden' : '';
+
+                const explanationHtml = note.explanation
+                    ? `<p onclick="if(quizMode) this.classList.toggle('quiz-revealed')" title="${quizMode ? 'Trykk for å vise/skjule svar' : ''}" class="scalable-text text-slate-700 whitespace-pre-line ${quizClass}">${escapeHTML(note.explanation)}</p>`
+                    : `<p class="text-sm italic text-slate-400">Ingen forklaring skrevet ennå.</p>`;
+
+                const imageHtml = note.image
+                    ? `<div class="mt-3 ${quizMode ? 'quiz-hidden' : ''}" onclick="if(quizMode){ this.classList.toggle('quiz-revealed'); } else { openLightbox('${note.image.replace(/'/g, "\\'")}'); }">
+                         <img src="${note.image}" alt="${escapeHTML(note.keyword)}" onerror="this.style.display='none'"
+                              class="max-h-56 rounded-xl border border-slate-200 shadow-xs object-contain bg-white cursor-zoom-in">
+                       </div>`
+                    : '';
+
+                const actionButtons = `
+                    <div class="no-print flex flex-wrap items-center gap-1.5 pt-3 mt-3 border-t border-slate-100">
+                        <button type="button" onclick='speakText(${JSON.stringify(speechPayload)})'
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition flex items-center gap-1" title="Les opp stikkord og forklaring">
+                            🔊 <span>Les opp</span>
+                        </button>
+                        <button type="button" onclick="openEditModal('${note.id}')"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1">
+                            ✏️ <span>Rediger</span>
+                        </button>
+                        <div class="ml-auto flex items-center gap-1">
+                            <button type="button" onclick="moveNote('${note.id}', -1)" ${realIndex === 0 ? 'disabled' : ''}
+                                class="w-7 h-7 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 flex items-center justify-center" title="Flytt opp">
+                                ↑
+                            </button>
+                            <button type="button" onclick="moveNote('${note.id}', 1)" ${realIndex === appState.notes.length - 1 ? 'disabled' : ''}
+                                class="w-7 h-7 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 flex items-center justify-center" title="Flytt ned">
+                                ↓
+                            </button>
+                            <button type="button" onclick="deleteNote('${note.id}')"
+                                class="w-7 h-7 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center" title="Slett stikkord">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                if (isCornell) {
+                    return `
+                        <article class="note-card card-surface rounded-2xl border border-l-8 ${style.border} shadow-sm p-4 sm:p-5 transition">
+                            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                                <div class="md:col-span-4 md:border-r md:border-slate-200 md:pr-4 flex flex-col justify-between">
+                                    <div>
+                                        <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${style.badge} mb-1.5">
+                                            Stikkord #${realIndex + 1}
+                                        </span>
+                                        <h3 class="scalable-keyword font-bold text-slate-900 break-words">${escapeHTML(note.keyword)}</h3>
+                                    </div>
+                                </div>
+                                <div class="md:col-span-8 flex flex-col justify-between">
+                                    <div>
+                                        ${explanationHtml}
+                                        ${imageHtml}
+                                    </div>
+                                    ${actionButtons}
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }
+
+                return `
+                    <article class="note-card card-surface rounded-2xl border border-l-8 ${style.border} shadow-sm p-4 sm:p-5 transition">
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <h3 class="scalable-keyword font-bold text-slate-900 break-words">${escapeHTML(note.keyword)}</h3>
+                            <span class="shrink-0 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${style.badge}">#${realIndex + 1}</span>
+                        </div>
+                        ${explanationHtml}
+                        ${imageHtml}
+                        ${actionButtons}
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function moveNote(id, direction) {
+            const index = appState.notes.findIndex(n => n.id === id);
+            if (index === -1) return;
+            const targetIndex = index + direction;
+            if (targetIndex < 0 || targetIndex >= appState.notes.length) return;
+
+            const temp = appState.notes[index];
+            appState.notes[index] = appState.notes[targetIndex];
+            appState.notes[targetIndex] = temp;
+
+            saveToLocalStorage();
+            renderNotes();
+        }
+
+        function deleteNote(id) {
+            const note = appState.notes.find(n => n.id === id);
+            if (!note) return;
+
+            openConfirmModal(
+                'Slette stikkord?',
+                `Vil du fjerne stikkordet «${note.keyword}» fra notatene dine?`,
+                () => {
+                    appState.notes = appState.notes.filter(n => n.id !== id);
+                    saveToLocalStorage();
+                    renderNotes();
+                    showToast('Stikkordet ble slettet.', 'slate');
+                }
+            );
+        }
+
+        /* ==========================================================================
+           REDIGERING AV EKSISTERENDE KORT
+           ========================================================================== */
+        function openEditModal(id) {
+            const note = appState.notes.find(n => n.id === id);
+            if (!note) return;
+
+            document.getElementById('editNoteId').value = note.id;
+            document.getElementById('editKeyword').value = note.keyword;
+            document.getElementById('editExplanation').value = note.explanation || '';
+
+            editModalImage = note.image || '';
+            const previewWrapper = document.getElementById('editImagePreviewWrapper');
+            const previewImg = document.getElementById('editImagePreview');
+            if (editModalImage) {
+                previewImg.src = editModalImage;
+                previewWrapper.classList.remove('hidden');
+            } else {
+                previewImg.src = '';
+                previewWrapper.classList.add('hidden');
+            }
+
+            selectEditColor(note.color || 'indigo');
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            if (activeRecognition) {
+                activeRecognition.stop();
+            }
+            document.getElementById('editModal').classList.add('hidden');
+        }
+
+        function selectEditColor(color) {
+            editModalColor = color;
+            document.querySelectorAll('.edit-color-dot').forEach(dot => {
+                if (dot.dataset.color === color) {
+                    dot.classList.add('ring-2', 'ring-offset-2', `ring-${color}-500`);
+                } else {
+                    dot.classList.remove('ring-2', 'ring-offset-2', 'ring-indigo-500', 'ring-emerald-500', 'ring-amber-500', 'ring-rose-500', 'ring-sky-500');
+                }
+            });
+        }
+
+        function handleEditImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            compressImageFile(file, (dataUrl) => {
+                editModalImage = dataUrl;
+                document.getElementById('editImagePreview').src = dataUrl;
+                document.getElementById('editImagePreviewWrapper').classList.remove('hidden');
+            });
+            event.target.value = '';
+        }
+
+        function removeEditImage() {
+            editModalImage = '';
+            document.getElementById('editImagePreview').src = '';
+            document.getElementById('editImagePreviewWrapper').classList.add('hidden');
+        }
+
+        function saveEditedNote() {
+            const id = document.getElementById('editNoteId').value;
+            const keyword = document.getElementById('editKeyword').value.trim();
+            const explanation = document.getElementById('editExplanation').value.trim();
+
+            if (!keyword) {
+                showToast('Stikkordet kan ikke være tomt.', 'amber');
+                return;
+            }
+
+            const note = appState.notes.find(n => n.id === id);
+            if (note) {
+                note.keyword = keyword;
+                note.explanation = explanation;
+                note.color = editModalColor;
+                note.image = editModalImage;
+            }
+
+            saveToLocalStorage();
+            renderNotes();
+            closeEditModal();
+            showToast('Endringene er lagret!', 'emerald');
+        }
+
+        /* ==========================================================================
+           ØVINGSMODUS (QUIZ)
+           ========================================================================== */
+        function toggleQuizMode() {
+            quizMode = !quizMode;
+            const btn = document.getElementById('quizModeBtn');
+            if (quizMode) {
+                btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-600');
+                btn.classList.remove('bg-white', 'text-slate-800', 'border-slate-300');
+                btn.innerHTML = `<span>👁️ Avslutt øvingsmodus (vis alle svar)</span>`;
+                showToast('Øvingsmodus på! Trykk på den uklare teksten for å sjekke svaret.', 'emerald');
+            } else {
+                btn.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-600');
+                btn.classList.add('bg-white', 'text-slate-800', 'border-slate-300');
+                btn.innerHTML = `
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    <span>Øv på stikkord (skjul svar)</span>
+                `;
+            }
+            renderNotes();
+        }
+
+        /* ==========================================================================
+           BILDER: OPPLASTING, KOMPRIMERING, URL OG CTRL+V
+           ========================================================================== */
+        function toggleUrlInput() {
+            const wrapper = document.getElementById('imageUrlWrapper');
+            wrapper.classList.toggle('hidden');
+            if (!wrapper.classList.contains('hidden')) {
+                document.getElementById('newImageUrl').focus();
+            }
+        }
+
+        function previewImageUrl() {
+            const url = document.getElementById('newImageUrl').value.trim();
+            if (!url) {
+                showToast('Lim inn en nettadresse til et bilde først.', 'amber');
+                return;
+            }
+            setNewImagePreview(url);
+            showToast('Bilde lagt til!', 'emerald');
+        }
+
+        function handleNewImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            compressImageFile(file, (dataUrl) => {
+                setNewImagePreview(dataUrl);
+                showToast('Bilde klart!', 'emerald');
+            });
+        }
+
+        // Komprimerer bilder til maks 900px bredde/høyde slik at lagringsfilen blir rask og lett
+        function compressImageFile(file, callback) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const MAX_DIM = 900;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > MAX_DIM || height > MAX_DIM) {
+                        if (width > height) {
+                            height = Math.round((height * MAX_DIM) / width);
+                            width = MAX_DIM;
+                        } else {
+                            width = Math.round((width * MAX_DIM) / height);
+                            height = MAX_DIM;
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    callback(compressedDataUrl);
+                };
+                img.onerror = () => {
+                    showToast('Kunne ikke lese bildet. Prøv en annen bildefil.', 'rose');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function setNewImagePreview(src) {
+            pendingNewImage = src;
+            document.getElementById('newImagePreview').src = src;
+            document.getElementById('newImagePreviewContainer').classList.remove('hidden');
+        }
+
+        function clearNewImage() {
+            pendingNewImage = '';
+            document.getElementById('newImagePreview').src = '';
+            document.getElementById('newImagePreviewContainer').classList.add('hidden');
+            document.getElementById('newImageFile').value = '';
+            document.getElementById('newImageUrl').value = '';
+        }
+
+        // Lar eleven lime inn skjermbilder rett fra utklippstavlen (Ctrl+V / Cmd+V)
+        function setupPasteImageHandler() {
+            document.addEventListener('paste', (event) => {
+                const items = event.clipboardData?.items;
+                if (!items) return;
+
+                for (let i = 0; i < items.length; i++) {
+                    if (items[i].type.startsWith('image/')) {
+                        const file = items[i].getAsFile();
+                        if (!file) continue;
+
+                        event.preventDefault();
+                        const isEditModalOpen = !document.getElementById('editModal').classList.contains('hidden');
+
+                        compressImageFile(file, (dataUrl) => {
+                            if (isEditModalOpen) {
+                                editModalImage = dataUrl;
+                                document.getElementById('editImagePreview').src = dataUrl;
+                                document.getElementById('editImagePreviewWrapper').classList.remove('hidden');
+                                showToast('Skjermbilde limt inn i redigeringen!', 'emerald');
+                            } else {
+                                setNewImagePreview(dataUrl);
+                                showToast('Skjermbilde limt inn! Skriv inn stikkord og legg til.', 'emerald');
+                            }
+                        });
+                        break;
+                    }
+                }
+            });
+        }
+
+        function openLightbox(src) {
+            if (!src) return;
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('imageLightbox').classList.remove('hidden');
+        }
+
+        /* ==========================================================================
+           OPPLESING (TEKST-TIL-TALE) OG DIKTERING (TALE-TIL-TEKST)
+           ========================================================================== */
+        function speakText(text) {
+            if (!text || !text.trim()) {
+                showToast('Det er ingen tekst å lese opp her.', 'amber');
+                return;
+            }
+            if (!('speechSynthesis' in window)) {
+                showToast('Nettleseren støtter ikke opplesing.', 'rose');
+                return;
+            }
+
+            // Hvis opplesing allerede pågår, stopp den
+            if (window.speechSynthesis.speaking) {
+                window.speechSynthesis.cancel();
+                return;
+            }
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            const voices = window.speechSynthesis.getVoices();
+            const norwegianVoice = voices.find(v => v.lang.startsWith('nb') || v.lang.startsWith('no') || v.lang.startsWith('nn'));
+            if (norwegianVoice) {
+                utterance.voice = norwegianVoice;
+            }
+            utterance.lang = 'nb-NO';
+            utterance.rate = 0.95;
+
+            currentUtterance = utterance;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Diktering (Tale-til-tekst hvis nettleseren støtter Web Speech API)
+        function setupSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return;
+
+            const dictateBtn = document.getElementById('dictateBtn');
+            if (dictateBtn) dictateBtn.classList.remove('hidden');
+
+            const editDictateBtn = document.getElementById('editDictateBtn');
+            if (editDictateBtn) editDictateBtn.classList.remove('hidden');
+        }
+
+        function toggleDictation(targetTextareaId, buttonId) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('Nettleseren din støtter ikke tale-til-tekst.', 'amber');
+                return;
+            }
+
+            // Stopp hvis allerede aktiv
+            if (activeRecognition) {
+                activeRecognition.stop();
+                activeRecognition = null;
+                return;
+            }
+
+            const targetEl = document.getElementById(targetTextareaId);
+            const btnEl = document.getElementById(buttonId);
+            if (!targetEl || !btnEl) return;
+
+            const originalHtml = btnEl.innerHTML;
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'nb-NO';
+            recognition.interimResults = false;
+            recognition.continuous = true;
+
+            recognition.onstart = () => {
+                activeRecognition = recognition;
+                btnEl.classList.add('bg-rose-100', 'border-rose-400', 'text-rose-800');
+                btnEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping inline-block"></span><span>Lytter... (trykk for stopp)</span>`;
+            };
+
+            recognition.onresult = (event) => {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    if (event.results[i].isFinal) {
+                        transcript += event.results[i][0].transcript;
+                    }
+                }
+                if (transcript) {
+                    const current = targetEl.value.trim();
+                    targetEl.value = current ? `${current} ${transcript.trim()}` : transcript.trim();
+                }
+            };
+
+            recognition.onerror = () => {
+                showToast('Kunne ikke fange opp tale. Sjekk at mikrofonen er tillatt.', 'rose');
+            };
+
+            recognition.onend = () => {
+                activeRecognition = null;
+                btnEl.classList.remove('bg-rose-100', 'border-rose-400', 'text-rose-800');
+                btnEl.innerHTML = originalHtml;
+            };
+
+            recognition.start();
+        }
+
+        /* ==========================================================================
+           LAGRE FIL, ÅPNE FIL, PDF OG NYTT ARK
+           ========================================================================== */
+        function exportToFile() {
+            updateMetadata();
+            const exportPayload = {
+                app: 'Stikkordboka',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                topic: appState.topic,
+                subject: appState.subject,
+                student: appState.student,
+                summary: appState.summary,
+                notes: appState.notes,
+                settings: appState.settings
+            };
+
+            const jsonString = JSON.stringify(exportPayload, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+
+            const cleanTopic = (appState.topic || 'notater')
+                .toLowerCase()
+                .replace(/[^a-zæøå0-9]+/g, '-')
+                .replace(/^-|-$/g, '');
+
+            const fileName = `${cleanTopic || 'notater'}.stikkord`;
+            const imageCount = appState.notes.filter(n => n.image && n.image.startsWith('data:image')).length;
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            const imageText = imageCount > 0
+                ? ` og ${imageCount} ${imageCount === 1 ? 'bilde' : 'bilder'}`
+                : '';
+            showToast(`Lagret «${fileName}» (${appState.notes.length} stikkord${imageText} er trygt med i filen)!`, 'emerald');
+        }
+
+        function importFromFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!data || !Array.isArray(data.notes)) {
+                        throw new Error('Ugyldig filformat');
+                    }
+
+                    appState.topic = data.topic || '';
+                    appState.subject = data.subject || 'Samfunnsfag';
+                    appState.student = data.student || '';
+                    appState.summary = data.summary || '';
+                    appState.notes = data.notes;
+                    if (data.settings) {
+                        appState.settings = { ...appState.settings, ...data.settings };
+                    }
+
+                    saveToLocalStorage();
+                    applySettings();
+                    syncFormFields();
+                    renderNotes();
+
+                    showToast(`Åpnet «${appState.topic || 'notater'}» (${appState.notes.length} stikkord)!`, 'emerald');
+                } catch (err) {
+                    showToast('Kunne ikke åpne filen. Pass på at det er en riktig .stikkord- eller .json-fil.', 'rose');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function exportToPDF() {
+            // Slå av øvingsmodus før PDF-utskrift slik at svarene vises
+            if (quizMode) {
+                toggleQuizMode();
+            }
+            showToast('Velg «Lagre som PDF» i utskriftsvinduet som åpnes.', 'indigo');
+            setTimeout(() => {
+                window.print();
+            }, 350);
+        }
+
+        function confirmNewDocument() {
+            if (appState.notes.length === 0 && !appState.topic && !appState.summary) {
+                showToast('Arket er allerede tomt.', 'slate');
+                return;
+            }
+
+            openConfirmModal(
+                'Starte på nytt ark?',
+                'Husk å trykke «Lagre fil» først hvis du vil ta vare på det du har skrevet nå. Vil du tømme arket?',
+                () => {
+                    appState.topic = '';
+                    appState.summary = '';
+                    appState.notes = [];
+                    saveToLocalStorage();
+                    syncFormFields();
+                    renderNotes();
+                    showToast('Nytt, tomt notatark er klart!', 'indigo');
+                }
+            );
+        }
+
+        /* ==========================================================================
+           EKSEMPELDATA (1. VERDENSKRIG) FOR RASK DEMONSTRASJON
+           ========================================================================== */
+        function loadExampleNotes() {
+            appState.topic = 'Første verdenskrig (1914–1918)';
+            appState.subject = 'Samfunnsfag';
+            appState.summary = 'Første verdenskrig var en stor krig i Europa mellom Trippelententen og Sentralmaktene. Krigen endte med Versaillestraktaten i 1919.';
+            appState.notes = [
+                {
+                    id: 'ex_1',
+                    keyword: 'Skuddene i Sarajevo',
+                    explanation: '28. juni 1914 ble den østerrikske tronarvingen Franz Ferdinand skutt i Sarajevo. Dette regnes som gnisten som utløste første verdenskrig.',
+                    image: '',
+                    color: 'rose'
+                },
+                {
+                    id: 'ex_2',
+                    keyword: 'Skyttergravskrig',
+                    explanation: 'På vestfronten gravde soldatene dype grøfter i jorda for å beskytte seg mot maskingevær og granater. Frontlinjene flyttet seg nesten ikke på flere år.',
+                    image: '',
+                    color: 'amber'
+                },
+                {
+                    id: 'ex_3',
+                    keyword: 'Versaillestraktaten',
+                    explanation: 'Fredsavtalen som ble skrevet under i 1919 etter at Tyskland tapte krigen. Tyskland fikk all skylden for krigen, måtte betale enorme erstatninger og mistet landområder.',
+                    image: '',
+                    color: 'indigo'
+                }
+            ];
+            saveToLocalStorage();
+            syncFormFields();
+            renderNotes();
+            showToast('Eksempelnotater om 1. verdenskrig er lastet inn!', 'emerald');
+        }
+
+        /* ==========================================================================
+           HJELPEFUNKSJONER: MODALER, TOASTS OG XSS-SIKRING
+           ========================================================================== */
+        let confirmCallback = null;
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('confirmModal').classList.remove('hidden');
+
+            document.getElementById('confirmOkBtn').onclick = () => {
+                closeConfirmModal();
+                if (typeof confirmCallback === 'function') confirmCallback();
+            };
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        function showToast(message, type = 'indigo') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                indigo:  'bg-indigo-600 text-white',
+                emerald: 'bg-emerald-600 text-white',
+                amber:   'bg-amber-500 text-slate-950',
+                rose:    'bg-rose-600 text-white',
+                slate:   'bg-slate-800 text-white'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `${colors[type] || colors.indigo} px-4 py-3 rounded-xl shadow-lg text-sm font-semibold flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.textContent = message;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+    </script>
+</body>
+</html>
