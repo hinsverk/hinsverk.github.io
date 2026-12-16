@@ -183,17 +183,17 @@
         <span class="sm:hidden">STL</span>
       </button>
 
-      <!-- Lagre / Åpne XML -->
+      <!-- Lagre / Åpne XML eller STL -->
       <div class="flex items-center gap-1">
-        <button onclick="saveProjectXML()" title="Lagre blokkene dine på datamaskinen"
+        <button onclick="saveProjectXML()" title="Lagre blokkene dine på datamaskinen (.xml)"
           class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium px-2.5 py-2 rounded-xl border border-slate-600 transition cursor-pointer">
           Lagre
         </button>
-        <button onclick="document.getElementById('fileInput').click()" title="Åpne en lagret blokkfil (.xml)"
+        <button onclick="document.getElementById('fileInput').click()" title="Åpne lagrede blokker (.xml) eller en ferdig 3D-modell (.stl)"
           class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium px-2.5 py-2 rounded-xl border border-slate-600 transition cursor-pointer">
           Åpne
         </button>
-        <input id="fileInput" type="file" accept=".xml" class="hidden" onchange="loadProjectXML(event)" />
+        <input id="fileInput" type="file" accept=".xml,.stl" class="hidden" onchange="handleFileOpen(event)" />
       </div>
     </div>
   </header>
@@ -386,13 +386,13 @@
     let wasmObjects = []; // WASM-minne må frigjøres manuelt
 
     async function loadKernel() {
-      let wasm;
+      let mod;
       try {
-        wasm = await (await import(LOCAL_MANIFOLD_URL)).default();
-      } catch (err) {
-        console.warn('Lokal 3D-motor feilet, prøver CDN', err);
-        wasm = await (await import(CDN_MANIFOLD_URL)).default();
+        mod = await import(LOCAL_MANIFOLD_URL);
+      } catch (_) {
+        mod = await import(CDN_MANIFOLD_URL);
       }
+      const wasm = await mod.default();
       wasm.setup();
       kernel = wasm;
     }
@@ -1216,6 +1216,14 @@
     let workspace;
     let renderTimeout = null;
     let modelSolids = [];
+    let importedStl = null;
+
+    function clearImportedStl() {
+      if (importedStl && importedStl.geometry) {
+        importedStl.geometry.dispose();
+      }
+      importedStl = null;
+    }
 
     function updateUndoRedoButtons() {
       if (!workspace) return;
@@ -1228,38 +1236,40 @@
     function undoBlocks() {
       if (!workspace || workspace.getUndoStack().length === 0) return;
       workspace.undo(false);
-      updateUndoRedoButtons();
     }
 
     function redoBlocks() {
       if (!workspace || workspace.getRedoStack().length === 0) return;
       workspace.undo(true);
-      updateUndoRedoButtons();
     }
 
     function renderScene() {
       const startTime = performance.now();
       const statsEl = document.getElementById('renderStats');
 
-      if (!kernel) return;
+      if (!kernel && !importedStl) return;
 
       try {
         modelSolids = [];
         while (modelGroup.children.length > 0) {
           const child = modelGroup.children[0];
-          if (child.geometry) child.geometry.dispose();
+          if (child.geometry && (!importedStl || child.geometry !== importedStl.geometry)) {
+            child.geometry.dispose();
+          }
           if (child.material) child.material.dispose();
           modelGroup.remove(child);
         }
 
-        freeKernelObjects();
         const topBlocks = workspace.getTopBlocks(true);
         const env = {};
         const allMeshesData = [];
 
-        for (const topBlock of topBlocks) {
-          const items = evaluateStatementChain(topBlock, env, '#3b82f6');
-          allMeshesData.push(...items);
+        if (kernel) {
+          freeKernelObjects();
+          for (const topBlock of topBlocks) {
+            const items = evaluateStatementChain(topBlock, env, '#3b82f6');
+            allMeshesData.push(...items);
+          }
         }
 
         document.getElementById('generatedCodeOutput').textContent = generateSCAD(topBlocks);
@@ -1281,8 +1291,26 @@
         }
         modelSolids = allMeshesData.map(item => item.solid).filter(solid => !solid.isEmpty());
 
+        if (importedStl) {
+          const stlMaterial = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            roughness: 0.4,
+            metalness: 0.08,
+            wireframe: isWireframe,
+            side: THREE.DoubleSide
+          });
+          totalTriangles += importedStl.triangles;
+          modelGroup.add(new THREE.Mesh(importedStl.geometry, stlMaterial));
+        }
+
         const elapsed = Math.round(performance.now() - startTime);
-        statsEl.textContent = `${modelSolids.length} objekt(er) • ${Math.round(totalTriangles)} trekanter • ${elapsed} ms`;
+        if (importedStl && modelSolids.length === 0) {
+          const d = importedStl.dims;
+          statsEl.textContent = `STL: ${importedStl.name} • ${Math.round(totalTriangles)} trekanter • Mål: ${d.x} × ${d.y} × ${d.z} mm`;
+        } else {
+          const objCount = modelSolids.length + (importedStl ? 1 : 0);
+          statsEl.textContent = `${objCount} objekt(er) • ${Math.round(totalTriangles)} trekanter • ${elapsed} ms`;
+        }
       } catch (err) {
         console.error(err);
         statsEl.textContent = 'Feil under bygging av 3D-modell';
@@ -1292,7 +1320,7 @@
 
     /**
      * =========================================================================
-     * 7. EKSPORT TIL STL (KLAR FOR 3D-PRINTER)
+     * 7. EKSPORT TIL BINÆR STL (KLAR FOR 3D-PRINTER)
      * =========================================================================
      */
     function getSafeFileName(ext) {
@@ -1310,7 +1338,8 @@
     function exportSTL() {
       clearTimeout(renderTimeout);
       renderScene();
-      if (!modelSolids || modelSolids.length === 0) {
+      const hasSolids = modelSolids && modelSolids.length > 0;
+      if (!hasSolids && !importedStl) {
         showToast('Ingen 3D-modell å eksportere! Legg til noen blokker først.', 'warning');
         return;
       }
@@ -1318,39 +1347,63 @@
       let whole = null;
       let geo = null;
       try {
-        let stlLines = ['solid BlokkCAD_Modell'];
+        const positionArrays = [];
+        if (hasSolids) {
+          whole = kernel.Manifold.union(modelSolids);
+          geo = toGeometry(whole);
+          positionArrays.push(geo.attributes.position.array);
+        }
+        if (importedStl) {
+          positionArrays.push(importedStl.geometry.attributes.position.array);
+        }
+
+        const totalFloats = positionArrays.reduce((sum, arr) => sum + arr.length, 0);
+        const triCount = Math.floor(totalFloats / 9);
+        const buffer = new ArrayBuffer(84 + triCount * 50);
+        const view = new DataView(buffer);
+
+        const header = 'Binary STL exported from BlokkCAD 3D';
+        for (let i = 0; i < header.length && i < 80; i++) {
+          view.setUint8(i, header.charCodeAt(i));
+        }
+        view.setUint32(80, triCount, true);
+
         const vA = new THREE.Vector3();
         const vB = new THREE.Vector3();
         const vC = new THREE.Vector3();
         const cb = new THREE.Vector3();
         const ab = new THREE.Vector3();
 
-        whole = kernel.Manifold.union(modelSolids);
-        geo = toGeometry(whole);
-        const pos = geo.attributes.position;
+        let offset = 84;
+        for (const arr of positionArrays) {
+          for (let i = 0; i + 8 < arr.length; i += 9) {
+            vA.set(arr[i], arr[i + 1], arr[i + 2]);
+            vB.set(arr[i + 3], arr[i + 4], arr[i + 5]);
+            vC.set(arr[i + 6], arr[i + 7], arr[i + 8]);
 
-        for (let i = 0; i < pos.count; i += 3) {
-          vA.fromBufferAttribute(pos, i);
-          vB.fromBufferAttribute(pos, i + 1);
-          vC.fromBufferAttribute(pos, i + 2);
+            cb.subVectors(vC, vB);
+            ab.subVectors(vA, vB);
+            cb.cross(ab).normalize();
 
-          cb.subVectors(vC, vB);
-          ab.subVectors(vA, vB);
-          cb.cross(ab).normalize();
-
-          stlLines.push(`  facet normal ${cb.x.toFixed(6)} ${cb.y.toFixed(6)} ${cb.z.toFixed(6)}`);
-          stlLines.push('    outer loop');
-          stlLines.push(`      vertex ${vA.x.toFixed(6)} ${vA.y.toFixed(6)} ${vA.z.toFixed(6)}`);
-          stlLines.push(`      vertex ${vB.x.toFixed(6)} ${vB.y.toFixed(6)} ${vB.z.toFixed(6)}`);
-          stlLines.push(`      vertex ${vC.x.toFixed(6)} ${vC.y.toFixed(6)} ${vC.z.toFixed(6)}`);
-          stlLines.push('    endloop');
-          stlLines.push('  endfacet');
+            view.setFloat32(offset, cb.x, true);
+            view.setFloat32(offset + 4, cb.y, true);
+            view.setFloat32(offset + 8, cb.z, true);
+            view.setFloat32(offset + 12, vA.x, true);
+            view.setFloat32(offset + 16, vA.y, true);
+            view.setFloat32(offset + 20, vA.z, true);
+            view.setFloat32(offset + 24, vB.x, true);
+            view.setFloat32(offset + 28, vB.y, true);
+            view.setFloat32(offset + 32, vB.z, true);
+            view.setFloat32(offset + 36, vC.x, true);
+            view.setFloat32(offset + 40, vC.y, true);
+            view.setFloat32(offset + 44, vC.z, true);
+            view.setUint16(offset + 48, 0, true);
+            offset += 50;
+          }
         }
 
-        stlLines.push('endsolid BlokkCAD_Modell');
-
         const fileName = getSafeFileName('stl');
-        const blob = new Blob([stlLines.join('\n')], { type: 'application/sla' });
+        const blob = new Blob([buffer], { type: 'application/octet-stream' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1370,9 +1423,67 @@
 
     /**
      * =========================================================================
-     * 8. LAGRE / LAST INN PROSJEKTER (.XML) OG FERDIGE EKSEMPLER
+     * 8. LAGRE / LAST INN PROSJEKTER (.XML / .STL) OG FERDIGE EKSEMPLER
      * =========================================================================
      */
+    function parseSTL(buffer) {
+      const view = new DataView(buffer);
+      let isBinary = false;
+      if (buffer.byteLength >= 84) {
+        const triCount = view.getUint32(80, true);
+        if (84 + triCount * 50 === buffer.byteLength) {
+          isBinary = true;
+        }
+      }
+
+      let positions;
+      if (isBinary) {
+        const triCount = view.getUint32(80, true);
+        positions = new Float32Array(triCount * 9);
+        let pIdx = 0;
+        for (let i = 0; i < triCount; i++) {
+          const base = 84 + i * 50;
+          for (let v = 0; v < 3; v++) {
+            const vOff = base + 12 + v * 12;
+            positions[pIdx++] = view.getFloat32(vOff, true);
+            positions[pIdx++] = view.getFloat32(vOff + 4, true);
+            positions[pIdx++] = view.getFloat32(vOff + 8, true);
+          }
+        }
+      } else {
+        const text = new TextDecoder('utf-8').decode(buffer);
+        const verts = [];
+        const re = /vertex\s+([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s+([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s+([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          verts.push(parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3]));
+        }
+        positions = new Float32Array(verts);
+      }
+
+      if (positions.length < 9) {
+        throw new Error('STL-filen inneholder ingen trekanter.');
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.computeVertexNormals();
+      geo.computeBoundingBox();
+
+      const box = geo.boundingBox;
+      const dims = {
+        x: Math.round((box.max.x - box.min.x) * 10) / 10,
+        y: Math.round((box.max.y - box.min.y) * 10) / 10,
+        z: Math.round((box.max.z - box.min.z) * 10) / 10
+      };
+
+      return {
+        geometry: geo,
+        triangles: positions.length / 9,
+        dims
+      };
+    }
+
     function persistWorkspace() {
       try {
         localStorage.setItem(SAVE_KEY, Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace)));
@@ -1381,15 +1492,17 @@
       }
     }
 
-    // Samler hele innlastingen i ett steg, så «Angre» henter tilbake det forrige
-    function loadXml(xml) {
-      Blockly.Events.setGroup(true);
+    function loadXmlSilently(xml) {
+      Blockly.Events.disable();
       try {
         workspace.clear();
         Blockly.Xml.domToWorkspace(xml, workspace);
       } finally {
-        Blockly.Events.setGroup(false);
+        Blockly.Events.enable();
       }
+      persistWorkspace();
+      updateUndoRedoButtons();
+      renderScene();
     }
 
     function saveProjectXML() {
@@ -1406,22 +1519,54 @@
       showToast(`Prosjektet ble lagret som «${fileName}»!`, 'success');
     }
 
-    function loadProjectXML(event) {
+    function handleFileOpen(event) {
       const file = event.target.files[0];
       if (!file) return;
+
+      if (file.name.toLowerCase().endsWith('.stl')) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const parsed = parseSTL(e.target.result);
+            clearImportedStl();
+            importedStl = { name: file.name, ...parsed };
+            loadXmlSilently(Blockly.utils.xml.textToDom(EXAMPLES.empty));
+            const baseName = file.name.replace(/\.stl$/i, '');
+            if (baseName) {
+              document.getElementById('projectNameInput').value = baseName;
+              try { localStorage.setItem(NAME_KEY, baseName); } catch (_) {}
+            }
+            if (window.innerWidth < 768) {
+              setMobileView('3d');
+            }
+            showToast(
+              `Viser «${file.name}» (${parsed.dims.x} × ${parsed.dims.y} × ${parsed.dims.z} mm). Merk: STL inneholder kun 3D-formen, ikke blokker.`,
+              'success'
+            );
+          } catch (err) {
+            console.error(err);
+            showToast('Kunne ikke lese STL-filen. Sjekk at filen ikke er tom eller skadet.', 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+        event.target.value = '';
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = function (e) {
         try {
           const xml = Blockly.utils.xml.textToDom(e.target.result);
-          loadXml(xml);
+          clearImportedStl();
+          loadXmlSilently(xml);
           const baseName = file.name.replace(/\.xml$/i, '');
           if (baseName) {
             document.getElementById('projectNameInput').value = baseName;
             try { localStorage.setItem(NAME_KEY, baseName); } catch (_) {}
           }
-          showToast('Prosjekt lastet inn!', 'success');
+          showToast('Prosjekt og blokker lastet inn!', 'success');
         } catch (err) {
-          showToast('Kunne ikke lese prosjektfilen. Sjekk at det er en gyldig XML-fil.', 'error');
+          showToast('Kunne ikke lese filen. Velg en .xml-prosjektfil eller en .stl-modell.', 'error');
         }
       };
       reader.readAsText(file);
@@ -1680,8 +1825,9 @@
       const key = sel.value;
       if (!key || !EXAMPLES[key]) return;
 
+      clearImportedStl();
       const xml = Blockly.utils.xml.textToDom(EXAMPLES[key]);
-      loadXml(xml);
+      loadXmlSilently(xml);
       sel.value = '';
     }
 
@@ -1817,8 +1963,7 @@
         toolbox: document.getElementById('toolbox'),
         grid: { spacing: 20, length: 3, colour: '#cbd5e1', snap: true },
         zoom: { controls: true, wheel: true, startScale: 0.95, maxScale: 2, minScale: 0.4, scaleSpeed: 1.1 },
-        trashcan: true,
-        media: './libs/media/'
+        trashcan: true
       });
 
       initThreeJS();
@@ -1863,7 +2008,7 @@
       try {
         const saved = localStorage.getItem(SAVE_KEY);
         if (saved) {
-          loadXml(Blockly.utils.xml.textToDom(saved));
+          loadXmlSilently(Blockly.utils.xml.textToDom(saved));
           loaded = true;
         }
       } catch (err) {
@@ -1871,15 +2016,8 @@
         workspace.clear();
       }
       if (!loaded) {
-        loadXml(Blockly.utils.xml.textToDom(EXAMPLES.cup));
+        loadXmlSilently(Blockly.utils.xml.textToDom(EXAMPLES.cup));
       }
-
-      // Blockly sender hendelser forsinket, så tøm angreloggen etterpå
-      setTimeout(() => {
-        workspace.clearUndo();
-        updateUndoRedoButtons();
-        persistWorkspace();
-      }, 20);
 
       // Auto-bygg og lagring ved endring av blokker
       workspace.addChangeListener(event => {
